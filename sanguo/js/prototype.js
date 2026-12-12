@@ -75,6 +75,14 @@
     canvas.addEventListener('wheel', onWheel, { passive: false });
 
     document.getElementById('pauseBtn').addEventListener('click', onPauseToggle);
+    // 右下浮层收起/展开：角标展开，▾ 收起（横屏手机默认收起，由 build-index 的 sync 控制）
+    var floatBr = document.getElementById('floatBr');
+    var brPeek = document.getElementById('brPeek');
+    var brCollapse = document.getElementById('brCollapse');
+    if (floatBr && brPeek && brCollapse) {
+      brPeek.addEventListener('click', function () { floatBr.classList.remove('is-collapsed'); });
+      brCollapse.addEventListener('click', function () { floatBr.classList.add('is-collapsed'); });
+    }
     Array.prototype.forEach.call(document.querySelectorAll('[data-speed]'), function (btn) {
       btn.addEventListener('click', function () { onSpeed(+btn.getAttribute('data-speed')); });
     });
@@ -214,6 +222,7 @@
   function onPauseToggle() {
     GS_STATE.clock.paused = !GS_STATE.clock.paused;
     renderClock();
+    toast(GS_STATE.clock.paused ? '⏸ 时间已暂停（指令仍可下达）' : '▶ 时间继续流动');
     addLog('第 ' + GS_STATE.clock.day + ' 日 · ' + (GS_STATE.clock.paused ? '时间已暂停（指令仍可下达）' : '时间继续流动'));
     renderLog();
   }
@@ -376,6 +385,9 @@
     });
     var badge = document.getElementById('speedBadge');
     if (badge) badge.textContent = GS_STATE.clock.paused ? '暂停' : GS_STATE.clock.speed + '×';
+    // 收起态角标同步显示当前速度/暂停，信息不丢
+    var brPeek = document.getElementById('brPeek');
+    if (brPeek) brPeek.textContent = GS_STATE.clock.paused ? '⏸ 暂停' : '▶' + GS_STATE.clock.speed + '×';
   }
 
   // 实时资源：从 GameState 按当前归属动态求和（AI 攻城易主后自动重算）

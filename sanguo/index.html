@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="author" content="Huazie">
-<meta name="description" content="三国策略：实时自由的像素大地图，招兵买马、内政经营，与魏蜀吴逐鹿中原">
+<meta name="description" content="三分天下：实时自由的像素大地图，招兵买马、内政经营，与魏蜀吴逐鹿中原">
 <link rel="shortcut icon" href="../assets/images/flea-game.ico">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
-<title>三国策略 · 大地图原型</title>
+<title>三分天下 · 像素三国策略</title>
 <style>
 :root{--background-color:#f0f2f5;--text-color:#333;--header-color:#2c3e50;--card-bg:#fff;--card-shadow:rgba(0,0,0,.1);--card-text:#2c3e50;--card-description:#666;--button-bg:#3498db;--button-text:#fff;--header-bg:#fff}
 body{margin:0;background:var(--background-color);color:var(--text-color)}
@@ -292,6 +292,15 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
   position: fixed; right: 12px; bottom: 12px; z-index: 20;
   display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
 }
+.br-panel {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+  position: relative;
+}
+/* 收起态：只留速度角标（▶1×/⏸ 暂停），点角标展开；▾ 收起。强制横屏默认收起 */
+.float-br.is-collapsed .br-panel { display: none; }
+.float-br:not(.is-collapsed) .br-peek { display: none; }
+.br-peek { padding: 6px 10px; font-size: 13px; font-weight: 700; }
+.br-collapse { padding: 2px 8px; font-size: 11px; }
 .zoom-float, .speed-float {
   display: flex; align-items: center; gap: 4px;
   padding: 4px; background: var(--px-paper);
@@ -539,7 +548,8 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 
 @media (max-width: 560px) {
   .hud { top: 8px; left: 8px; max-width: calc(100vw - 96px); }
-  .hud-toggle { padding: 12px; gap: 5px; }  /* ≥11px 清出 px-frame 角饰区（4px 点+6px 延伸），避免内容与角饰重叠 */
+  .hud-toggle { padding: 10px; gap: 5px; }  /* 10px 正好贴住 px-frame 角饰延伸末端（4px 点+6px 延伸）：再小内容就会压到角饰 */
+  .hud .hud-extra { padding: 0 10px 10px; }  /* 展开态第二行底部同步贴角饰，整体再省高度 */
   .hud .tb-label { font-size: 9px; padding: 1px 3px; }
   .hud .tb-value { font-size: 11px; padding: 1px 4px; min-width: 20px; }
   .hud .divider { display: none; }
@@ -638,18 +648,22 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     <button id="helpBtn" class="float-btn px-btn" title="操作说明">?</button>
   </div>
 
-  <div class="float-br">
-    <div class="zoom-float px-frame">
-      <button id="zoomOutBtn" title="缩小">−</button>
-      <span id="zoomLevel">100%</span>
-      <button id="zoomInBtn" title="放大">+</button>
-      <button id="fitBtn" title="铺满视图">铺满</button>
-    </div>
-    <div class="speed-float px-frame">
-      <button id="pauseBtn" class="pause-btn" title="暂停/继续">⏸</button>
-      <button data-speed="1" class="active" title="1 倍速">1×</button>
-      <button data-speed="2" title="2 倍速">2×</button>
-      <button data-speed="4" title="4 倍速">4×</button>
+  <div class="float-br" id="floatBr">
+    <button id="brPeek" class="br-peek px-btn" title="展开 缩放/速度">▶1×</button>
+    <div class="br-panel">
+      <button id="brCollapse" class="br-collapse px-btn" title="收起 缩放/速度">▾</button>
+      <div class="zoom-float px-frame">
+        <button id="zoomOutBtn" title="缩小">−</button>
+        <span id="zoomLevel">100%</span>
+        <button id="zoomInBtn" title="放大">+</button>
+        <button id="fitBtn" title="铺满视图">铺满</button>
+      </div>
+      <div class="speed-float px-frame">
+        <button id="pauseBtn" class="pause-btn" title="暂停/继续">⏸</button>
+        <button data-speed="1" class="active" title="1 倍速">1×</button>
+        <button data-speed="2" title="2 倍速">2×</button>
+        <button data-speed="4" title="4 倍速">4×</button>
+      </div>
     </div>
   </div>
 
@@ -1272,7 +1286,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 })(typeof window !== 'undefined' ? window : global);
 
 /**
- * 三国策略游戏 · 大地图原型数据层
+ * 三分天下 · 像素三国策略 数据层
  * 18 个决策节点（16 城 + 2 关隘）分布在 18×12 瓦片大陆上；地形/道路确定性生成。
  * 每城辖区（城池+农+商 3 格）在大地图上以「连片领土色块」呈现，决策单元仍是城池节点。
  * 坐标单位：瓦片（gx 0..17, gy 0..11），渲染乘 TILE_PX。
@@ -2385,6 +2399,14 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     canvas.addEventListener('wheel', onWheel, { passive: false });
 
     document.getElementById('pauseBtn').addEventListener('click', onPauseToggle);
+    // 右下浮层收起/展开：角标展开，▾ 收起（横屏手机默认收起，由 build-index 的 sync 控制）
+    var floatBr = document.getElementById('floatBr');
+    var brPeek = document.getElementById('brPeek');
+    var brCollapse = document.getElementById('brCollapse');
+    if (floatBr && brPeek && brCollapse) {
+      brPeek.addEventListener('click', function () { floatBr.classList.remove('is-collapsed'); });
+      brCollapse.addEventListener('click', function () { floatBr.classList.add('is-collapsed'); });
+    }
     Array.prototype.forEach.call(document.querySelectorAll('[data-speed]'), function (btn) {
       btn.addEventListener('click', function () { onSpeed(+btn.getAttribute('data-speed')); });
     });
@@ -2524,6 +2546,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   function onPauseToggle() {
     GS_STATE.clock.paused = !GS_STATE.clock.paused;
     renderClock();
+    toast(GS_STATE.clock.paused ? '⏸ 时间已暂停（指令仍可下达）' : '▶ 时间继续流动');
     addLog('第 ' + GS_STATE.clock.day + ' 日 · ' + (GS_STATE.clock.paused ? '时间已暂停（指令仍可下达）' : '时间继续流动'));
     renderLog();
   }
@@ -2686,6 +2709,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     });
     var badge = document.getElementById('speedBadge');
     if (badge) badge.textContent = GS_STATE.clock.paused ? '暂停' : GS_STATE.clock.speed + '×';
+    // 收起态角标同步显示当前速度/暂停，信息不丢
+    var brPeek = document.getElementById('brPeek');
+    if (brPeek) brPeek.textContent = GS_STATE.clock.paused ? '⏸ 暂停' : '▶' + GS_STATE.clock.speed + '×';
   }
 
   // 实时资源：从 GameState 按当前归属动态求和（AI 攻城易主后自动重算）
@@ -3047,6 +3073,8 @@ function initOrientation(){
     var force=isPhone()&&!skipped&&isPortrait();
     var was=stage.classList.contains("force-landscape");
     stage.classList.toggle("force-landscape",force);
+    var floatBr=document.getElementById("floatBr");
+    if(floatBr&&force&&!was)floatBr.classList.add("is-collapsed");  // 进入强制横屏那一刻默认收起右下浮层（后续 resize 不打扰用户手动展开态）
     paintTip(force);
     if(force!==was)relayout();
   }

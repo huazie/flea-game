@@ -189,6 +189,15 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
   position: fixed; right: 12px; bottom: 12px; z-index: 20;
   display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
 }
+.br-panel {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+  position: relative;
+}
+/* 收起态：只留速度角标（▶1×/⏸ 暂停），点角标展开；▾ 收起。强制横屏默认收起 */
+.float-br.is-collapsed .br-panel { display: none; }
+.float-br:not(.is-collapsed) .br-peek { display: none; }
+.br-peek { padding: 6px 10px; font-size: 13px; font-weight: 700; }
+.br-collapse { padding: 2px 8px; font-size: 11px; }
 .zoom-float, .speed-float {
   display: flex; align-items: center; gap: 4px;
   padding: 4px; background: var(--px-paper);
@@ -436,7 +445,8 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 
 @media (max-width: 560px) {
   .hud { top: 8px; left: 8px; max-width: calc(100vw - 96px); }
-  .hud-toggle { padding: 12px; gap: 5px; }  /* ≥11px 清出 px-frame 角饰区（4px 点+6px 延伸），避免内容与角饰重叠 */
+  .hud-toggle { padding: 10px; gap: 5px; }  /* 10px 正好贴住 px-frame 角饰延伸末端（4px 点+6px 延伸）：再小内容就会压到角饰 */
+  .hud .hud-extra { padding: 0 10px 10px; }  /* 展开态第二行底部同步贴角饰，整体再省高度 */
   .hud .tb-label { font-size: 9px; padding: 1px 3px; }
   .hud .tb-value { font-size: 11px; padding: 1px 4px; min-width: 20px; }
   .hud .divider { display: none; }

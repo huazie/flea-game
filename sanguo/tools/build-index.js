@@ -67,19 +67,23 @@ var body = [
   '    <button id="helpBtn" class="float-btn px-btn" title="操作说明">?</button>',
   '  </div>',
   '',
-  // 右下：缩放 + 时间控制（暂停/调速，实时制无结束回合）
-  '  <div class="float-br">',
-  '    <div class="zoom-float px-frame">',
-  '      <button id="zoomOutBtn" title="缩小">−</button>',
-  '      <span id="zoomLevel">100%</span>',
-  '      <button id="zoomInBtn" title="放大">+</button>',
-  '      <button id="fitBtn" title="铺满视图">铺满</button>',
-  '    </div>',
-  '    <div class="speed-float px-frame">',
-  '      <button id="pauseBtn" class="pause-btn" title="暂停/继续">⏸</button>',
-  '      <button data-speed="1" class="active" title="1 倍速">1×</button>',
-  '      <button data-speed="2" title="2 倍速">2×</button>',
-  '      <button data-speed="4" title="4 倍速">4×</button>',
+  // 右下：缩放 + 时间控制（暂停/调速，实时制无结束回合）——可收起为角标（横屏手机默认收起，避免遮挡贴点弹出的城池卡）
+  '  <div class="float-br" id="floatBr">',
+  '    <button id="brPeek" class="br-peek px-btn" title="展开 缩放/速度">▶1×</button>',
+  '    <div class="br-panel">',
+  '      <button id="brCollapse" class="br-collapse px-btn" title="收起 缩放/速度">▾</button>',
+  '      <div class="zoom-float px-frame">',
+  '        <button id="zoomOutBtn" title="缩小">−</button>',
+  '        <span id="zoomLevel">100%</span>',
+  '        <button id="zoomInBtn" title="放大">+</button>',
+  '        <button id="fitBtn" title="铺满视图">铺满</button>',
+  '      </div>',
+  '      <div class="speed-float px-frame">',
+  '        <button id="pauseBtn" class="pause-btn" title="暂停/继续">⏸</button>',
+  '        <button data-speed="1" class="active" title="1 倍速">1×</button>',
+  '        <button data-speed="2" title="2 倍速">2×</button>',
+  '        <button data-speed="4" title="4 倍速">4×</button>',
+  '      </div>',
   '    </div>',
   '  </div>',
   '',
@@ -252,6 +256,8 @@ var initOrientation = [
   '    var force=isPhone()&&!skipped&&isPortrait();',
   '    var was=stage.classList.contains("force-landscape");',
   '    stage.classList.toggle("force-landscape",force);',
+  '    var floatBr=document.getElementById("floatBr");',
+  '    if(floatBr&&force&&!was)floatBr.classList.add("is-collapsed");  // 进入强制横屏那一刻默认收起右下浮层（后续 resize 不打扰用户手动展开态）',
   '    paintTip(force);',
   '    if(force!==was)relayout();',   // 逻辑视口尺寸改变，重算 canvas 与 fit
   '  }',
@@ -280,10 +286,10 @@ var initOrientation = [
 var html = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
   '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
   '<meta name="author" content="Huazie">\n' +
-  '<meta name="description" content="三国策略：实时自由的像素大地图，招兵买马、内政经营，与魏蜀吴逐鹿中原">\n' +
+  '<meta name="description" content="三分天下：实时自由的像素大地图，招兵买马、内政经营，与魏蜀吴逐鹿中原">\n' +
   '<link rel="shortcut icon" href="../assets/images/flea-game.ico">\n' +
   '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media=\'all\'">\n' +
-  '<title>三国策略 · 大地图原型</title>\n' +
+  '<title>三分天下 · 像素三国策略</title>\n' +
   '<style>\n' + themeCSS + '\nbody{margin:0;background:var(--background-color);color:var(--text-color)}\n' +
   cssPixel + '\n' + cssProto + '\n' + siteCSS + '\n</style>\n</head>\n<body>\n' + body + '\n' +
   '<script>\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsCommand + '\n' + jsEconomy + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsPrototype + '\n' + jsViewUI + '\n' +
