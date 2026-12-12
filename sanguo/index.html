@@ -202,6 +202,30 @@ button { font-family: inherit; letter-spacing: inherit; }
   pointer-events: none;
 }
 
+/* 像素风滚动条：方形滑块硬边浮雕、沙色轨道（信息卡 / 帮助面板 / 事件日志共用）。
+   Firefox 走 scrollbar-color（可继承），Chrome/Edge 走 ::-webkit-scrollbar 细节。 */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-track {
+  background: var(--px-sand);
+  border-left: 2px solid var(--px-ink);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--px-gold);
+  border: 2px solid var(--px-ink);
+  border-top-color: var(--px-paper);    /* 左上亮 / 右下暗：像素浮雕 */
+  border-left-color: var(--px-paper);
+}
+::-webkit-scrollbar-thumb:active {      /* 按下反浮雕（凹陷感） */
+  border-top-color: var(--px-ink);
+  border-left-color: var(--px-ink);
+  border-bottom-color: var(--px-paper);
+  border-right-color: var(--px-paper);
+}
+::-webkit-scrollbar-corner { background: var(--px-sand); }
+/* 标准属性兜底：Chrome Fluent 模式忽略 ::-webkit-scrollbar，需 width+color 同时显式设置才切换渲染 */
+html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
+
 /* 通用像素按钮 */
 .px-btn {
   border: 2px solid var(--px-ink); border-radius: 0;
@@ -220,13 +244,6 @@ button { font-family: inherit; letter-spacing: inherit; }
   position: fixed; top: 12px; left: 12px; z-index: 30;
   padding: 0; opacity: 1;
 }
-.hud::before {
-  content: ""; position: absolute; left: 0; top: 0; right: 0; height: 6px;
-  background: repeating-linear-gradient(90deg,
-    var(--px-ink) 0 6px, var(--px-gold) 6px 12px);
-  border-bottom: 2px solid var(--px-ink);
-}
-.hud::after { right: 5px; bottom: 5px; }
 .hud-toggle {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   padding: 10px 10px 8px; border: 0; background: transparent;
@@ -248,6 +265,12 @@ button { font-family: inherit; letter-spacing: inherit; }
   font-size: 11px; color: var(--px-ink); background: var(--px-gold);
   border: 1px solid var(--px-ink); padding: 1px 3px; margin-left: 2px;
   transition: transform .12s steps(2, end);
+}
+/* 势力旗缩略图：收起按钮（▾）左边常驻，canvas 16×16 源图缩放显示（帮助图例同源） */
+.hud-flag { display: flex; align-items: center; }
+.hud-flag canvas {
+  display: block; width: 16px; height: 16px; image-rendering: pixelated;
+  border: 1px solid var(--px-ink);
 }
 .hud .tb-extra { display: none; }               /* 收起时隐藏速度/城池，展开后与「第 X 日」同行 */
 .hud.expanded .tb-extra { display: flex; }
@@ -306,13 +329,29 @@ button { font-family: inherit; letter-spacing: inherit; }
   padding: 0; display: none;
 }
 .float-card.open { display: block; animation: px-pop .12s steps(2, end); }
+/* 像素角饰跟随吸顶：原为框体 absolute，在滚动容器里会随内容滚走；改 sticky 钉在可视区角上，
+   与吸顶城池名行同步（z-index 3 > 名行 1 / 关闭钮 2，钉在名行底色之上） */
+.float-card::before {
+  position: sticky; top: 4px; left: 4px; z-index: 3;
+  display: block; width: 4px; height: 4px;
+  margin: 4px 0 -8px;            /* 上占位 8px + 负下边距清零：不挤内容 */
+  pointer-events: none;
+}
+.float-card::after {
+  position: sticky; bottom: 4px; right: 4px; z-index: 3;
+  display: block; width: 4px; height: 4px;
+  margin: -4px 0 0 auto;         /* 尾部占位清零：钉在可视区右下 */
+  pointer-events: none;
+}
 @keyframes px-pop {
   0% { transform: translate(4px, 4px); }
   100% { transform: translate(0, 0); }
 }
 .card-close {
-  position: absolute; right: 8px; top: 8px; z-index: 2;
+  position: sticky; top: 8px; right: 8px; z-index: 2;
+  display: block;             /* button 默认 inline-block，margin-left:auto 不生效会掉到左上角另起一行 */
   width: 26px; height: 26px; padding: 0; font-size: 15px;
+  margin: 8px 8px -34px auto; /* 上 8px 占位 + 负下外边距清零文档流：视觉叠回城池名行右上角，滚动时吸顶钉住 */
 }
 .info-card { min-height: 0; padding: 14px; }
 .ic-empty {
@@ -320,9 +359,12 @@ button { font-family: inherit; letter-spacing: inherit; }
   padding: 30px 10px; line-height: 1.9;
 }
 .ic-hint { font-size: 11px; color: var(--px-wood); }
-.ic-head {
+/* 城池名行：滚动容器（.float-card）直接子级，sticky 吸顶——滚到操作模块也不随动 */
+.card-head {
+  position: sticky; top: 0; z-index: 1;
   display: flex; justify-content: space-between; align-items: baseline;
-  margin-bottom: 6px; padding: 0 32px 8px 0;
+  padding: 8px 36px 8px 14px; margin-bottom: 6px;
+  background: var(--px-paper);
   border-bottom: 2px solid var(--px-ink);
 }
 .ic-name { font-size: 18px; font-weight: 700; color: var(--px-ink); text-shadow: 2px 2px 0 var(--px-sand); }
@@ -352,6 +394,54 @@ button { font-family: inherit; letter-spacing: inherit; }
 .ic-tag.alt { background: var(--px-white); color: var(--px-ink); }
 .ic-note { font-size: 11px; color: var(--px-ink); line-height: 1.7; margin-top: 6px; }
 
+/* ---------------------------------------------------------------------------
+   城池可操作面板（Wave 1）：信息卡下方的 9 图标操作条 + 政令点 + 参数区。
+   内政 4 项生效，其余禁用提示；样式沿用像素板 / 硬边 / 方角。
+   --------------------------------------------------------------------------- */
+.city-ops {
+  border-top: 2px dashed var(--px-slate);
+  padding: 8px 10px 10px;
+  background: var(--px-paper);
+}
+.ops-bar {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+}
+.op-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 4px 2px; border: 2px solid var(--px-ink); border-radius: 0;
+  background: var(--px-sand); box-shadow: 2px 2px 0 var(--px-ink);
+  cursor: pointer; color: var(--px-ink); font: inherit;
+}
+.op-btn canvas { display: block; image-rendering: pixelated; }
+.op-btn:hover { background: var(--px-gold); }
+.op-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+.op-btn.is-active {
+  background: var(--px-blue); color: var(--px-white);
+  box-shadow: inset 0 0 0 2px var(--px-sky), 2px 2px 0 var(--px-ink);
+}
+.op-btn.is-disabled { opacity: .4; cursor: not-allowed; filter: grayscale(1); }
+.op-btn.is-disabled:hover { background: var(--px-sand); }
+.op-cap { font-size: 9px; line-height: 1.1; white-space: nowrap; }
+.op-decree {
+  margin-top: 7px; padding: 4px 6px; font-size: 10px; line-height: 1.5;
+  color: var(--px-ink); background: var(--px-sand); border-left: 3px solid var(--px-gold);
+}
+.op-decree b { color: var(--px-red); }
+.op-detail {
+  margin-top: 7px; padding-top: 6px; border-top: 2px solid var(--px-ink);
+}
+.od-title { font-size: 10px; color: var(--px-red); margin-bottom: 5px; font-weight: bold; }
+.od-btns { display: flex; flex-wrap: wrap; gap: 4px; }
+.od-btn {
+  padding: 3px 6px; font-size: 10px; border: 2px solid var(--px-ink); border-radius: 0;
+  background: var(--px-paper); color: var(--px-ink); box-shadow: 2px 2px 0 var(--px-ink); cursor: pointer;
+}
+.od-btn:hover:not(:disabled) { background: var(--px-gold); }
+.od-btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
+.od-btn:disabled { opacity: .45; cursor: default; }
+.od-hint { margin-top: 5px; font-size: 9.5px; line-height: 1.5; color: var(--px-slate); }
+.op-empty { font-size: 10px; color: var(--px-slate); text-align: center; padding: 6px; }
+
 /* 帮助面板（模态框，含事件日志） */
 .help-mask {
   position: fixed; inset: 0; z-index: 100;
@@ -370,6 +460,7 @@ button { font-family: inherit; letter-spacing: inherit; }
   margin: 0; padding: 10px 12px; font-size: 16px;
   color: var(--px-paper); background: var(--px-ink);
   border-bottom: 3px solid var(--px-gold);
+  position: sticky; top: 0; z-index: 2;   /* 吸顶：滚动时标题行钉住不随内容滚走 */
 }
 .help-close { width: 28px; height: 28px; font-size: 16px; background: var(--px-red); color: var(--px-white); }
 .help-close:hover { background: var(--px-orange); color: var(--px-ink); }
@@ -448,7 +539,7 @@ button { font-family: inherit; letter-spacing: inherit; }
 
 @media (max-width: 560px) {
   .hud { top: 8px; left: 8px; max-width: calc(100vw - 96px); }
-  .hud-toggle { padding: 8px 7px 6px; gap: 5px; }
+  .hud-toggle { padding: 12px; gap: 5px; }  /* ≥11px 清出 px-frame 角饰区（4px 点+6px 延伸），避免内容与角饰重叠 */
   .hud .tb-label { font-size: 9px; padding: 1px 3px; }
   .hud .tb-value { font-size: 11px; padding: 1px 4px; min-width: 20px; }
   .hud .divider { display: none; }
@@ -490,6 +581,33 @@ button { font-family: inherit; letter-spacing: inherit; }
 #stage.force-landscape .help-sprite canvas.sprite-thumb { width: 14px; height: 14px; }
 #stage.force-landscape .log-list { max-height: 84px; }
 #stage.force-landscape .help-note { padding: 8px 12px; font-size: 10.5px; line-height: 1.6; }
+/* 横屏城池卡（紧凑版）：贴合点击位置弹出（placeCard 自由贴点），
+   宽度收窄 + 限高滚动，操作条与 PC 一致按 5 列自然换行（不强制一行 9 列） */
+#stage.force-landscape .float-card {
+  width: min(240px, calc(100% - 16px));
+  max-height: calc(100% - 12px);
+}
+#stage.force-landscape .info-card { padding: 8px; }
+#stage.force-landscape .card-head { padding-left: 8px; }
+#stage.force-landscape .city-ops { padding: 6px 8px 8px; }
+/* 5 列 × 42px 最小宽恰超 1px 顶出横向滚动条：内距/间隙微收 1px 消除（canvas 仍 32px 不糊） */
+#stage.force-landscape .ops-bar { gap: 3px; }
+#stage.force-landscape .op-btn { padding: 4px 1px; }
+#stage.force-landscape .od-hint { font-size: 9px; }
+/* 横屏逻辑宽=物理高，(max-width:560px) 的 100vw-96px 口径失真；按 stage 逻辑宽放宽（预留 48px 给逻辑右上角 ? 按钮），保证速度/城/势力全显示一行放得下 */
+#stage.force-landscape .hud { max-width: calc(100% - 48px); }
+#stage.force-landscape .float-card::-webkit-scrollbar { width: 10px; }
+/* 系统真横屏（自动旋转开启后物理视口高 ≤520）套用同一套紧凑卡，两类横屏体验一致 */
+@media (max-height: 520px) {
+  .float-card { width: min(240px, calc(100vw - 24px)); }
+  .info-card { padding: 8px; }
+  .card-head { padding-left: 8px; }
+  .city-ops { padding: 6px 8px 8px; }
+  .ops-bar { gap: 3px; }
+  .op-btn { padding: 4px 1px; }
+  .od-hint { font-size: 9px; }
+  .float-card::-webkit-scrollbar { width: 10px; }
+}
 
 .float-tr .float-btn{display:flex;align-items:center;justify-content:center;padding:0;font-size:14px}
 body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-share{display:none!important}
@@ -504,6 +622,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       <span class="tb-block"><span class="tb-label">第</span><span class="tb-value" id="gameDay">1</span><span class="tb-label">日</span></span>
       <span class="tb-block tb-extra"><span class="tb-label">速度</span><span class="tb-value" id="speedBadge">1×</span></span>
       <span class="tb-block tb-extra"><span class="tb-label">城</span><span class="tb-value" id="cityCount">0</span></span>
+      <span class="tb-block tb-extra hud-faction"><span class="tb-value" id="factionName">魏</span></span>
+      <span class="hud-flag" id="hudFlag" title="当前势力"></span>
       <span class="hud-caret">▾</span>
     </button>
     <div class="hud-extra">
@@ -535,7 +655,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 
   <div class="float-card px-frame" id="floatCard">
     <button class="card-close px-btn" id="cardClose" aria-label="关闭">×</button>
+    <div id="cardHead" class="card-head"></div>
     <div class="info-card" id="infoCard"></div>
+    <div id="cityOps" class="city-ops"></div>
   </div>
 
   <div id="toast"></div>
@@ -1460,6 +1582,290 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 })(typeof window !== 'undefined' ? window : global);
 
 /**
+ * 三国策略游戏 · 政令点指令层（Wave 1）
+ * 依赖：game-state.js（GS.getState / emit / playerFaction / factionById）
+ * 职责：所有指令（玩家与 AI）的统一入口 issue()——校验政令点、扣点、调度 system、emit；
+ *       政令点按游戏日恢复（每 3 日 +1，上限 10，暂停不恢复）。
+ * 原则（DEVELOPMENT-PLAN §3.3）：任何系统不得绕过本层直接改状态；AI 走同一入口。
+ * 本文件无 DOM 依赖，可在 Node 中 require 做逻辑校验。
+ */
+(function (global) {
+  'use strict';
+
+  var GS = global.GameState;
+  if (!GS) throw new Error('game-state.js must load first');
+
+  // ---------- 可调参数（集中顶部，便于调参） ----------
+  var DECREE_MAX = 10;          // 政令点上限
+  var RECOVER_EVERY_DAYS = 3;   // 每 3 游戏日 +1
+  // 各指令政令点消耗；未登记的默认 1
+  var COSTS = {
+    tax: 1, develop: 1, build: 2, recruit: 1,
+    diplomacy: 1, talent: 1, attack: 1, defend: 1, scout: 1
+  };
+
+  var systems = {};             // type -> function(state, params, faction) -> {ok, msg}
+
+  /** 注册一个系统处理器（由 systems/*.js 调用） */
+  function register(type, handler) {
+    systems[type] = handler;
+  }
+
+  function costOf(type) {
+    return COSTS[type] == null ? 1 : COSTS[type];
+  }
+
+  /**
+   * 统一指令入口。factionId 省略时为玩家势力（AI 传入自身 id 走同一校验）。
+   * 返回 { ok, msg, ...systemResult }；失败不扣点。
+   */
+  function issue(type, params, factionId) {
+    var s = GS.getState();
+    var f = factionId ? GS.factionById(factionId) : GS.playerFaction();
+    params = params || {};
+    if (!f) return { ok: false, msg: '势力不存在' };
+    var handler = systems[type];
+    if (!handler) return { ok: false, msg: '指令未开放：' + type };
+    var cost = costOf(type);
+    if (f.decreePoints < cost) {
+      return { ok: false, msg: '政令点不足（需 ' + cost + '，现 ' + f.decreePoints + '）' };
+    }
+    // 先让 system 校验并结算；只有成功才扣点，避免非法指令白扣
+    var result;
+    try {
+      result = handler(s, params, f) || {};
+    } catch (e) {
+      return { ok: false, msg: '指令执行异常：' + (e && e.message ? e.message : e) };
+    }
+    if (result.ok === false) return result;      // system 拒绝 → 不扣点
+    f.decreePoints -= cost;
+    GS.emit('faction:changed', { id: f.id, type: type });
+    return result;
+  }
+
+  /**
+   * 政令点恢复：挂到 Clock.settleDay 的 settleDecree 钩子。
+   * settleDay 仅在未暂停时被调用，故 pause 不恢复的约束天然满足。
+   */
+  function settleDecree(s) {
+    s = s || GS.getState();
+    var changed = false;
+    s.factions.forEach(function (f) {
+      if (f.decreePoints >= DECREE_MAX) return;
+      if (s.clock.day - f.lastDecreeDay >= RECOVER_EVERY_DAYS) {
+        f.decreePoints = Math.min(DECREE_MAX, f.decreePoints + 1);
+        f.lastDecreeDay = s.clock.day;
+        changed = true;
+      }
+    });
+    if (changed) GS.emit('faction:changed', { decree: true });
+    return changed;
+  }
+
+  /** 距离下次恢复还剩几日（HUD 进度显示用） */
+  function daysToRecover(f) {
+    if (!f) return RECOVER_EVERY_DAYS;
+    if (f.decreePoints >= DECREE_MAX) return 0;
+    var elapsed = GS.getState().clock.day - f.lastDecreeDay;
+    return Math.max(0, RECOVER_EVERY_DAYS - elapsed);
+  }
+
+  global.Command = {
+    DECREE_MAX: DECREE_MAX,
+    RECOVER_EVERY_DAYS: RECOVER_EVERY_DAYS,
+    COSTS: COSTS,
+    register: register,
+    costOf: costOf,
+    issue: issue,
+    settleDecree: settleDecree,
+    daysToRecover: daysToRecover
+  };
+})(typeof window !== 'undefined' ? window : global);
+
+/**
+ * 三国策略游戏 · 内政系统（Wave 1 · economy）
+ * 依赖：game-state.js、command.js、game-data.js（建筑槽位常量）
+ * 职责：tax 税收 / develop 开发 / build 建造升级 / recruit 征兵。
+ *      输入 (state, params, faction)，返回 { ok, msg, ... }，只改 GameState，不碰 DOM。
+ * 公式常量集中在顶部 PARAMS，便于调参（DEVELOPMENT-PLAN §Wave1 风险应对）。
+ */
+(function (global) {
+  'use strict';
+
+  var GS = global.GameState;
+  var CMD = global.Command;
+  var GD = global.GameData;
+  if (!GS || !CMD) throw new Error('game-state.js / command.js must load first');
+
+  // ---------- 可调参数 ----------
+  var PARAMS = {
+    tax: {
+      maxRate: 30, minRate: 5,
+      moralePerPoint: 2,           // 税率每高于 10 的 1 点，民心 -2；低于则 +1
+      goldPerRate: 220             // 每 1% 税率每天基础金币系数（用于衡量，实际产出在 settleEconomy 按 rate 放缩）
+    },
+    develop: {
+      cost: 8000,                  // 每次开发基础花费
+      gain: 12,                    // 每次商业+农业提升点数
+      cap: 200                     // 开发度上限
+    },
+    build: {
+      cost: 6000,                  // 建造/升级基础花费
+      costPerLevel: 1.6,           // 每级成本倍率
+      maxLevel: 3,
+      maxSlots: 4,
+      catalog: [
+        { type: '农田', effect: '粮草产出 +18%' },
+        { type: '市场', effect: '金币产出 +18%' },
+        { type: '兵舍', effect: '征兵上限 +8000' },
+        { type: '粮仓', effect: '粮草产出 +12%' },
+        { type: '城墙', effect: '城防 +1' },
+        { type: '人才府', effect: '政令点恢复 +1 / 金币 +20' }
+      ]
+    },
+    recruit: {
+      goldPerTroop: 0.55,          // 每兵耗金
+      foodPerTroop: 0.35,          // 每兵耗粮
+      baseMax: 12000,              // 每次征兵基础上限（兵舍/魅力加成）
+      charmBonusPer10: 0.06,       // 魅力每 10 点 +6% 征兵量
+      barracksBonus: 8000          // 每座兵舍提升上限
+    }
+  };
+
+  function cityOf(state, cityId) {
+    return GS.cityById(cityId);
+  }
+
+  function hasBuilding(city, type) {
+    return city.buildings.some(function (b) { return (b.type || b) === type; });
+  }
+
+  function buildingLevel(city, type) {
+    for (var i = 0; i < city.buildings.length; i++) {
+      var b = city.buildings[i];
+      if ((b.type || b) === type) return b.level || 1;
+    }
+    return 0;
+  }
+
+  // ---------- 税收：调整税率，民心随之反向变动 ----------
+  function tax(state, params, faction) {
+    var city = cityOf(state, params.cityId);
+    if (!city || city.owner !== faction.id) return { ok: false, msg: '只能对本势力城池征税' };
+    var rate = Math.round(params.rate);
+    if (isNaN(rate) || rate < PARAMS.tax.minRate || rate > PARAMS.tax.maxRate) {
+      return { ok: false, msg: '税率须在 ' + PARAMS.tax.minRate + '%–' + PARAMS.tax.maxRate + '%' };
+    }
+    var old = city.taxRate == null ? 10 : city.taxRate;
+    var delta = rate - old;
+    // 高于基准 10% 的部分每点降民心 2，低于则每点升民心 1
+    var moraleDelta = delta > 0 ? -(delta * PARAMS.tax.moralePerPoint) : (-delta * 1);
+    city.taxRate = rate;
+    city.morale = Math.max(0, Math.min(100, (city.morale || 70) + moraleDelta));
+    GS.emit('city:changed', { id: city.id, op: 'tax' });
+    return { ok: true, msg: '税率调至 ' + rate + '%（民心 ' + (moraleDelta >= 0 ? '+' : '') + moraleDelta + '）' };
+  }
+
+  // ---------- 开发：投钱提升商业/农业 ----------
+  function develop(state, params, faction) {
+    var city = cityOf(state, params.cityId);
+    if (!city || city.owner !== faction.id) return { ok: false, msg: '只能开发本势力城池' };
+    if (faction.gold < PARAMS.develop.cost) return { ok: false, msg: '金币不足（需 ' + PARAMS.develop.cost + '）' };
+    if ((city.commerce || 0) >= PARAMS.develop.cap && (city.agriculture || 0) >= PARAMS.develop.cap) {
+      return { ok: false, msg: '开发度已达上限' };
+    }
+    faction.gold -= PARAMS.develop.cost;
+    city.commerce = Math.min(PARAMS.develop.cap, (city.commerce || 0) + PARAMS.develop.gain);
+    city.agriculture = Math.min(PARAMS.develop.cap, (city.agriculture || 0) + PARAMS.develop.gain);
+    GS.emit('city:changed', { id: city.id, op: 'develop' });
+    return { ok: true, msg: '开发完成：商 ' + city.commerce + ' · 农 ' + city.agriculture + '（−' + PARAMS.develop.cost + ' 金）' };
+  }
+
+  // ---------- 建造 / 升级：槽位 + 3 级 ----------
+  function build(state, params, faction) {
+    var city = cityOf(state, params.cityId);
+    if (!city || city.owner !== faction.id) return { ok: false, msg: '只能在本势力城池建造' };
+    var type = params.type;
+    var def = null;
+    for (var i = 0; i < PARAMS.build.catalog.length; i++) {
+      if (PARAMS.build.catalog[i].type === type) { def = PARAMS.build.catalog[i]; break; }
+    }
+    if (!def) return { ok: false, msg: '未知建筑：' + type };
+    var lvl = buildingLevel(city, type);
+    var isUpgrade = lvl > 0;
+    if (!isUpgrade && city.buildings.length >= PARAMS.build.maxSlots) {
+      return { ok: false, msg: '建筑槽位已满（' + PARAMS.build.maxSlots + '）' };
+    }
+    if (isUpgrade && lvl >= PARAMS.build.maxLevel) {
+      return { ok: false, msg: def.type + ' 已达最高级（' + PARAMS.build.maxLevel + '）' };
+    }
+    var nextLevel = isUpgrade ? lvl + 1 : 1;
+    var cost = Math.round(PARAMS.build.cost * Math.pow(PARAMS.build.costPerLevel, nextLevel - 1));
+    if (faction.gold < cost) return { ok: false, msg: '金币不足（需 ' + cost + '）' };
+    faction.gold -= cost;
+    if (isUpgrade) {
+      city.buildings.forEach(function (b) { if ((b.type || b) === type) b.level = nextLevel; });
+    } else {
+      city.buildings.push({ type: type, level: 1 });
+    }
+    if (type === '城墙') city.defense = nextLevel;
+    GS.emit('city:changed', { id: city.id, op: 'build' });
+    return { ok: true, msg: (isUpgrade ? def.type + ' 升至 ' + nextLevel + ' 级' : '建成 ' + def.type + '（' + def.effect + '）') + '（−' + cost + ' 金）' };
+  }
+
+  // ---------- 征兵：钱粮人口 → 兵，魅力/兵舍加成 ----------
+  function recruit(state, params, faction) {
+    var city = cityOf(state, params.cityId);
+    if (!city || city.owner !== faction.id) return { ok: false, msg: '只能在本势力城池征兵' };
+    var amount = Math.round(params.amount);
+    if (isNaN(amount) || amount <= 0) return { ok: false, msg: '征兵数量无效' };
+    var charm = 0;
+    if (city.governorId) {
+      for (var i = 0; i < state.generals.length; i++) {
+        if (state.generals[i].id === city.governorId) { charm = state.generals[i].charm || 0; break; }
+      }
+    }
+    var max = PARAMS.recruit.baseMax + buildingLevel(city, '兵舍') * PARAMS.recruit.barracksBonus;
+    max = Math.round(max * (1 + Math.floor(charm / 10) * PARAMS.recruit.charmBonusPer10));
+    if (amount > max) return { ok: false, msg: '单次征兵上限 ' + max + '（建兵舍 / 任命高魅力太守可提升）' };
+    var goldCost = Math.round(amount * PARAMS.recruit.goldPerTroop);
+    var foodCost = Math.round(amount * PARAMS.recruit.foodPerTroop);
+    if (faction.gold < goldCost) return { ok: false, msg: '金币不足（需 ' + goldCost + '）' };
+    if (city.food < foodCost) return { ok: false, msg: '粮草不足（需 ' + foodCost + '）' };
+    faction.gold -= goldCost;
+    city.food -= foodCost;
+    city.troops += amount;
+    GS.emit('city:changed', { id: city.id, op: 'recruit' });
+    return { ok: true, msg: '征兵 +' + amount + '（−' + goldCost + ' 金 / −' + foodCost + ' 粮）' };
+  }
+
+  // ---------- 税额系数：供 settleEconomy 按税率放缩金币产出 ----------
+  function taxFactor(city) {
+    // 未主动征税的城池保持 Wave 0 基线产出（factor=1），避免数值回归
+    if (city.taxRate == null) return 1;
+    var rate = city.taxRate;
+    var morale = city.morale == null ? 70 : city.morale;
+    // 税率 10% 为基准 1.0；高税率提产但民心低会打折
+    return (rate / 10) * (0.7 + morale / 100 * 0.3);
+  }
+
+  // ---------- 注册到 Command 统一入口 ----------
+  CMD.register('tax', tax);
+  CMD.register('develop', develop);
+  CMD.register('build', build);
+  CMD.register('recruit', recruit);
+
+  global.Economy = {
+    PARAMS: PARAMS,
+    tax: tax, develop: develop, build: build, recruit: recruit,
+    taxFactor: taxFactor,
+    hasBuilding: hasBuilding,
+    buildingLevel: buildingLevel,
+    catalog: PARAMS.build.catalog
+  };
+})(typeof window !== 'undefined' ? window : global);
+
+/**
  * 三国策略游戏 · 时钟与日结算编排（Wave 0 从 prototype.js 抽出）
  * 依赖：game-state.js（GS.getState / emit）
  * 职责：帧循环、dt 后台限幅、accumulator 累加、暂停/倍速、settleDay 固定顺序编排。
@@ -1550,7 +1956,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 
   var ctx = null;
   var backdrop = null;                          // 地图外绫绢底纹 CanvasPattern
-  var riverPhase, flagAnims = {}, marchAnim;
+  var riverPhase, flagAnims = {};
 
   // ---------- 初始化：创建画布局部资源（从 prototype.js 迁来） ----------
   function prepare(context) {
@@ -1559,13 +1965,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     backdrop = makeBackdrop();
     riverPhase = new AN.Animator('river');
     GD.CITY_DEFS.forEach(function (c) { flagAnims[c.id] = new AN.Animator('flag', c.owner); });
-    marchAnim = new AN.Animator('march', 'wu');
   }
 
   function updateAnim(dt) {
     riverPhase.update(dt);
     Object.keys(flagAnims).forEach(function (k) { flagAnims[k].update(dt); });
-    marchAnim.update(dt);
   }
 
   // 城池易主后用 GameState 的当前归属同步旗帜色（视图只读 GS，不改状态）
@@ -1707,8 +2111,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     GD.CITY_DEFS.forEach(function (c) { drawCityNode(c, GS); });
     GD.PASS_DEFS.forEach(drawPassNode);
 
-    // 5. 行军演示
-    marchAnim.draw(ctx, 11 * TILE + 8, 8 * TILE + 20, 2);
+    // 5. 行军部队（Wave 2 接入 GS.armies 真实绘制；march 动画见 pixel-anim.js）
 
     // 6. 高亮
     if (selected) drawHighlight(selected, PA.PALETTE['f'], 3);
@@ -1948,7 +2351,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 
   var aiCooldown = {};                          // 各 AI 势力下次决策日（Wave 6 迁 GS.factions[].aiCooldown）
   var canvas, ctx, wrapEl, cardEl, cardWrap, logEl, toastEl;
-  var selectHook = null;
+  var selectHooks = [];                         // 多订阅：initFloat(开卡片) + ViewUI(刷操作面板) 共存
   var viewW = 0, viewH = 0;
   var drag = null;
   var lastClick = { x: 0, y: 0 };               // 最近一次点选的屏幕坐标（信息卡定位/重定位用）
@@ -1960,6 +2363,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     wrapEl = document.getElementById('mapWrap');
     cardEl = document.getElementById('infoCard');
     cardWrap = document.getElementById('floatCard');
+    // 城池数据变化时同步刷新信息卡（操作生效后卡片数值实时更新）
+    GS.on('city:changed', renderCard);
+    // HUD 资源/势力即时刷新：AI 攻城易主、内政操作（税收/征兵等）都走这两个事件
+    GS.on('city:changed', renderTopbar);
+    GS.on('faction:changed', renderTopbar);
     logEl = document.getElementById('eventLog');
     toastEl = document.getElementById('toast');
     ctx = canvas.getContext('2d');
@@ -1983,9 +2391,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     document.getElementById('zoomInBtn').addEventListener('click', function () { zoomBy(1.2); });
     document.getElementById('zoomOutBtn').addEventListener('click', function () { zoomBy(1 / 1.2); });
     document.getElementById('fitBtn').addEventListener('click', fitView);
-    Array.prototype.forEach.call(document.querySelectorAll('[data-op]'), function (btn) {
-      btn.addEventListener('click', function () { toast(btn.getAttribute('data-op') + '：可玩闭环版本开放'); });
-    });
+    // Wave 1：原 data-op 占位 toast 已移除，内政指令由 view-ui.js 的城池操作面板接管。
 
     // AI 独立决策计时器：初始错峰，避免同时行动
     GS_STATE.factions.forEach(function (f) {
@@ -2002,6 +2408,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     // 挂载系统钩子到 Clock：Wave 0 只保留产出累加 + AI（保持改造前行为）
     Clock.start({
       settleEconomy: settleEconomy,
+      settleDecree: global.Command ? global.Command.settleDecree : null,  // Wave 1 政令点恢复
       aiTick: aiTick,
       updateMarch: updateMarch,
       onFrame: onFrame
@@ -2029,12 +2436,18 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         if (t === '人才府') g += 20;
       });
       if (def.big) { g = Math.round(g * 1.3); f = Math.round(f * 1.3); }
+      // Wave 1：税额系数 + 开发度加成（未设置则保持 1.0 基线，兼容 Wave 0 数值）
+      if (window.Economy) {
+        g = Math.round(g * window.Economy.taxFactor(city));
+        g = Math.round(g * (1 + (city.commerce || 0) / 400));
+        f = Math.round(f * (1 + (city.agriculture || 0) / 400));
+      }
       city.food += f;
       var fac = GS.factionById(city.owner);
       if (fac) fac.gold += g;
     });
     GS.emit('faction:changed', null);
-    if (day % 5 === 0) renderTopbar();            // 资源显示定期刷新（沿用旧节流）
+    renderTopbar();                              // 资源显示每日刷新（内政/AI 易主另有事件订阅即时刷新）
     renderClock();
   }
 
@@ -2230,7 +2643,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       var node = GD.nodeAt(t.x, t.y);
       if (node) {
         view.selected = node; renderCard();
-        if (selectHook) selectHook(node);
+        selectHooks.forEach(function (fn) { fn(node); });
         placeCard(p.x, p.y);                    // 卡片贴合点击位置（卡片在舞台系内，用逻辑坐标）
       }
     }
@@ -2278,23 +2691,55 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   // 实时资源：从 GameState 按当前归属动态求和（AI 攻城易主后自动重算）
   function renderTopbar() {
     document.getElementById('zoomLevel').textContent = Math.round(view.cam.zoom * 100) + '%';
-    var gold = 0, food = 0, troops = 0, cities = 0;
     var player = GS.playerFaction();
-    if (player) gold = player.gold;              // 钱归势力账本（§2.2 迁移）
+    var pid = player ? player.id : 'wei';        // 玩家势力跟随 GS.isPlayer 标记，不写死
+    var gold = player ? player.gold : 0;         // 钱归势力账本（§2.2 迁移）
+    var food = 0, troops = 0, cities = 0;
     GD.CITY_DEFS.forEach(function (def) {
       var city = GS.cityById(def.id);
-      if (city.owner === 'wei') { food += city.food; troops += city.troops; cities++; }
+      if (city.owner === pid) { food += city.food; troops += city.troops; cities++; }
     });
     document.getElementById('resGold').textContent = fmt(gold);
     document.getElementById('resFood').textContent = fmt(food);
     document.getElementById('resTroops').textContent = fmt(troops);
     var cd = document.getElementById('cityCount');
     if (cd) cd.textContent = cities;
+    var fn = document.getElementById('factionName');
+    if (fn) {
+      fn.textContent = player ? player.name : '—';
+      var fc = window.PixelArt && window.PixelArt.factionColors(pid); // 势力名染势力主色（魏蓝/蜀绿/吴朱）
+      if (fc && fc.P) fn.style.color = fc.P; else fn.style.color = '';
+    }
+    drawHudFlag(pid);
+  }
+
+  // HUD 势力旗缩略图：与帮助图例同源（PixelAnim.flag 首帧 + 势力换色）；仅势力变化时重绘
+  var hudFlagFaction = null;
+  function drawHudFlag(pid) {
+    var holder = document.getElementById('hudFlag');
+    if (!holder || pid === hudFlagFaction) return;
+    var PA = window.PixelArt, AN = window.PixelAnim;
+    if (!PA || !AN) return;
+    var c = document.createElement('canvas');
+    c.width = 16; c.height = 16;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.fillStyle = PA.PALETTE['6']; g.fillRect(0, 0, 16, 16);
+    var rows = AN.ANIMS.flag.frames[0], fc = PA.factionColors(pid);
+    for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
+      var ch = rows[y][x]; if (ch === '.') continue;
+      g.fillStyle = (ch === 'K') ? PA.PALETTE['0'] : (fc[ch] || PA.PALETTE[ch]);
+      g.fillRect(x, y, 1, 1);
+    }
+    holder.innerHTML = '';
+    holder.appendChild(c);
+    hudFlagFaction = pid;
   }
 
   function renderCard() {
+    var headEl = document.getElementById('cardHead');
     var n = view.selected;
     if (!n) {
+      if (headEl) headEl.style.display = 'none';
       cardEl.innerHTML = '<div class="ic-empty">点击地图上的城池 / 关隘<br>查看详细信息<br><br><span class="ic-hint">拖动 / 滑动平移 · 滚轮缩放</span></div>';
       return;
     }
@@ -2303,9 +2748,13 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     var owner = dyn ? dyn.owner : 'other';
     var ownerName = isPass ? '中立' : PA.FACTIONS[owner].name;
     var ownerColor = isPass ? PA.PALETTE['d'] : PA.PALETTE[PA.FACTIONS[owner].main];
-    var html = '<div class="ic-head"><span class="ic-name">' + n.name + '</span>' +
-      '<span class="ic-owner" style="color:' + ownerColor + '">' + ownerName + '</span></div>' +
-      '<div class="ic-type">' + (isPass ? '关隘' : '城池 · ' + n.province) + '</div>';
+    // 城池名行放在滚动容器直接子级 #cardHead（position: sticky 吸顶，滚动不随动）
+    if (headEl) {
+      headEl.innerHTML = '<span class="ic-name">' + n.name + '</span>' +
+        '<span class="ic-owner" style="color:' + ownerColor + '">' + ownerName + '</span>';
+      headEl.style.display = '';
+    }
+    var html = '<div class="ic-type">' + (isPass ? '关隘' : '城池 · ' + n.province) + '</div>';
 
     if (!isPass) {
       // 城池动态数值从 GS 取，静态辖区/相邻从 GameData 取
@@ -2343,12 +2792,189 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     init: init, state: state, fitView: fitView, zoomBy: zoomBy, renderTopbar: renderTopbar,
     // 舞台旋转/翻转后重算画布尺寸并重新铺满（由 initOrientation 调用）
     relayout: function () { resize(); fitView(); },
+    placeCard: placeCard,
     getGS: function () { return GS_STATE; },
-    setSelectHook: function (fn) { selectHook = fn; }
+    setSelectHook: function (fn) { selectHooks.push(fn); }
   };
 })(typeof window !== 'undefined' ? window : global);
 
-window.addEventListener("DOMContentLoaded",function(){initHud();initHelp();initSwatches();window.Prototype.init();initFloat();initOrientation();});
+/**
+ * 三国策略游戏 · 可操作视图层 UI（Wave 1）
+ * 依赖：game-state.js / command.js / economy.js / pixel-art.js / Prototype(兼容层)
+ * 职责：把城池信息卡改造成可操作面板——渲染 9 个操作图标（8 沿用 sprite + 开发用 farm），
+ *       内政 4 项（税收/开发/建造/征兵）接 Command.issue，其余禁用提示；HUD 显示政令点。
+ * 原则：不直接改 GameState，只通过 Command.issue 下指令；订阅 city:changed/faction:changed 重绘。
+ */
+(function (global) {
+  'use strict';
+
+  var GS = global.GameState;
+  var CMD = global.Command;
+  var ECO = global.Economy;
+  var PA = global.PixelArt;
+  if (!GS || !CMD || !ECO || !PA) throw new Error('game-state/command/economy/pixel-art must load first');
+
+  // 操作定义：sprite 图标 + 内政可用 + 后续波次说明
+  var OPS = [
+    { type: 'tax',        sprite: 'tax',        label: '税收', enable: true },
+    { type: 'develop',   sprite: 'farm',        label: '开发', enable: true },
+    { type: 'build',      sprite: 'build',      label: '建造', enable: true },
+    { type: 'recruit',   sprite: 'recruit',   label: '征兵', enable: true },
+    { type: 'attack',   sprite: 'attack',    label: '进攻', wave: 2 },
+    { type: 'defend',   sprite: 'defend',    label: '防守', wave: 2 },
+    { type: 'scout',    sprite: 'scout',    label: '侦察', wave: 2 },
+    { type: 'diplomacy',sprite: 'diplomacy', label: '外交', wave: 3 },
+    { type: 'talent',   sprite: 'talent',    label: '招揽', wave: 3 }
+  ];
+  var WAVE_TEXT = { 2: '出兵与战斗', 3: '人才与外交' };
+
+  var hostEl = null;
+  var activeOp = null;      // 当前展开参数面板的操作 type
+  var toastTimer = null;
+
+  // 当前选中的城池动态对象（视图选区经 Prototype.state.selected 代理）
+  function currentCity() {
+    if (!global.Prototype || !global.Prototype.state) return null;
+    var sel = global.Prototype.state.selected;
+    if (!sel || sel.connects) return null;      // 关隘不可内政
+    return GS.cityById(sel.id);
+  }
+
+  function opButton(op, city) {
+    var isPlayer = city && city.owner === 'wei';
+    var enabled = op.enable && isPlayer;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'op-btn' + (enabled ? '' : ' is-disabled') + (activeOp === op.type ? ' is-active' : '');
+    b.setAttribute('data-op', op.type);
+    if (!enabled) {
+      b.setAttribute('data-future', op.enable ? '需选中己方城池' : ('Wave ' + op.wave + ' ' + (WAVE_TEXT[op.wave] || '')));
+      b.title = op.label + '（' + (op.enable ? '需选中己方城池' : '后续开放') + '）';
+    } else {
+      b.title = op.label;
+    }
+    b.appendChild(PA.makeCanvas(op.sprite, 2, null, PA.PALETTE['6'] || PA.PALETTE['d']));
+    var cap = document.createElement('span');
+    cap.className = 'op-cap';
+    cap.textContent = op.label;
+    b.appendChild(cap);
+    return b;
+  }
+
+  function renderOpsPanel() {
+    if (!hostEl) return;
+    hostEl.innerHTML = '';
+    var city = currentCity();
+
+    var bar = document.createElement('div');
+    bar.className = 'ops-bar';
+    OPS.forEach(function (op) { bar.appendChild(opButton(op, city)); });
+    hostEl.appendChild(bar);
+
+    var f = GS.playerFaction();
+    var p = document.createElement('div');
+    p.className = 'op-decree';
+    p.innerHTML = '政令点 <b>' + f.decreePoints + '/' + CMD.DECREE_MAX + '</b>' +
+      ' · 每 ' + CMD.RECOVER_EVERY_DAYS + ' 日 +1' +
+      (f.decreePoints < CMD.DECREE_MAX ? ' · 距恢复 ' + CMD.daysToRecover(f) + ' 日' : ' · 已满');
+    hostEl.appendChild(p);
+
+    if (activeOp && city && city.owner === 'wei') {
+      var detail = document.createElement('div');
+      detail.className = 'op-detail';
+      detail.innerHTML = buildDetail(activeOp, city, f);
+      hostEl.appendChild(detail);
+    }
+  }
+
+  function buildDetail(op, city, f) {
+    if (op === 'tax') {
+      var cur = city.taxRate == null ? 10 : city.taxRate;
+      var rates = [5, 10, 15, 20, 25, 30];
+      return '<div class="od-title">税率（当前 ' + cur + '% · 民心 ' + Math.round(city.morale) + '）</div>' +
+        '<div class="od-btns">' + rates.map(function (r) {
+          return '<button class="od-btn" data-act="tax" data-rate="' + r + '"' + (r === cur ? ' disabled' : '') + '>' + r + '%</button>';
+        }).join('') + '</div><div class="od-hint">税率越高金币产出越多，但民心下降；民心过低会反向削减产出。</div>';
+    }
+    if (op === 'develop') {
+      return '<div class="od-title">开发（商 ' + (city.commerce || 0) + ' · 农 ' + (city.agriculture || 0) + '）</div>' +
+        '<div class="od-btns"><button class="od-btn" data-act="develop">投入 ' + ECO.PARAMS.develop.cost + ' 金 · 商农各 +' + ECO.PARAMS.develop.gain + '</button></div>' +
+        '<div class="od-hint">开发度直接提升该城的粮钱产出。</div>';
+    }
+    if (op === 'build') {
+      return '<div class="od-title">建造 / 升级（槽位 ' + city.buildings.length + '/' + ECO.PARAMS.build.maxSlots + ' · 金 ' + f.gold + '）</div>' +
+        '<div class="od-btns">' + ECO.catalog.map(function (b) {
+          var lvl = ECO.buildingLevel(city, b.type);
+          var cost = Math.round(ECO.PARAMS.build.cost * Math.pow(ECO.PARAMS.build.costPerLevel, lvl));
+          var label = b.type + (lvl ? ' Lv' + (lvl + 1) + ' · ' + cost : ' · ' + cost);
+          var dis = (!lvl && city.buildings.length >= ECO.PARAMS.build.maxSlots) || lvl >= ECO.PARAMS.build.maxLevel;
+          return '<button class="od-btn" data-act="build" data-type="' + b.type + '"' + (dis ? ' disabled' : '') + ' title="' + b.effect + '">' + label + '</button>';
+        }).join('') + '</div><div class="od-hint">' + ECO.catalog.map(function (b) { return b.type + '：' + b.effect; }).join(' · ') + '</div>';
+    }
+    if (op === 'recruit') {
+      return '<div class="od-title">征兵（现有 ' + city.troops + ' 兵 · 粮 ' + city.food + ' · 金 ' + f.gold + '）</div>' +
+        '<div class="od-btns">' + [2000, 5000, 8000, 12000].map(function (n) {
+          return '<button class="od-btn" data-act="recruit" data-amount="' + n + '">+' + n + ' 兵</button>';
+        }).join('') + '</div><div class="od-hint">耗金 0.55/兵、粮 0.35/兵；建兵舍 / 任命高魅力太守可提升单次上限。</div>';
+    }
+    return '';
+  }
+
+  function onOpsClick(e) {
+    var btn = e.target.closest('button');
+    if (!btn || !hostEl.contains(btn)) return;
+    var future = btn.getAttribute('data-future');
+    if (future) { toast(btn.querySelector('.op-cap').textContent + '：' + future); return; }
+
+    var op = btn.getAttribute('data-op');
+    if (op) {
+      activeOp = (activeOp === op) ? null : op;
+      renderOpsPanel();
+      return;
+    }
+    var act = btn.getAttribute('data-act');
+    if (!act) return;
+    var city = currentCity();
+    if (!city) return;
+    var params = { cityId: city.id };
+    if (btn.hasAttribute('data-rate')) params.rate = +btn.getAttribute('data-rate');
+    if (btn.hasAttribute('data-type')) params.type = btn.getAttribute('data-type');
+    if (btn.hasAttribute('data-amount')) params.amount = +btn.getAttribute('data-amount');
+    var r = CMD.issue(act, params);
+    toast(r.msg || (r.ok ? '指令已下达' : '指令未生效'));
+    if (r.ok) {
+      global.Prototype.renderTopbar();
+      renderOpsPanel();
+    }
+  }
+
+  function toast(text) {
+    var t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2000);
+  }
+
+  function init() {
+    hostEl = document.getElementById('cityOps');
+    if (!hostEl) return;
+    hostEl.addEventListener('click', onOpsClick);
+    GS.on('city:changed', renderOpsPanel);
+    GS.on('faction:changed', renderOpsPanel);
+    // 点选城池后刷新操作面板（含政令点）
+    global.Prototype.setSelectHook(function () { activeOp = null; renderOpsPanel(); });
+    renderOpsPanel();
+  }
+
+  global.ViewUI = {
+    init: init,
+    renderOpsPanel: renderOpsPanel
+  };
+})(typeof window !== 'undefined' ? window : global);
+
+window.addEventListener("DOMContentLoaded",function(){initHud();initHelp();initSwatches();window.Prototype.init();initFloat();window.ViewUI.init();initOrientation();});
 function initHud(){
   var hud=document.getElementById("hud");
   document.getElementById("hudToggle").onclick=function(){hud.classList.toggle("expanded");};

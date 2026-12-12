@@ -41,7 +41,7 @@
 
   var aiCooldown = {};                          // 各 AI 势力下次决策日（Wave 6 迁 GS.factions[].aiCooldown）
   var canvas, ctx, wrapEl, cardEl, cardWrap, logEl, toastEl;
-  var selectHook = null;
+  var selectHooks = [];                         // 多订阅：initFloat(开卡片) + ViewUI(刷操作面板) 共存
   var viewW = 0, viewH = 0;
   var drag = null;
   var lastClick = { x: 0, y: 0 };               // 最近一次点选的屏幕坐标（信息卡定位/重定位用）
@@ -53,6 +53,11 @@
     wrapEl = document.getElementById('mapWrap');
     cardEl = document.getElementById('infoCard');
     cardWrap = document.getElementById('floatCard');
+    // 城池数据变化时同步刷新信息卡（操作生效后卡片数值实时更新）
+    GS.on('city:changed', renderCard);
+    // HUD 资源/势力即时刷新：AI 攻城易主、内政操作（税收/征兵等）都走这两个事件
+    GS.on('city:changed', renderTopbar);
+    GS.on('faction:changed', renderTopbar);
     logEl = document.getElementById('eventLog');
     toastEl = document.getElementById('toast');
     ctx = canvas.getContext('2d');
@@ -76,9 +81,7 @@
     document.getElementById('zoomInBtn').addEventListener('click', function () { zoomBy(1.2); });
     document.getElementById('zoomOutBtn').addEventListener('click', function () { zoomBy(1 / 1.2); });
     document.getElementById('fitBtn').addEventListener('click', fitView);
-    Array.prototype.forEach.call(document.querySelectorAll('[data-op]'), function (btn) {
-      btn.addEventListener('click', function () { toast(btn.getAttribute('data-op') + '：可玩闭环版本开放'); });
-    });
+    // Wave 1：原 data-op 占位 toast 已移除，内政指令由 view-ui.js 的城池操作面板接管。
 
     // AI 独立决策计时器：初始错峰，避免同时行动
     GS_STATE.factions.forEach(function (f) {
@@ -95,6 +98,7 @@
     // 挂载系统钩子到 Clock：Wave 0 只保留产出累加 + AI（保持改造前行为）
     Clock.start({
       settleEconomy: settleEconomy,
+      settleDecree: global.Command ? global.Command.settleDecree : null,  // Wave 1 政令点恢复
       aiTick: aiTick,
       updateMarch: updateMarch,
       onFrame: onFrame
@@ -122,12 +126,18 @@
         if (t === '人才府') g += 20;
       });
       if (def.big) { g = Math.round(g * 1.3); f = Math.round(f * 1.3); }
+      // Wave 1：税额系数 + 开发度加成（未设置则保持 1.0 基线，兼容 Wave 0 数值）
+      if (window.Economy) {
+        g = Math.round(g * window.Economy.taxFactor(city));
+        g = Math.round(g * (1 + (city.commerce || 0) / 400));
+        f = Math.round(f * (1 + (city.agriculture || 0) / 400));
+      }
       city.food += f;
       var fac = GS.factionById(city.owner);
       if (fac) fac.gold += g;
     });
     GS.emit('faction:changed', null);
-    if (day % 5 === 0) renderTopbar();            // 资源显示定期刷新（沿用旧节流）
+    renderTopbar();                              // 资源显示每日刷新（内政/AI 易主另有事件订阅即时刷新）
     renderClock();
   }
 
@@ -323,7 +333,7 @@
       var node = GD.nodeAt(t.x, t.y);
       if (node) {
         view.selected = node; renderCard();
-        if (selectHook) selectHook(node);
+        selectHooks.forEach(function (fn) { fn(node); });
         placeCard(p.x, p.y);                    // 卡片贴合点击位置（卡片在舞台系内，用逻辑坐标）
       }
     }
@@ -371,23 +381,55 @@
   // 实时资源：从 GameState 按当前归属动态求和（AI 攻城易主后自动重算）
   function renderTopbar() {
     document.getElementById('zoomLevel').textContent = Math.round(view.cam.zoom * 100) + '%';
-    var gold = 0, food = 0, troops = 0, cities = 0;
     var player = GS.playerFaction();
-    if (player) gold = player.gold;              // 钱归势力账本（§2.2 迁移）
+    var pid = player ? player.id : 'wei';        // 玩家势力跟随 GS.isPlayer 标记，不写死
+    var gold = player ? player.gold : 0;         // 钱归势力账本（§2.2 迁移）
+    var food = 0, troops = 0, cities = 0;
     GD.CITY_DEFS.forEach(function (def) {
       var city = GS.cityById(def.id);
-      if (city.owner === 'wei') { food += city.food; troops += city.troops; cities++; }
+      if (city.owner === pid) { food += city.food; troops += city.troops; cities++; }
     });
     document.getElementById('resGold').textContent = fmt(gold);
     document.getElementById('resFood').textContent = fmt(food);
     document.getElementById('resTroops').textContent = fmt(troops);
     var cd = document.getElementById('cityCount');
     if (cd) cd.textContent = cities;
+    var fn = document.getElementById('factionName');
+    if (fn) {
+      fn.textContent = player ? player.name : '—';
+      var fc = window.PixelArt && window.PixelArt.factionColors(pid); // 势力名染势力主色（魏蓝/蜀绿/吴朱）
+      if (fc && fc.P) fn.style.color = fc.P; else fn.style.color = '';
+    }
+    drawHudFlag(pid);
+  }
+
+  // HUD 势力旗缩略图：与帮助图例同源（PixelAnim.flag 首帧 + 势力换色）；仅势力变化时重绘
+  var hudFlagFaction = null;
+  function drawHudFlag(pid) {
+    var holder = document.getElementById('hudFlag');
+    if (!holder || pid === hudFlagFaction) return;
+    var PA = window.PixelArt, AN = window.PixelAnim;
+    if (!PA || !AN) return;
+    var c = document.createElement('canvas');
+    c.width = 16; c.height = 16;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.fillStyle = PA.PALETTE['6']; g.fillRect(0, 0, 16, 16);
+    var rows = AN.ANIMS.flag.frames[0], fc = PA.factionColors(pid);
+    for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
+      var ch = rows[y][x]; if (ch === '.') continue;
+      g.fillStyle = (ch === 'K') ? PA.PALETTE['0'] : (fc[ch] || PA.PALETTE[ch]);
+      g.fillRect(x, y, 1, 1);
+    }
+    holder.innerHTML = '';
+    holder.appendChild(c);
+    hudFlagFaction = pid;
   }
 
   function renderCard() {
+    var headEl = document.getElementById('cardHead');
     var n = view.selected;
     if (!n) {
+      if (headEl) headEl.style.display = 'none';
       cardEl.innerHTML = '<div class="ic-empty">点击地图上的城池 / 关隘<br>查看详细信息<br><br><span class="ic-hint">拖动 / 滑动平移 · 滚轮缩放</span></div>';
       return;
     }
@@ -396,9 +438,13 @@
     var owner = dyn ? dyn.owner : 'other';
     var ownerName = isPass ? '中立' : PA.FACTIONS[owner].name;
     var ownerColor = isPass ? PA.PALETTE['d'] : PA.PALETTE[PA.FACTIONS[owner].main];
-    var html = '<div class="ic-head"><span class="ic-name">' + n.name + '</span>' +
-      '<span class="ic-owner" style="color:' + ownerColor + '">' + ownerName + '</span></div>' +
-      '<div class="ic-type">' + (isPass ? '关隘' : '城池 · ' + n.province) + '</div>';
+    // 城池名行放在滚动容器直接子级 #cardHead（position: sticky 吸顶，滚动不随动）
+    if (headEl) {
+      headEl.innerHTML = '<span class="ic-name">' + n.name + '</span>' +
+        '<span class="ic-owner" style="color:' + ownerColor + '">' + ownerName + '</span>';
+      headEl.style.display = '';
+    }
+    var html = '<div class="ic-type">' + (isPass ? '关隘' : '城池 · ' + n.province) + '</div>';
 
     if (!isPass) {
       // 城池动态数值从 GS 取，静态辖区/相邻从 GameData 取
@@ -436,7 +482,8 @@
     init: init, state: state, fitView: fitView, zoomBy: zoomBy, renderTopbar: renderTopbar,
     // 舞台旋转/翻转后重算画布尺寸并重新铺满（由 initOrientation 调用）
     relayout: function () { resize(); fitView(); },
+    placeCard: placeCard,
     getGS: function () { return GS_STATE; },
-    setSelectHook: function (fn) { selectHook = fn; }
+    setSelectHook: function (fn) { selectHooks.push(fn); }
   };
 })(typeof window !== 'undefined' ? window : global);

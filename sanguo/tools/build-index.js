@@ -2,7 +2,8 @@
  * 构建单文件自包含原型：把主题变量 + 两个 CSS + 7 个 JS 内联进 index.html。
  * 目的：任何预览/双击都能运行，不依赖跨目录相对路径（解决"交互不行"的加载问题）。
  * 模块内联顺序（依赖优先，见 DEVELOPMENT-PLAN.md §1.2）：
- *   pixel-art → pixel-anim → game-data → game-state → clock → view-map → prototype
+ *   pixel-art → pixel-anim → game-data → game-state → command → systems/economy
+ *   → clock → view-map → prototype → view-ui
  * 用法：node tools/build-index.js  （在 sanguo/ 目录下执行）
  */
 'use strict';
@@ -15,9 +16,12 @@ var jsPixelArt  = read('js/pixel-art.js');
 var jsPixelAnim = read('js/pixel-anim.js');
 var jsGameData  = read('js/game-data.js');
 var jsGameState = read('js/game-state.js');
+var jsCommand   = read('js/command.js');
+var jsEconomy   = read('js/systems/economy.js');
 var jsClock     = read('js/clock.js');
 var jsViewMap   = read('js/view-map.js');
 var jsPrototype = read('js/prototype.js');
+var jsViewUI    = read('js/view-ui.js');
 var cssPixel    = read('css/pixel.css');
 var cssProto    = read('css/prototype.css');
 
@@ -46,6 +50,8 @@ var body = [
   '      <span class="tb-block"><span class="tb-label">第</span><span class="tb-value" id="gameDay">1</span><span class="tb-label">日</span></span>',
   '      <span class="tb-block tb-extra"><span class="tb-label">速度</span><span class="tb-value" id="speedBadge">1×</span></span>',
   '      <span class="tb-block tb-extra"><span class="tb-label">城</span><span class="tb-value" id="cityCount">0</span></span>',
+  '      <span class="tb-block tb-extra hud-faction"><span class="tb-value" id="factionName">魏</span></span>',
+  '      <span class="hud-flag" id="hudFlag" title="当前势力"></span>',
   '      <span class="hud-caret">▾</span>',
   '    </button>',
   '    <div class="hud-extra">',
@@ -80,7 +86,9 @@ var body = [
   // 右侧悬浮：信息卡（点选后弹出）
   '  <div class="float-card px-frame" id="floatCard">',
   '    <button class="card-close px-btn" id="cardClose" aria-label="关闭">×</button>',
+  '    <div id="cardHead" class="card-head"></div>',
   '    <div class="info-card" id="infoCard"></div>',
+  '    <div id="cityOps" class="city-ops"></div>',
   '  </div>',
   '',
   '  <div id="toast"></div>',
@@ -278,8 +286,8 @@ var html = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">
   '<title>三国策略 · 大地图原型</title>\n' +
   '<style>\n' + themeCSS + '\nbody{margin:0;background:var(--background-color);color:var(--text-color)}\n' +
   cssPixel + '\n' + cssProto + '\n' + siteCSS + '\n</style>\n</head>\n<body>\n' + body + '\n' +
-  '<script>\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsPrototype + '\n' +
-  'window.addEventListener("DOMContentLoaded",function(){initHud();initHelp();initSwatches();window.Prototype.init();initFloat();initOrientation();});\n' +
+  '<script>\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsCommand + '\n' + jsEconomy + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsPrototype + '\n' + jsViewUI + '\n' +
+  'window.addEventListener("DOMContentLoaded",function(){initHud();initHelp();initSwatches();window.Prototype.init();initFloat();window.ViewUI.init();initOrientation();});\n' +
   initHud + '\n' + initHelp + '\n' + initSwatches + '\n' + initFloat + '\n' + initOrientation + '\n</script>\n' +
   // ===== 站点公共能力（返回由 common.js 接管，主题仅应用已保存值、无切换入口；评论/分享增强，均不阻塞游戏首屏） =====
   '<script src="../assets/js/common.js"></script>\n' +

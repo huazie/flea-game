@@ -99,6 +99,30 @@ button { font-family: inherit; letter-spacing: inherit; }
   pointer-events: none;
 }
 
+/* 像素风滚动条：方形滑块硬边浮雕、沙色轨道（信息卡 / 帮助面板 / 事件日志共用）。
+   Firefox 走 scrollbar-color（可继承），Chrome/Edge 走 ::-webkit-scrollbar 细节。 */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-track {
+  background: var(--px-sand);
+  border-left: 2px solid var(--px-ink);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--px-gold);
+  border: 2px solid var(--px-ink);
+  border-top-color: var(--px-paper);    /* 左上亮 / 右下暗：像素浮雕 */
+  border-left-color: var(--px-paper);
+}
+::-webkit-scrollbar-thumb:active {      /* 按下反浮雕（凹陷感） */
+  border-top-color: var(--px-ink);
+  border-left-color: var(--px-ink);
+  border-bottom-color: var(--px-paper);
+  border-right-color: var(--px-paper);
+}
+::-webkit-scrollbar-corner { background: var(--px-sand); }
+/* 标准属性兜底：Chrome Fluent 模式忽略 ::-webkit-scrollbar，需 width+color 同时显式设置才切换渲染 */
+html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
+
 /* 通用像素按钮 */
 .px-btn {
   border: 2px solid var(--px-ink); border-radius: 0;
@@ -117,13 +141,6 @@ button { font-family: inherit; letter-spacing: inherit; }
   position: fixed; top: 12px; left: 12px; z-index: 30;
   padding: 0; opacity: 1;
 }
-.hud::before {
-  content: ""; position: absolute; left: 0; top: 0; right: 0; height: 6px;
-  background: repeating-linear-gradient(90deg,
-    var(--px-ink) 0 6px, var(--px-gold) 6px 12px);
-  border-bottom: 2px solid var(--px-ink);
-}
-.hud::after { right: 5px; bottom: 5px; }
 .hud-toggle {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   padding: 10px 10px 8px; border: 0; background: transparent;
@@ -145,6 +162,12 @@ button { font-family: inherit; letter-spacing: inherit; }
   font-size: 11px; color: var(--px-ink); background: var(--px-gold);
   border: 1px solid var(--px-ink); padding: 1px 3px; margin-left: 2px;
   transition: transform .12s steps(2, end);
+}
+/* 势力旗缩略图：收起按钮（▾）左边常驻，canvas 16×16 源图缩放显示（帮助图例同源） */
+.hud-flag { display: flex; align-items: center; }
+.hud-flag canvas {
+  display: block; width: 16px; height: 16px; image-rendering: pixelated;
+  border: 1px solid var(--px-ink);
 }
 .hud .tb-extra { display: none; }               /* 收起时隐藏速度/城池，展开后与「第 X 日」同行 */
 .hud.expanded .tb-extra { display: flex; }
@@ -203,13 +226,29 @@ button { font-family: inherit; letter-spacing: inherit; }
   padding: 0; display: none;
 }
 .float-card.open { display: block; animation: px-pop .12s steps(2, end); }
+/* 像素角饰跟随吸顶：原为框体 absolute，在滚动容器里会随内容滚走；改 sticky 钉在可视区角上，
+   与吸顶城池名行同步（z-index 3 > 名行 1 / 关闭钮 2，钉在名行底色之上） */
+.float-card::before {
+  position: sticky; top: 4px; left: 4px; z-index: 3;
+  display: block; width: 4px; height: 4px;
+  margin: 4px 0 -8px;            /* 上占位 8px + 负下边距清零：不挤内容 */
+  pointer-events: none;
+}
+.float-card::after {
+  position: sticky; bottom: 4px; right: 4px; z-index: 3;
+  display: block; width: 4px; height: 4px;
+  margin: -4px 0 0 auto;         /* 尾部占位清零：钉在可视区右下 */
+  pointer-events: none;
+}
 @keyframes px-pop {
   0% { transform: translate(4px, 4px); }
   100% { transform: translate(0, 0); }
 }
 .card-close {
-  position: absolute; right: 8px; top: 8px; z-index: 2;
+  position: sticky; top: 8px; right: 8px; z-index: 2;
+  display: block;             /* button 默认 inline-block，margin-left:auto 不生效会掉到左上角另起一行 */
   width: 26px; height: 26px; padding: 0; font-size: 15px;
+  margin: 8px 8px -34px auto; /* 上 8px 占位 + 负下外边距清零文档流：视觉叠回城池名行右上角，滚动时吸顶钉住 */
 }
 .info-card { min-height: 0; padding: 14px; }
 .ic-empty {
@@ -217,9 +256,12 @@ button { font-family: inherit; letter-spacing: inherit; }
   padding: 30px 10px; line-height: 1.9;
 }
 .ic-hint { font-size: 11px; color: var(--px-wood); }
-.ic-head {
+/* 城池名行：滚动容器（.float-card）直接子级，sticky 吸顶——滚到操作模块也不随动 */
+.card-head {
+  position: sticky; top: 0; z-index: 1;
   display: flex; justify-content: space-between; align-items: baseline;
-  margin-bottom: 6px; padding: 0 32px 8px 0;
+  padding: 8px 36px 8px 14px; margin-bottom: 6px;
+  background: var(--px-paper);
   border-bottom: 2px solid var(--px-ink);
 }
 .ic-name { font-size: 18px; font-weight: 700; color: var(--px-ink); text-shadow: 2px 2px 0 var(--px-sand); }
@@ -249,6 +291,54 @@ button { font-family: inherit; letter-spacing: inherit; }
 .ic-tag.alt { background: var(--px-white); color: var(--px-ink); }
 .ic-note { font-size: 11px; color: var(--px-ink); line-height: 1.7; margin-top: 6px; }
 
+/* ---------------------------------------------------------------------------
+   城池可操作面板（Wave 1）：信息卡下方的 9 图标操作条 + 政令点 + 参数区。
+   内政 4 项生效，其余禁用提示；样式沿用像素板 / 硬边 / 方角。
+   --------------------------------------------------------------------------- */
+.city-ops {
+  border-top: 2px dashed var(--px-slate);
+  padding: 8px 10px 10px;
+  background: var(--px-paper);
+}
+.ops-bar {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+}
+.op-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 4px 2px; border: 2px solid var(--px-ink); border-radius: 0;
+  background: var(--px-sand); box-shadow: 2px 2px 0 var(--px-ink);
+  cursor: pointer; color: var(--px-ink); font: inherit;
+}
+.op-btn canvas { display: block; image-rendering: pixelated; }
+.op-btn:hover { background: var(--px-gold); }
+.op-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+.op-btn.is-active {
+  background: var(--px-blue); color: var(--px-white);
+  box-shadow: inset 0 0 0 2px var(--px-sky), 2px 2px 0 var(--px-ink);
+}
+.op-btn.is-disabled { opacity: .4; cursor: not-allowed; filter: grayscale(1); }
+.op-btn.is-disabled:hover { background: var(--px-sand); }
+.op-cap { font-size: 9px; line-height: 1.1; white-space: nowrap; }
+.op-decree {
+  margin-top: 7px; padding: 4px 6px; font-size: 10px; line-height: 1.5;
+  color: var(--px-ink); background: var(--px-sand); border-left: 3px solid var(--px-gold);
+}
+.op-decree b { color: var(--px-red); }
+.op-detail {
+  margin-top: 7px; padding-top: 6px; border-top: 2px solid var(--px-ink);
+}
+.od-title { font-size: 10px; color: var(--px-red); margin-bottom: 5px; font-weight: bold; }
+.od-btns { display: flex; flex-wrap: wrap; gap: 4px; }
+.od-btn {
+  padding: 3px 6px; font-size: 10px; border: 2px solid var(--px-ink); border-radius: 0;
+  background: var(--px-paper); color: var(--px-ink); box-shadow: 2px 2px 0 var(--px-ink); cursor: pointer;
+}
+.od-btn:hover:not(:disabled) { background: var(--px-gold); }
+.od-btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
+.od-btn:disabled { opacity: .45; cursor: default; }
+.od-hint { margin-top: 5px; font-size: 9.5px; line-height: 1.5; color: var(--px-slate); }
+.op-empty { font-size: 10px; color: var(--px-slate); text-align: center; padding: 6px; }
+
 /* 帮助面板（模态框，含事件日志） */
 .help-mask {
   position: fixed; inset: 0; z-index: 100;
@@ -267,6 +357,7 @@ button { font-family: inherit; letter-spacing: inherit; }
   margin: 0; padding: 10px 12px; font-size: 16px;
   color: var(--px-paper); background: var(--px-ink);
   border-bottom: 3px solid var(--px-gold);
+  position: sticky; top: 0; z-index: 2;   /* 吸顶：滚动时标题行钉住不随内容滚走 */
 }
 .help-close { width: 28px; height: 28px; font-size: 16px; background: var(--px-red); color: var(--px-white); }
 .help-close:hover { background: var(--px-orange); color: var(--px-ink); }
@@ -345,7 +436,7 @@ button { font-family: inherit; letter-spacing: inherit; }
 
 @media (max-width: 560px) {
   .hud { top: 8px; left: 8px; max-width: calc(100vw - 96px); }
-  .hud-toggle { padding: 8px 7px 6px; gap: 5px; }
+  .hud-toggle { padding: 12px; gap: 5px; }  /* ≥11px 清出 px-frame 角饰区（4px 点+6px 延伸），避免内容与角饰重叠 */
   .hud .tb-label { font-size: 9px; padding: 1px 3px; }
   .hud .tb-value { font-size: 11px; padding: 1px 4px; min-width: 20px; }
   .hud .divider { display: none; }
@@ -387,3 +478,30 @@ button { font-family: inherit; letter-spacing: inherit; }
 #stage.force-landscape .help-sprite canvas.sprite-thumb { width: 14px; height: 14px; }
 #stage.force-landscape .log-list { max-height: 84px; }
 #stage.force-landscape .help-note { padding: 8px 12px; font-size: 10.5px; line-height: 1.6; }
+/* 横屏城池卡（紧凑版）：贴合点击位置弹出（placeCard 自由贴点），
+   宽度收窄 + 限高滚动，操作条与 PC 一致按 5 列自然换行（不强制一行 9 列） */
+#stage.force-landscape .float-card {
+  width: min(240px, calc(100% - 16px));
+  max-height: calc(100% - 12px);
+}
+#stage.force-landscape .info-card { padding: 8px; }
+#stage.force-landscape .card-head { padding-left: 8px; }
+#stage.force-landscape .city-ops { padding: 6px 8px 8px; }
+/* 5 列 × 42px 最小宽恰超 1px 顶出横向滚动条：内距/间隙微收 1px 消除（canvas 仍 32px 不糊） */
+#stage.force-landscape .ops-bar { gap: 3px; }
+#stage.force-landscape .op-btn { padding: 4px 1px; }
+#stage.force-landscape .od-hint { font-size: 9px; }
+/* 横屏逻辑宽=物理高，(max-width:560px) 的 100vw-96px 口径失真；按 stage 逻辑宽放宽（预留 48px 给逻辑右上角 ? 按钮），保证速度/城/势力全显示一行放得下 */
+#stage.force-landscape .hud { max-width: calc(100% - 48px); }
+#stage.force-landscape .float-card::-webkit-scrollbar { width: 10px; }
+/* 系统真横屏（自动旋转开启后物理视口高 ≤520）套用同一套紧凑卡，两类横屏体验一致 */
+@media (max-height: 520px) {
+  .float-card { width: min(240px, calc(100vw - 24px)); }
+  .info-card { padding: 8px; }
+  .card-head { padding-left: 8px; }
+  .city-ops { padding: 6px 8px 8px; }
+  .ops-bar { gap: 3px; }
+  .op-btn { padding: 4px 1px; }
+  .od-hint { font-size: 9px; }
+  .float-card::-webkit-scrollbar { width: 10px; }
+}

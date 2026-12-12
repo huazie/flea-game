@@ -20,7 +20,7 @@
 
   var ctx = null;
   var backdrop = null;                          // 地图外绫绢底纹 CanvasPattern
-  var riverPhase, flagAnims = {}, marchAnim;
+  var riverPhase, flagAnims = {};
 
   // ---------- 初始化：创建画布局部资源（从 prototype.js 迁来） ----------
   function prepare(context) {
@@ -29,13 +29,11 @@
     backdrop = makeBackdrop();
     riverPhase = new AN.Animator('river');
     GD.CITY_DEFS.forEach(function (c) { flagAnims[c.id] = new AN.Animator('flag', c.owner); });
-    marchAnim = new AN.Animator('march', 'wu');
   }
 
   function updateAnim(dt) {
     riverPhase.update(dt);
     Object.keys(flagAnims).forEach(function (k) { flagAnims[k].update(dt); });
-    marchAnim.update(dt);
   }
 
   // 城池易主后用 GameState 的当前归属同步旗帜色（视图只读 GS，不改状态）
@@ -177,8 +175,7 @@
     GD.CITY_DEFS.forEach(function (c) { drawCityNode(c, GS); });
     GD.PASS_DEFS.forEach(drawPassNode);
 
-    // 5. 行军演示
-    marchAnim.draw(ctx, 11 * TILE + 8, 8 * TILE + 20, 2);
+    // 5. 行军部队（Wave 2 接入 GS.armies 真实绘制；march 动画见 pixel-anim.js）
 
     // 6. 高亮
     if (selected) drawHighlight(selected, PA.PALETTE['f'], 3);

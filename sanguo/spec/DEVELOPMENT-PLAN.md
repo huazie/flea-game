@@ -214,6 +214,16 @@ function frame(now) {
 - **验收**：点任意城 → 建造/征兵/开发即时改变数值与图；政令点耗尽后指令被拒并有提示；4× 快进时政令点恢复明显加快；刷新前行为可解释。
 - **风险**：数值失衡 → 把产出/消耗公式集中到 `economy.js` 顶部常量，便于调参。
 
+> **✅ 实施记录（2026-12-12）**：Wave 1 已完成并通过验收。实际落点：
+> - 新增 `command.js`（政令点统一入口 `issue()`：校验/扣点/调度 system/emit；政令点上限 10、每 3 游戏日 +1、暂停不恢复由 Clock 天然保证；AI 走同一入口）；`settleDecree()` 挂到 `clock.js` 的 `settleDecree` 钩子位。
+> - 新增 `systems/economy.js`（tax/develop/build/recruit 纯函数，公式集中顶部 `PARAMS`；build 支持槽位上限 4 + 3 级升级 + 6 类建筑目录；recruit 含魅力/兵舍加成；`taxFactor()` 供经济结算按税率与民心放缩金币）。
+> - 新增 `view-ui.js`：城池信息卡下方渲染 9 个操作图标（8 沿用 sprite + 开发借用 `farm`），内政 4 项接 `Command.issue`，其余 5 项灰显并提示后续 Wave；政令点余额/恢复进度显示；用 `Prototype.setSelectHook`（改为多订阅数组，与 initFloat 共存）刷新面板。
+> - 改造 `prototype.js`：`settleEconomy()` 接入 `taxFactor()`；删除原 `[data-op]` 占位 toast 绑定；`Clock.start` 挂 `settleDecree`；`selectHook` 改多订阅。
+> - `build-index.js` 登记 3 模块（内联顺序：…game-state → command → economy → clock → … → prototype → view-ui），新增 `#cityOps` 容器；`css/prototype.css` 增操作面板样式 + 横屏 9 列适配。
+> - 与设计的偏差：设计写"接入现有 8 个按钮"，实际 `data-op` 从未渲染到 DOM（仅空绑定），故本波次真正创建按钮；开发操作无专用 sprite，借用 `farm`（农田）图标，像素资产零改动原则不变。
+> - 验证：node 单测 13 项全 PASS（4 操作结算/政令点扣除/耗尽拒绝且状态不变/每 3 日恢复/上限 10/税额系数）；浏览器端到端 14 项全 PASS（图标渲染/税率面板/开发/城墙升级 Lv2/征兵/禁用提示/政令点 HUD）；横屏态 5 项 PASS；真实截图确认图标清晰、禁用灰显、数值正确。
+> - 临时测试页已删；服务 8899 已停。未做 commit/push。
+
 ### Wave 2 · 玩家出兵与战斗占领（M4）
 - **目标**：玩家能下令出兵，复用行军与战斗逻辑。
 - **依赖**：Wave 0、1。
@@ -331,4 +341,4 @@ Wave 0 (地基)
 
 ## 9. 下一步
 
-从 **Wave 0 · Step 1** 开始：创建 `js/game-state.js`，实现 `GameState` 结构与 `createInitialState()`，完成 2.2 的数据迁移映射。这是所有后续系统的挂载点，也是本设计唯一不可跳过的起点。
+Wave 0、Wave 1 均已完成（见各自实施记录）。当前应从 **Wave 2 · 玩家出兵与战斗占领（M4）** 开始：新增 `systems/military.js`，从 `prototype.js` 迁出 `updateMarch()` 战斗结算，新增 `march(fromId,toId,troops,generalId)`，玩家出兵写入 `GS.armies`（含 path），`view-map.js` 绘制行军动画，`view-ui.js` 城池面板加"出兵"入口（启用此前灰显的进攻图标）。依赖 Wave 0、1 均已就绪。
