@@ -44,9 +44,30 @@ body {
 }
 button { font-family: inherit; letter-spacing: inherit; }
 
-/* 地图铺满视口 */
-#mapWrap {
+/* ---------------------------------------------------------------------------
+   手机强制横屏舞台（纯 CSS，绕过系统竖屏锁）
+   - #stage 默认铺满视口；命中手机竖屏时由 JS 加 .force-landscape。
+   - 旋转后 #stage 成为内部所有 position:fixed 层的包含块，逻辑视口随之
+     变为「长边 × 短边」的横屏，用户把手机横过来握即为正向画面。
+   - .flip 反向 90°，供方向握反时一键纠正。
+   --------------------------------------------------------------------------- */
+#stage {
   position: fixed; inset: 0; width: 100vw; height: 100vh;
+  overflow: hidden;
+}
+#stage.force-landscape {
+  left: 50%; top: 50%;
+  width: 100vh; height: 100vw;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center center;
+}
+#stage.force-landscape.flip {
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+/* 地图铺满舞台（用百分比而非 vw/vh：旋转后 vw/vh 仍是物理竖屏口径） */
+#mapWrap {
+  position: absolute; inset: 0; width: 100%; height: 100%;
   border: 0; border-radius: 0; overflow: hidden;
   background: var(--background-color);
 }
@@ -92,7 +113,8 @@ button { font-family: inherit; letter-spacing: inherit; }
 
 /* 左上：状态 HUD（军令牌） */
 .hud {
-  position: fixed; top: 12px; left: 12px; z-index: 20;
+  /* z-index 提到提示条之上，确保展开后 caret 收起按钮不被任何浮层压住 */
+  position: fixed; top: 12px; left: 12px; z-index: 30;
   padding: 0; opacity: 1;
 }
 .hud::before {
@@ -280,21 +302,35 @@ button { font-family: inherit; letter-spacing: inherit; }
   color: var(--px-ink); background: var(--px-sand);
 }
 
-/* 旋转引导遮罩（手机竖屏） */
-.rotate-gate {
-  position: fixed; inset: 0; z-index: 200; display: none;
-  align-items: center; justify-content: center; flex-direction: column; gap: 16px;
-  background: var(--px-ink); color: var(--px-white); text-align: center; padding: 24px;
+/* 横屏提示条（位于舞台坐标系顶部中央；横握手机后即为正向）
+   z-index 低于 HUD(30)，避免压住「第 X 日」的收起按钮。
+   可收起：点「收起」后长条隐藏，缩成一个小角标 ↻ 贴顶部；点角标再展开。 */
+.orient-tip {
+  position: absolute; left: 50%; top: 6px; z-index: 15;
+  transform: translateX(-50%);
+  display: none; align-items: center; gap: 8px;
+  max-width: calc(100% - 16px); padding: 6px 8px;
+  background: var(--px-ink); color: var(--px-white);
+  border: 2px solid var(--px-gold); box-shadow: 3px 3px 0 var(--px-ink);
+  font-size: 11px; line-height: 1.3; white-space: nowrap;
 }
-.rotate-gate.is-active { display: flex; }
-.rotate-icon {
-  font-size: 46px; line-height: 1; color: var(--px-gold);
-  text-shadow: 4px 4px 0 var(--px-wood);
-  animation: rotate-hint 1.6s steps(4, end) infinite;
+.orient-tip.is-active { display: flex; }
+.orient-tip.is-collapsed { display: none; }        /* 收起后长条让位 */
+.orient-tip .orient-text { color: var(--px-gold); }
+.orient-tip button { padding: 4px 8px; font-size: 11px; }
+
+/* 收起后的小角标：点它重新展开提示条（翻转/竖屏入口不丢） */
+.orient-peek {
+  position: absolute; left: 50%; top: 6px; z-index: 15;
+  transform: translateX(-50%);
+  display: none; align-items: center; justify-content: center;
+  width: 30px; height: 24px; padding: 0;
+  font-size: 14px; line-height: 1;
+  background: var(--px-ink); color: var(--px-gold);
+  border: 2px solid var(--px-gold); box-shadow: 2px 2px 0 var(--px-ink);
+  cursor: pointer;
 }
-@keyframes rotate-hint { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(90deg); } }
-.rotate-gate p { font-size: 14px; margin: 0; }
-.rotate-skip { padding: 8px 16px; font-size: 12px; }
+.orient-peek.is-active { display: flex; }
 
 /* Toast */
 #toast {
@@ -325,3 +361,29 @@ button { font-family: inherit; letter-spacing: inherit; }
   .ic-stats { gap: 3px; }
   .ic-tag { font-size: 10px; padding: 3px 5px; }
 }
+
+/* ---------------------------------------------------------------------------
+   手机强制横屏下的操作说明适配
+   舞台旋转 90° 后，逻辑视口 = 原物理「高 × 宽」（约 844 宽 × 390 高）。
+   此时 vh/vw 与 max-width 媒体查询仍按「物理竖屏」口径计算，会失真：
+     - max-height:86vh ≈ 725px（按物理高 844）远超逻辑高 390 → 面板被裁、关不掉；
+     - (max-width:560px) 命中物理宽 390 → help-grid 被压成单列，内容拖得很长。
+   故在强制横屏态用更高特异性覆盖：高度改用百分比（相对 stage 逻辑高），
+   网格恢复两列，整体收紧留白，让整份说明在一条横屏视口内可读、可滚、可关闭。
+   --------------------------------------------------------------------------- */
+#stage.force-landscape .help-mask { padding: 8px 12px; }
+#stage.force-landscape .help-box {
+  width: min(1000px, 100%); max-height: calc(100% - 4px);
+}
+#stage.force-landscape .help-box h2 { padding: 7px 12px; font-size: 14px; }
+#stage.force-landscape .help-sec { padding: 8px 12px; }
+#stage.force-landscape .help-sec h3 { margin-bottom: 6px; }
+#stage.force-landscape .help-grid { grid-template-columns: repeat(2, 1fr); gap: 5px 10px; }
+#stage.force-landscape .help-line {
+  font-size: 11px; line-height: 1.5; padding: 4px 6px;
+}
+#stage.force-landscape .help-swatch { font-size: 11px; }
+#stage.force-landscape .help-sprite i.help-sprite { width: 14px; height: 14px; }
+#stage.force-landscape .help-sprite canvas.sprite-thumb { width: 14px; height: 14px; }
+#stage.force-landscape .log-list { max-height: 84px; }
+#stage.force-landscape .help-note { padding: 8px 12px; font-size: 10.5px; line-height: 1.6; }

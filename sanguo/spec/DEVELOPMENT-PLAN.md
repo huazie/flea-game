@@ -197,6 +197,11 @@ function frame(now) {
 - **验收**：重建 `index.html`；浏览器实测——地图、装裱、拖动缩放、点选、暂停/调速、AI 攻城易主、HUD 数值 **与改造前逐项一致**；node 校验 `createInitialState()` 字段齐全。
 - **风险**：视图抽离时坐标系/装裱偏移出错 → 对照截图逐像素比对，必要时先只抽状态、保留 `prototype.js` 绘图。
 
+> **✅ 实施记录（2026-12-12）**：Wave 0 已完成并通过验收。实际落点：新增 `game-state.js`/`clock.js`/`view-map.js`；改造 `prototype.js`（Object.defineProperties 代理 GS、Clock 驱动帧循环、系统钩子挂 settleDay）、`build-index.js`（7 模块内联）。`game-data.js` 未改（CITY_DEFS 保持只读静态定义，动态字段迁移在 `createInitialState()` 完成，比改字段名更稳）。
+> - 与设计的 3 处偏差（均为兼容/稳健取舍）：① `view-map.draw()` 实际签名 `(GS, cam, selected, hover, viewW, viewH)`，动态归属查询走模块级 `GameState.cityById` 而非传入的 state 实例；② Wave 0 未接 `clock:tick` 订阅（产出节流仍在 system 钩子内按日取模），主题已定义备后续 Wave；③ 攻城旗帜换色按原版行为保留到 Wave 2。
+> - 回归控制：未引入 DPR 缩放、resize 保留原 clampCam+卡片重定位；浏览器实测 16 城节点/名牌、势力着色、道路/桥/装裱、点选信息卡、HUD（金195000/粮389000/兵283000/城7）、暂停调速 toast 均与改造前逐项一致。
+> - 校验：3 新模块 node 数据/编排校验 PASS；`ViewMap.draw` 曾报 `cityById is not a function`（state 实例无该 API），已修正为模块级查询；10 日推进产出经 GS 累加 PASS。
+
 ### Wave 1 · 玩家内政闭环（M2）
 - **目标**：8 个操作图标真正生效，政令点约束落地。
 - **依赖**：Wave 0。

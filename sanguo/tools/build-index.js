@@ -1,6 +1,8 @@
 /**
- * 构建单文件自包含原型：把主题变量 + 两个 CSS + 4 个 JS 内联进 index.html。
+ * 构建单文件自包含原型：把主题变量 + 两个 CSS + 7 个 JS 内联进 index.html。
  * 目的：任何预览/双击都能运行，不依赖跨目录相对路径（解决"交互不行"的加载问题）。
+ * 模块内联顺序（依赖优先，见 DEVELOPMENT-PLAN.md §1.2）：
+ *   pixel-art → pixel-anim → game-data → game-state → clock → view-map → prototype
  * 用法：node tools/build-index.js  （在 sanguo/ 目录下执行）
  */
 'use strict';
@@ -12,6 +14,9 @@ function read(p) { return fs.readFileSync(path.join(root, p), 'utf8'); }
 var jsPixelArt  = read('js/pixel-art.js');
 var jsPixelAnim = read('js/pixel-anim.js');
 var jsGameData  = read('js/game-data.js');
+var jsGameState = read('js/game-state.js');
+var jsClock     = read('js/clock.js');
+var jsViewMap   = read('js/view-map.js');
 var jsPrototype = read('js/prototype.js');
 var cssPixel    = read('css/pixel.css');
 var cssProto    = read('css/prototype.css');
@@ -20,7 +25,18 @@ var themeCSS = [
   ':root{--background-color:#f0f2f5;--text-color:#333;--header-color:#2c3e50;--card-bg:#fff;--card-shadow:rgba(0,0,0,.1);--card-text:#2c3e50;--card-description:#666;--button-bg:#3498db;--button-text:#fff;--header-bg:#fff}'
 ].join('\n');
 
+// 接入 flea-game 站点后的补充样式：
+// - float-tr 的返回按钮用 fa 图标，统一尺寸并让图标居中；
+// - 隐藏右下角站点评轮/分享 FAB，避免压住本游戏右下角的缩放/速度控件
+//   （沿用 cs 的「游戏态隐藏 FAB」策略，全屏地图无主菜单故全程隐藏）。
+var siteCSS = [
+  '.float-tr .float-btn{display:flex;align-items:center;justify-content:center;padding:0;font-size:14px}',
+  'body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-share{display:none!important}'
+].join('\n');
+
 var body = [
+  // 强制横屏舞台：所有 UI 层都在其中，旋转舞台即旋转整个游戏
+  '  <div id="stage">',
   // 全屏地图
   '  <div id="mapWrap"><canvas id="mapCanvas"></canvas></div>',
   '',
@@ -39,9 +55,10 @@ var body = [
   '    </div>',
   '  </div>',
   '',
-  // 右上：帮助
+  // 右上：返回站点 / 帮助（接入 flea-game 公共能力；主题切换按钮已移除）
   '  <div class="float-tr">',
-  '    <button id="helpBtn" class="float-btn px-btn" title="操作说明" style="font-size:15px">?</button>',
+  '    <button id="back-button" class="float-btn px-btn" title="返回游戏中心"><i class="fas fa-arrow-left"></i></button>',
+  '    <button id="helpBtn" class="float-btn px-btn" title="操作说明">?</button>',
   '  </div>',
   '',
   // 右下：缩放 + 时间控制（暂停/调速，实时制无结束回合）
@@ -74,7 +91,7 @@ var body = [
   '      <div class="help-sec">',
   '        <h3>实时发展 · 时间控制</h3>',
   '        <div class="help-grid">',
-  '          <div class="help-line"><b>时间自动流动</b> — 无回合、无「结束回合」；每 1 日约 1.2 秒，资源随城池持续产出</div>',
+  '          <div class="help-line"><b>时间自动流动</b> — 无回合、无「结束回合」；每 1 日约 60 秒，资源随城池持续产出</div>',
   '          <div class="help-line"><b>暂停 / 继续</b> — 右下 ⏸/▶ 按钮，暂停后时间停止但指令仍可下达</div>',
   '          <div class="help-line"><b>调速</b> — 右下 1× / 2× / 4× 快进，观察 AI 发展与攻城</div>',
   '          <div class="help-line"><b>AI 自主行动</b> — 蜀、吴按时独立征兵/出兵，攻下城池会即时易主涂色</div>',
@@ -86,7 +103,8 @@ var body = [
   '          <div class="help-line"><b>拖动 / 滑动平移</b> — 按住地图拖动查看，手机端用手指滑动；地图铺满屏幕，超出部分拖出来看</div>',
   '          <div class="help-line"><b>缩放</b> — 滚轮，或点 +/− 按钮；「铺满」回到初始铺满视图</div>',
   '          <div class="help-line"><b>点选详情</b> — 点城池/关隘，右侧弹出的卡片看兵力·粮钱·建筑·相邻</div>',
-  '          <div class="help-line"><b>展开详情</b> — 点左上 HUD 展开速度·城池·金粮兵</div>',
+  '          <div class="help-line"><b>展开详情</b> — 点左上 HUD 展开速度·城池·金粮兵；再点一次收起</div>',
+  '          <div class="help-line"><b>手机横屏</b> — 竖屏打开自动转为横屏；横握手机即为正向，方向反了点顶部「翻转」，顶部提示条可点「收起▲」让出画面</div>',
   '          <div class="help-line"><b>可玩闭环</b> — 内政 / 出兵 / 武将 / 外交 / 科技将在后续版本开放</div>',
   '        </div>',
   '      </div>',
@@ -123,13 +141,15 @@ var body = [
   '    </div>',
   '  </div>',
   '',
-  // 手机竖屏旋转引导
-  '  <div id="rotateGate" class="rotate-gate" aria-hidden="true">',
-  '    <div class="rotate-icon">▯</div>',
-  '    <p>请横屏使用，体验更佳</p>',
-  '    <button id="rotateSkip" class="rotate-skip px-btn">竖屏继续</button>',
+  // 横屏提示条：舞台坐标系内顶部居中，横握手机后即为正向；含翻转 / 竖屏 / 收起兜底
+  '  <div id="orientTip" class="orient-tip" aria-hidden="true">',
+  '    <span class="orient-text">↻ 请横屏握持手机</span>',
+  '    <button id="orientFlip" class="px-btn" title="方向反了？点此翻转">翻转</button>',
+  '    <button id="orientSkip" class="px-btn" title="不横屏，竖屏继续">竖屏</button>',
+  '    <button id="orientFold" class="px-btn" title="收起提示条">收起▲</button>',
   '  </div>',
-  '</div>'
+  '  <button id="orientPeek" class="orient-peek" title="展开横屏设置" aria-hidden="true" aria-label="展开横屏设置">↻</button>',
+  '</div>' // #stage
 ].join('\n');
 
 var initHelp = [
@@ -191,65 +211,86 @@ var initSwatches = [
   '}'
 ].join('\n');
 
-// 手机横屏：系统锁定优先 + 竖屏旋转引导兜底（复用 cs/js/orientation.js 成熟方案）
-// 网页无法真正旋转设备；Android Chrome 全屏 + 用户手势下可 lock，iOS 只能引导。
+// 手机强制横屏：纯 CSS transform 旋转整个舞台，不依赖系统方向锁、也不依赖全屏 API。
+// 网页无权解除系统竖屏锁定；screen.orientation.lock 在 iOS/微信 X5 上不可用。
+// 因此改为把 #stage 旋转 90°，内部 fixed 层以其为包含块 → 逻辑视口变横屏，
+// 用户横握手机即得正向画面。全屏仅作为「首次手势内顺带隐藏地址栏」的增强，失败无感。
 var initOrientation = [
   'function initOrientation(){',
-  '  var gate=document.getElementById("rotateGate");',
-  '  var skipBtn=document.getElementById("rotateSkip");',
-  '  var active=false, skipped=false, blocking=false, tried=false;',
+  '  var stage=document.getElementById("stage");',
+  '  var tip=document.getElementById("orientTip");',
+  '  var peek=document.getElementById("orientPeek");',
+  '  var flipBtn=document.getElementById("orientFlip");',
+  '  var skipBtn=document.getElementById("orientSkip");',
+  '  var foldBtn=document.getElementById("orientFold");',
+  '  var skipped=false, folded=false;',  // folded: 用户点「收起」后提示条缩成角标，不再遮挡顶部
   '  function isPhone(){',
   '    var coarse=window.matchMedia && window.matchMedia("(pointer: coarse)").matches;',
   '    return !!coarse && Math.min(window.innerWidth,window.innerHeight)<=480;',
   '  }',
   '  function isPortrait(){return window.innerWidth<window.innerHeight;}',
-  '  function tryLock(){',
-  '    var scr=window.screen; if(!scr)return;',
-  '    var so=scr.orientation||scr.msOrientation;',
-  '    try{',
-  '      if(so&&so.lock){var p=so.lock("landscape");if(p&&p.catch)p.catch(function(){});}',
-  '      else if(scr.lockOrientation){scr.lockOrientation("landscape");}',
-  '    }catch(e){}',
+  '  function relayout(){if(window.Prototype&&window.Prototype.relayout)window.Prototype.relayout();}',
+  '  // 提示条可见性：强制横屏时才显示；folded 时长条隐藏、显示小角标',
+  '  function paintTip(force){',
+  '    var show=force&&!skipped;',
+  '    tip.classList.toggle("is-active",show&&!folded);',
+  '    tip.classList.toggle("is-collapsed",show&&folded);',
+  '    tip.setAttribute("aria-hidden",(show&&!folded)?"false":"true");',
+  '    peek.classList.toggle("is-active",show&&folded);',
+  '    peek.setAttribute("aria-hidden",(show&&folded)?"false":"true");',
   '  }',
-  '  function requestLandscape(){',
+  '  // 核心：手机竖屏 → 舞台转 90°（横握即正向）；横屏 / 非手机 → 还原',
+  '  function sync(){',
+  '    var force=isPhone()&&!skipped&&isPortrait();',
+  '    var was=stage.classList.contains("force-landscape");',
+  '    stage.classList.toggle("force-landscape",force);',
+  '    paintTip(force);',
+  '    if(force!==was)relayout();',   // 逻辑视口尺寸改变，重算 canvas 与 fit
+  '  }',
+  '  flipBtn.onclick=function(e){e.preventDefault();e.stopPropagation();stage.classList.toggle("flip");};',
+  '  skipBtn.onclick=function(e){e.preventDefault();e.stopPropagation();skipped=true;stage.classList.remove("force-landscape");tip.classList.remove("is-active");peek.classList.remove("is-active");relayout();};',
+  '  foldBtn.onclick=function(e){e.preventDefault();e.stopPropagation();folded=true;paintTip(stage.classList.contains("force-landscape"));};',
+  '  peek.onclick=function(e){e.preventDefault();e.stopPropagation();folded=false;paintTip(stage.classList.contains("force-landscape"));};',
+  '  // 首次真实手势内顺带尝试全屏（仅隐藏浏览器地址栏；被拒也完全不影响横屏）',
+  '  var tried=false;',
+  '  function tryFull(){',
+  '    if(tried||!isPhone())return; tried=true;',
   '    var de=document.documentElement;',
   '    var fn=de.requestFullscreen||de.webkitRequestFullscreen||de.msRequestFullscreen;',
-  '    if(!fn){tryLock();return;}',
-  '    var p; try{p=fn.call(de);}catch(e){tryLock();return;}',
-  '    if(p&&p.then)p.then(tryLock,function(){}); else tryLock();',
+  '    if(!fn)return;',
+  '    try{var p=fn.call(de);if(p&&p.catch)p.catch(function(){});}catch(e){}',
   '  }',
-  '  function showGate(){if(blocking)return;blocking=true;gate.classList.add("is-active");gate.setAttribute("aria-hidden","false");}',
-  '  function hideGate(){if(!blocking)return;blocking=false;gate.classList.remove("is-active");gate.setAttribute("aria-hidden","true");}',
-  '  function sync(){if(!active||skipped)return;if(isPortrait())showGate();else hideGate();}',
-  '  function arm(){',
-  '    if(tried||skipped||!isPhone())return;',
-  '    tried=true; active=true; requestLandscape(); sync();',
-  '  }',
-  '  skipBtn.onclick=function(e){e.preventDefault();skipped=true;active=false;hideGate();};',
-  '  // 首次用户手势内触发全屏+锁横屏（浏览器策略要求）',
-  '  document.addEventListener("pointerdown",arm,{once:true});',
-  '  document.addEventListener("click",arm,{once:true});',
+  '  document.addEventListener("pointerdown",tryFull,{once:true});',
+  '  document.addEventListener("click",tryFull,{once:true});',
   '  window.addEventListener("orientationchange",sync);',
   '  window.addEventListener("resize",sync);',
-  '  document.addEventListener("fullscreenchange",function(){',
-  '    if(document.fullscreenElement||document.webkitFullscreenElement)tryLock();',
-  '    sync();',
-  '  });',
-  '  var so=window.screen&&window.screen.orientation;',
-  '  if(so&&so.addEventListener)so.addEventListener("change",sync);',
-  '  // 手机竖屏首屏即显示引导（此时尚未请求全屏，等首次手势）',
-  '  if(isPhone()&&isPortrait()){active=true;showGate();}',
+  '  document.addEventListener("fullscreenchange",sync);',
+  '  sync();',
   '}'
 ].join('\n');
 
 var html = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
   '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+  '<meta name="author" content="Huazie">\n' +
+  '<meta name="description" content="三国策略：实时自由的像素大地图，招兵买马、内政经营，与魏蜀吴逐鹿中原">\n' +
+  '<link rel="shortcut icon" href="../assets/images/flea-game.ico">\n' +
+  '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media=\'all\'">\n' +
   '<title>三国策略 · 大地图原型</title>\n' +
   '<style>\n' + themeCSS + '\nbody{margin:0;background:var(--background-color);color:var(--text-color)}\n' +
-  cssPixel + '\n' + cssProto + '\n</style>\n</head>\n<body>\n' + body + '\n' +
-  '<script>\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsPrototype + '\n' +
+  cssPixel + '\n' + cssProto + '\n' + siteCSS + '\n</style>\n</head>\n<body>\n' + body + '\n' +
+  '<script>\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsPrototype + '\n' +
   'window.addEventListener("DOMContentLoaded",function(){initHud();initHelp();initSwatches();window.Prototype.init();initFloat();initOrientation();});\n' +
-  initHud + '\n' + initHelp + '\n' + initSwatches + '\n' + initFloat + '\n' + initOrientation + '\n</script>\n</body>\n</html>\n';
+  initHud + '\n' + initHelp + '\n' + initSwatches + '\n' + initFloat + '\n' + initOrientation + '\n</script>\n' +
+  // ===== 站点公共能力（返回由 common.js 接管，主题仅应用已保存值、无切换入口；评论/分享增强，均不阻塞游戏首屏） =====
+  '<script src="../assets/js/common.js"></script>\n' +
+  '<script src="../assets/js/comments.js"></script>\n' +
+  '<script>\n' +
+  'window.__sgCommentsLazy=function(){if(window.__sgCommentsDone)return;window.__sgCommentsDone=1;' +
+  'if(window.FleaComments)FleaComments.init("sanguo");};\n' +
+  '</script>\n' +
+  '<script src="../assets/js/share.js"></script>\n' +
+  '<script>if(window.FleaShare)FleaShare.init();</script>\n' +
+  '</body>\n</html>\n';
 
 fs.writeFileSync(path.join(root, 'index.html'), html, 'utf8');
 console.log('built index.html:', html.length + ' chars (self-contained)');

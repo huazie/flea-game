@@ -1,44 +1,54 @@
 /**
- * 三国策略游戏 · 大地图展示原型控制器
- * 依赖：pixel-art.js / pixel-anim.js / game-data.js
- * 特性：连续大陆地图（地形+道路+领土色块）、缩放/拖动/悬停/点选、城池信息卡。
- * 模式：实时自由发展——时间自动推进，资源持续产出，AI 独立计时器自主征兵/攻城，可暂停/调速。
- * 明确不做：完整内政操作、玩家出兵指挥、武将/外交/科技（属后续可玩闭环版本）。
+ * 三国策略游戏 · 大地图控制器（Wave 0 兼容层）
+ * 依赖：pixel-art.js / pixel-anim.js / game-data.js / game-state.js / clock.js / view-map.js
+ * 职责：只保留交互（拖动/缩放/点选）、DOM（HUD/卡片/日志/toast）、以及把系统挂载到 Clock。
+ * 动态状态一律经 GameState；时钟经 Clock；绘制经 ViewMap。对外 state 兼容导出，避免破坏装配脚本。
+ * 明确不做：完整内政操作、玩家出兵指挥、武将/外交/科技（属后续 Wave）。
  */
 (function (global) {
   'use strict';
 
-  var PA = global.PixelArt, AN = global.PixelAnim, GD = global.GameData;
-  if (!PA || !AN || !GD) throw new Error('pixel-art / pixel-anim / game-data must load first');
+  var PA = global.PixelArt, GD = global.GameData;
+  var GS = global.GameState, Clock = global.Clock, ViewMap = global.ViewMap;
+  if (!PA || !GD || !GS || !Clock || !ViewMap) {
+    throw new Error('pixel-art / game-data / game-state / clock / view-map must load first');
+  }
 
-  var TILE = GD.TILE_PX;                        // 48
-  var MAP_W = GD.GRID_COLS * TILE;              // 864
-  var MAP_H = GD.GRID_ROWS * TILE;              // 576
-  var ZOOM_MIN = 0.35, ZOOM_MAX = 6.0;         // 缩放上下限（fit/手动共用）
-  var FRAME = 22;                               // 装裱木框厚度（世界像素，非缩略像素）
-  var LINING = 10;                              // 木框内侧宣纸绫边宽度
-  var BACKDROP_TILE = 32;                       // 地图外绫绢底纹单元（世界像素）
+  var TILE = ViewMap.TILE;                      // 48
+  var ZOOM_MIN = 0.35, ZOOM_MAX = 6.0;          // 缩放上下限（fit/手动共用）
 
-  var state = {
-    day: 1, speed: 1, paused: false,             // 实时时钟：游戏日、倍速、是否暂停
+  var GS_STATE = null;                          // GameState 单例（createInitialState 返回）
+
+  // 视图交互状态（非游戏状态：选中/悬停/摄像机/拖拽都属于视图层，不入 GS）
+  var view = {
     selected: null, hover: null,
-    logs: [],
-    aiCooldown: {},                              // 各 AI 势力下次决策的游戏日
-    marchUnits: [],                              // 在途行军部队（演示 AI 攻城）
-    cam: { x: 0, y: 0, zoom: 1 }                // 世界坐标偏移 + 缩放
+    cam: { x: 0, y: 0, zoom: 1 }
   };
-  var DAY_MS = 60000;                            // 1 游戏日 = 60000ms 真实时间（1× 速度，2×/4× 依次减半）
+  // 兼容层：旧代码/装配脚本读 state.day/speed/paused 等，统一代理到 GS 与 view。
+  // 用 getter/setter 保持"单一状态源"——读写都落到 GS_STATE，不在本地留副本。
+  var state = {};
+  Object.defineProperties(state, {
+    day:    { get: function () { return GS_STATE.clock.day; } },
+    speed:  { get: function () { return GS_STATE.clock.speed; }, set: function (v) { GS_STATE.clock.speed = v; } },
+    paused: { get: function () { return GS_STATE.clock.paused; }, set: function (v) { GS_STATE.clock.paused = v; } },
+    selected:  { get: function () { return view.selected; }, set: function (v) { view.selected = v; } },
+    hover:     { get: function () { return view.hover; }, set: function (v) { view.hover = v; } },
+    logs:   { get: function () { return GS_STATE.log; } },
+    aiCooldown: { get: function () { return aiCooldown; } },
+    marchUnits: { get: function () { return GS_STATE.armies; } },
+    cam:    { get: function () { return view.cam; } }
+  });
 
+  var aiCooldown = {};                          // 各 AI 势力下次决策日（Wave 6 迁 GS.factions[].aiCooldown）
   var canvas, ctx, wrapEl, cardEl, cardWrap, logEl, toastEl;
   var selectHook = null;
   var viewW = 0, viewH = 0;
-  var riverPhase, flagAnims = {}, marchAnim;
   var drag = null;
-  var backdrop = null;                          // 地图外绫绢底纹 CanvasPattern（世界坐标对齐）
   var lastClick = { x: 0, y: 0 };               // 最近一次点选的屏幕坐标（信息卡定位/重定位用）
 
   // ---------- 初始化 ----------
   function init() {
+    GS_STATE = GS.createInitialState();
     canvas = document.getElementById('mapCanvas');
     wrapEl = document.getElementById('mapWrap');
     cardEl = document.getElementById('infoCard');
@@ -46,12 +56,7 @@
     logEl = document.getElementById('eventLog');
     toastEl = document.getElementById('toast');
     ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    backdrop = makeBackdrop();
-
-    riverPhase = new AN.Animator('river');
-    GD.CITY_DEFS.forEach(function (c) { flagAnims[c.id] = new AN.Animator('flag', c.owner); });
-    marchAnim = new AN.Animator('march', 'wu');
+    ViewMap.prepare(ctx);
 
     resize();
     fitView();
@@ -61,7 +66,7 @@
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
     canvas.addEventListener('pointercancel', onPointerUp);
-    canvas.addEventListener('pointerleave', function () { state.hover = null; canvas.style.cursor = 'grab'; });
+    canvas.addEventListener('pointerleave', function () { view.hover = null; canvas.style.cursor = 'grab'; });
     canvas.addEventListener('wheel', onWheel, { passive: false });
 
     document.getElementById('pauseBtn').addEventListener('click', onPauseToggle);
@@ -76,21 +81,146 @@
     });
 
     // AI 独立决策计时器：初始错峰，避免同时行动
-    GD.CITY_DEFS.forEach(function (c) {
-      if (c.owner !== 'wei') state.aiCooldown[c.owner] = state.aiCooldown[c.owner] || (6 + Math.floor(Math.random() * 8));
+    GS_STATE.factions.forEach(function (f) {
+      if (!f.isPlayer) aiCooldown[f.id] = 6 + Math.floor(Math.random() * 8);
     });
+
+    // Wave 0 严格对齐原版：城池 sprite/名牌/领土取 GS 动态归属即时换色；
+    // 旗帜动画沿用初始化 faction（原版攻城后旗帜不换色，换色留到 Wave 2）。
 
     addLog('第 1 日 · 玩家（魏）就位，天下进入实时发展');
     addLog('自由发展模式：时间自动流动 · 可暂停/调速 · 城池资源持续增长 · AI 自主行动');
     renderTopbar(); renderCard(); renderLog();
-    lastFrame = performance.now();
-    requestAnimationFrame(frame);
+
+    // 挂载系统钩子到 Clock：Wave 0 只保留产出累加 + AI（保持改造前行为）
+    Clock.start({
+      settleEconomy: settleEconomy,
+      aiTick: aiTick,
+      updateMarch: updateMarch,
+      onFrame: onFrame
+    });
   }
 
+  // ---------- 每帧：动画 + 绘制（时钟推进由 Clock 负责） ----------
+  function onFrame(dt) {
+    ViewMap.updateAnim(dt);
+    ViewMap.draw(GS_STATE, view.cam, view.selected, view.hover, viewW, viewH);
+  }
+
+  // ---------- 日结算系统（挂到 Clock.settleDay，纯逻辑 + 事件） ----------
+  // 持续产出：每城按建筑给所属势力（演示用固定系数），从 GS 取动态归属/建筑
+  function settleEconomy() {
+    var day = GS_STATE.clock.day;
+    GD.CITY_DEFS.forEach(function (def) {
+      var city = GS.cityById(def.id);
+      var g = 60, f = 50;                         // 基础产出
+      city.buildings.forEach(function (b) {
+        var t = b.type || b;                      // 兼容旧字符串/新 {type,level}
+        if (t === '市场') g += 90;
+        if (t === '农田') f += 100;
+        if (t === '粮仓') f += 30;
+        if (t === '人才府') g += 20;
+      });
+      if (def.big) { g = Math.round(g * 1.3); f = Math.round(f * 1.3); }
+      city.food += f;
+      var fac = GS.factionById(city.owner);
+      if (fac) fac.gold += g;
+    });
+    GS.emit('faction:changed', null);
+    if (day % 5 === 0) renderTopbar();            // 资源显示定期刷新（沿用旧节流）
+    renderClock();
+  }
+
+  // AI 独立计时器：到期的势力各做一次决策（发展/扩张/决战）
+  function aiTick() {
+    ['shu', 'wu'].forEach(function (factionId) {
+      var cd = aiCooldown[factionId];
+      var day = GS_STATE.clock.day;
+      if (day < (cd || 9999)) return;
+      var fn = PA.FACTIONS[factionId].name;
+      var mine = GD.CITY_DEFS.filter(function (def) {
+        return GS.cityById(def.id).owner === factionId;
+      });
+      if (!mine.length) { aiCooldown[factionId] = day + 20; return; }
+      var phase = mine.length <= 2 ? '决战' : (mine.length <= 4 ? '扩张' : '发展');
+      if (phase === '发展') {
+        var def = mine[Math.floor(Math.random() * mine.length)];
+        var city = GS.cityById(def.id);
+        city.troops += 800 + Math.floor(Math.random() * 1200);
+        addLog('第 ' + day + ' 日 · ' + fn + '·' + def.name + ' 征兵练兵（发展期）');
+        aiCooldown[factionId] = day + 8 + Math.floor(Math.random() * 6);
+      } else if (phase === '扩张') {
+        var srcDef = mine[Math.floor(Math.random() * mine.length)];
+        var targets = srcDef.neighbors.map(function (id) { return GD.cityById(id); })
+          .filter(function (n) { return n && GS.cityById(n.id).owner !== factionId; });
+        if (!targets.length) { aiCooldown[factionId] = day + 10; return; }
+        var tgt = targets[Math.floor(Math.random() * targets.length)];
+        var army = {
+          id: 'a' + day + '_' + factionId + '_' + tgt.id,
+          owner: factionId, fromId: srcDef.id, toId: tgt.id,
+          troops: GS.cityById(srcDef.id).troops,
+          generalId: null, progress: 0, path: [srcDef.id, tgt.id],
+          from: srcDef.id, to: tgt.id, eta: day + 3         // 兼容旧字段名
+        };
+        GS_STATE.armies.push(army);
+        GS.emit('army:spawn', army);
+        addLog('第 ' + day + ' 日 · ' + fn + ' 自 ' + srcDef.name + ' 出兵，3 日后抵 ' + tgt.name);
+        aiCooldown[factionId] = day + 12 + Math.floor(Math.random() * 8);
+      } else {
+        addLog('第 ' + day + ' 日 · ' + fn + ' 集中兵力，伺机决战（' + mine.length + ' 城）');
+        aiCooldown[factionId] = day + 10;
+      }
+      renderLog();
+    });
+  }
+
+  // 行军部队抵达时结算：简化战力对比，胜则城池易主（涂色/旗帜随之变化）
+  function updateMarch() {
+    var day = GS_STATE.clock.day;
+    var remain = [];
+    GS_STATE.armies.forEach(function (u) {
+      if (day < u.eta) { remain.push(u); return; }
+      var src = GS.cityById(u.from), tgt = GS.cityById(u.to);
+      if (!src || !tgt) return;
+      var hasWall = tgt.buildings.some(function (b) { return (b.type || b) === '城墙'; });
+      var atk = src.troops * 0.45, def = tgt.troops * 0.5 + (hasWall ? 8000 : 0);
+      var fn = PA.FACTIONS[u.owner].name;
+      if (atk > def) {
+        var oldF = PA.FACTIONS[tgt.owner] ? PA.FACTIONS[tgt.owner].name : '中立';
+        tgt.owner = u.owner;                      // GS 动态归属改 → 涂色与旗帜即时反映
+        src.troops = Math.round(src.troops * 0.6);
+        tgt.troops = Math.round(atk * 0.4);
+        GS.emit('city:changed', { id: tgt.id, from: oldF, to: u.owner });
+        addLog('第 ' + day + ' 日 · ' + fn + ' 攻下 ' + tgt.name + '（原属 ' + oldF + '），版图变更！');
+      } else {
+        tgt.troops = Math.round(tgt.troops * 0.75);
+        addLog('第 ' + day + ' 日 · ' + fn + ' 进攻 ' + tgt.name + ' 受挫，守军损耗');
+      }
+      renderLog();
+    });
+    GS_STATE.armies = remain;
+  }
+
+  function onPauseToggle() {
+    GS_STATE.clock.paused = !GS_STATE.clock.paused;
+    renderClock();
+    addLog('第 ' + GS_STATE.clock.day + ' 日 · ' + (GS_STATE.clock.paused ? '时间已暂停（指令仍可下达）' : '时间继续流动'));
+    renderLog();
+  }
+  function onSpeed(v) {
+    GS_STATE.clock.speed = v;
+    if (GS_STATE.clock.paused) GS_STATE.clock.paused = false;  // 选速度即恢复流动
+    renderClock();
+    toast('速度 ' + v + '×' + (v >= 4 ? '（快进中）' : ''));
+  }
+
+  // ---------- 缩放/拖动/点选（视图交互，逻辑不变） ----------
   function resize() {
-    var rect = wrapEl.getBoundingClientRect();
-    viewW = Math.max(320, Math.floor(rect.width));
-    viewH = Math.max(300, Math.floor(rect.height));
+    // 用 clientWidth/clientHeight：它们不受 transform 影响，始终返回舞台的
+    // 逻辑布局尺寸；getBoundingClientRect 在旋转 90° 后宽高会对调，不能用于此处。
+    viewW = Math.max(320, Math.floor(wrapEl.clientWidth));
+    viewH = Math.max(300, Math.floor(wrapEl.clientHeight));
+    // 与改造前一致：canvas 尺寸 = 视口 CSS 像素，不引入 DPR 缩放，避免坐标系回归
     canvas.width = viewW;
     canvas.height = viewH;
     canvas.style.width = viewW + 'px';
@@ -100,521 +230,114 @@
     if (cardWrap && cardWrap.classList.contains('open')) placeCard(lastClick.x, lastClick.y);
   }
 
-  // cover 模式：地图至少铺满一个维度（取较大缩放比），超出部分靠拖动/滑动查看，
-  // 避免把整张图缩小塞进屏幕导致手机上地图过小、四周留白。
   function fitView() {
-    var z = Math.max(viewW / MAP_W, viewH / MAP_H);
-    state.cam.zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
-    // 默认居中：让视口中心对准地图中心，clampCam 保证不越界
-    state.cam.x = (MAP_W - viewW / state.cam.zoom) / 2;
-    state.cam.y = (MAP_H - viewH / state.cam.zoom) / 2;
+    var z = Math.max(viewW / ViewMap.MAP_W, viewH / ViewMap.MAP_H);
+    view.cam.zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+    view.cam.x = (ViewMap.MAP_W - viewW / view.cam.zoom) / 2;
+    view.cam.y = (ViewMap.MAP_H - viewH / view.cam.zoom) / 2;
     clampCam();
     renderTopbar();
   }
 
   function zoomBy(mult) {
-    var old = state.cam.zoom;
+    var old = view.cam.zoom;
     var z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, old * mult));
     if (z === old) return;
-    var cx = state.cam.x + viewW / (2 * old);
-    var cy = state.cam.y + viewH / (2 * old);
-    state.cam.zoom = z;
-    state.cam.x = cx - viewW / (2 * z);
-    state.cam.y = cy - viewH / (2 * z);
+    var cx = view.cam.x + viewW / (2 * old);
+    var cy = view.cam.y + viewH / (2 * old);
+    view.cam.zoom = z;
+    view.cam.x = cx - viewW / (2 * z);
+    view.cam.y = cy - viewH / (2 * z);
     clampCam();
     renderTopbar();
   }
 
   function clampCam() {
-    var visW = viewW / state.cam.zoom, visH = viewH / state.cam.zoom;
-    state.cam.x = visW >= MAP_W ? (MAP_W - visW) / 2 : Math.max(0, Math.min(MAP_W - visW, state.cam.x));
-    state.cam.y = visH >= MAP_H ? (MAP_H - visH) / 2 : Math.max(0, Math.min(MAP_H - visH, state.cam.y));
+    var visW = viewW / view.cam.zoom, visH = viewH / view.cam.zoom;
+    view.cam.x = visW >= ViewMap.MAP_W ? (ViewMap.MAP_W - visW) / 2 : Math.max(0, Math.min(ViewMap.MAP_W - visW, view.cam.x));
+    view.cam.y = visH >= ViewMap.MAP_H ? (ViewMap.MAP_H - visH) / 2 : Math.max(0, Math.min(ViewMap.MAP_H - visH, view.cam.y));
+  }
+
+  // 舞台当前旋转角（度）：0 正常 / 90 顺时针 / -90 逆时针。供触摸坐标反旋使用。
+  function activeAngle() {
+    var stage = document.getElementById('stage');
+    if (!stage || !stage.classList.contains('force-landscape')) return 0;
+    return stage.classList.contains('flip') ? -90 : 90;
+  }
+
+  // 把屏幕(clientX/clientY) 坐标转成画布逻辑坐标（0..viewW, 0..viewH）。
+  // 舞台旋转后画布包围盒宽高对调，但中心仍在视口中心；据此把屏幕偏移反旋回逻辑系。
+  function clientToCanvas(clientX, clientY) {
+    var angle = activeAngle();
+    var rect = canvas.getBoundingClientRect();
+    var cx = rect.left + rect.width / 2;
+    var cy = rect.top + rect.height / 2;
+    var dx = clientX - cx, dy = clientY - cy;
+    var lx, ly;
+    if (angle === 90) {          // CSS rotate(90°)：逻辑→屏幕 (x,y)->(-y,x)，反旋 (dx,dy)->(dy,-dx)
+      lx = viewW / 2 + dy;
+      ly = viewH / 2 - dx;
+    } else if (angle === -90) {  // 反旋 (dx,dy)->(-dy,dx)
+      lx = viewW / 2 - dy;
+      ly = viewH / 2 + dx;
+    } else {
+      lx = (clientX - rect.left) * (viewW / rect.width);
+      ly = (clientY - rect.top) * (viewH / rect.height);
+    }
+    return { x: lx, y: ly };
   }
 
   function screenToTile(clientX, clientY) {
-    var rect = canvas.getBoundingClientRect();
-    var sx = (clientX - rect.left) * (canvas.width / rect.width) / state.cam.zoom + state.cam.x;
-    var sy = (clientY - rect.top) * (canvas.height / rect.height) / state.cam.zoom + state.cam.y;
+    var p = clientToCanvas(clientX, clientY);
+    var sx = p.x / view.cam.zoom + view.cam.x;
+    var sy = p.y / view.cam.zoom + view.cam.y;
     return { x: Math.floor(sx / TILE), y: Math.floor(sy / TILE) };
   }
 
   function onPointerDown(e) {
     canvas.setPointerCapture(e.pointerId);
-    drag = { x: e.clientX, y: e.clientY, camX: state.cam.x, camY: state.cam.y, moved: false };
+    var p = clientToCanvas(e.clientX, e.clientY);   // 记录逻辑坐标起点，旋转后位移才正确
+    drag = { x: p.x, y: p.y, camX: view.cam.x, camY: view.cam.y, moved: false };
     canvas.style.cursor = 'grabbing';
   }
   function onPointerMove(e) {
     if (drag) {
-      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      var p = clientToCanvas(e.clientX, e.clientY);
+      var dx = p.x - drag.x, dy = p.y - drag.y;
       if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
-      state.cam.x = drag.camX - dx / state.cam.zoom;
-      state.cam.y = drag.camY - dy / state.cam.zoom;
+      view.cam.x = drag.camX - dx / view.cam.zoom;
+      view.cam.y = drag.camY - dy / view.cam.zoom;
       clampCam();
       return;
     }
     var t = screenToTile(e.clientX, e.clientY);
     var node = GD.nodeAt(t.x, t.y);
-    state.hover = node ? node.id : null;
+    view.hover = node ? node.id : null;
     canvas.style.cursor = node ? 'pointer' : 'grab';
   }
   function onPointerUp(e) {
     if (canvas.hasPointerCapture && canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
     if (drag && !drag.moved) {
+      var p = clientToCanvas(e.clientX, e.clientY);
       var t = screenToTile(e.clientX, e.clientY);
       var node = GD.nodeAt(t.x, t.y);
       if (node) {
-        state.selected = node; renderCard();
+        view.selected = node; renderCard();
         if (selectHook) selectHook(node);
-        placeCard(e.clientX, e.clientY);        // 卡片贴合点击位置（上下左右自适应）
+        placeCard(p.x, p.y);                    // 卡片贴合点击位置（卡片在舞台系内，用逻辑坐标）
       }
     }
     drag = null;
-    canvas.style.cursor = state.hover ? 'pointer' : 'grab';
+    canvas.style.cursor = view.hover ? 'pointer' : 'grab';
   }
   function onWheel(e) {
     e.preventDefault();
     zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12);
   }
 
-  // ---------- 实时系统 ----------
-  var dayAcc = 0;
-  var lastFrame = 0;
-
-  function frame(now) {
-    var dt = Math.min(100, now - lastFrame);   // 限幅，防止切后台回来时间暴涨
-    lastFrame = now;
-    if (!state.paused) {
-      dayAcc += dt * state.speed;
-      while (dayAcc >= DAY_MS) {
-        dayAcc -= DAY_MS;
-        advanceDay();
-      }
-    }
-    riverPhase.update(dt);
-    Object.keys(flagAnims).forEach(function (k) { flagAnims[k].update(dt); });
-    marchAnim.update(dt);
-    drawMap();
-    requestAnimationFrame(frame);
-  }
-
-  // 每推进一个游戏日：资源持续产出、AI 决策、行军推进
-  function advanceDay() {
-    state.day++;
-    // 持续产出：每城按建筑给所属势力（演示用固定系数）
-    GD.CITY_DEFS.forEach(function (c) {
-      var g = 60, f = 50;                         // 基础产出
-      c.buildings.forEach(function (b) {
-        if (b === '市场') g += 90;
-        if (b === '农田') f += 100;
-        if (b === '粮仓') f += 30;
-        if (b === '人才府') g += 20;
-      });
-      if (c.big) { g = Math.round(g * 1.3); f = Math.round(f * 1.3); }
-      c.gold += g; c.food += f;
-    });
-    aiTick();
-    updateMarch();
-    if (state.day % 5 === 0) renderTopbar();      // 资源显示定期刷新
-    renderClock();
-  }
-
-  // AI 独立计时器：到期的势力各做一次决策（发展/扩张/决战）
-  function aiTick() {
-    ['shu', 'wu'].forEach(function (faction) {
-      var cd = state.aiCooldown[faction];
-      if (state.day < (cd || 9999)) return;
-      var fn = PA.FACTIONS[faction].name;
-      var mine = GD.CITY_DEFS.filter(function (c) { return c.owner === faction; });
-      if (!mine.length) { state.aiCooldown[faction] = state.day + 20; return; }
-      var phase = mine.length <= 2 ? '决战' : (mine.length <= 4 ? '扩张' : '发展');
-      if (phase === '发展') {
-        var c = mine[Math.floor(Math.random() * mine.length)];
-        c.troops += 800 + Math.floor(Math.random() * 1200);
-        addLog('第 ' + state.day + ' 日 · ' + fn + '·' + c.name + ' 征兵练兵（发展期）');
-        state.aiCooldown[faction] = state.day + 8 + Math.floor(Math.random() * 6);
-      } else if (phase === '扩张') {
-        var src = mine[Math.floor(Math.random() * mine.length)];
-        var targets = src.neighbors.map(function (id) { return GD.cityById(id); })
-          .filter(function (n) { return n && n.owner !== faction; });
-        if (!targets.length) { state.aiCooldown[faction] = state.day + 10; return; }
-        var tgt = targets[Math.floor(Math.random() * targets.length)];
-        state.marchUnits.push({ from: src.id, to: tgt.id, owner: faction, eta: state.day + 3 });
-        addLog('第 ' + state.day + ' 日 · ' + fn + ' 自 ' + src.name + ' 出兵，3 日后抵 ' + tgt.name);
-        state.aiCooldown[faction] = state.day + 12 + Math.floor(Math.random() * 8);
-      } else {
-        addLog('第 ' + state.day + ' 日 · ' + fn + ' 集中兵力，伺机决战（' + mine.length + ' 城）');
-        state.aiCooldown[faction] = state.day + 10;
-      }
-      renderLog();
-    });
-  }
-
-  // 行军部队抵达时结算：简化战力对比，胜则城池易主（涂色/旗帜随之变化）
-  function updateMarch() {
-    var remain = [];
-    state.marchUnits.forEach(function (u) {
-      if (state.day < u.eta) { remain.push(u); return; }
-      var src = GD.cityById(u.from), tgt = GD.cityById(u.to);
-      if (!src || !tgt) return;
-      var atk = src.troops * 0.45, def = tgt.troops * 0.5 + (tgt.buildings.indexOf('城墙') >= 0 ? 8000 : 0);
-      var fn = PA.FACTIONS[u.owner].name;
-      if (atk > def) {
-        var oldF = PA.FACTIONS[tgt.owner] ? PA.FACTIONS[tgt.owner].name : '中立';
-        tgt.owner = u.owner;                      // 数据层改归属 → 涂色与旗帜即时反映
-        src.troops = Math.round(src.troops * 0.6);
-        tgt.troops = Math.round(atk * 0.4);
-        addLog('第 ' + state.day + ' 日 · ' + fn + ' 攻下 ' + tgt.name + '（原属 ' + oldF + '），版图变更！');
-      } else {
-        tgt.troops = Math.round(tgt.troops * 0.75);
-        addLog('第 ' + state.day + ' 日 · ' + fn + ' 进攻 ' + tgt.name + ' 受挫，守军损耗');
-      }
-      renderLog();
-    });
-    state.marchUnits = remain;
-  }
-
-  function onPauseToggle() {
-    state.paused = !state.paused;
-    renderClock();
-    addLog('第 ' + state.day + ' 日 · ' + (state.paused ? '时间已暂停（指令仍可下达）' : '时间继续流动'));
-    renderLog();
-  }
-  function onSpeed(v) {
-    state.speed = v;
-    if (state.paused) state.paused = false;       // 选速度即恢复流动
-    renderClock();
-    toast('速度 ' + v + '×' + (v >= 4 ? '（快进中）' : ''));
-  }
-
-  // ---------- 装裱：地图外绫绢底纹 + 木框 ----------
-  /**
-   * 生成一个 32×32 的绫绢纹理单元，仅用 16 色板里的 1/2/3/d/e。
-   * 深岩底 + 岩色斜纹 + 零星金线结，供 CanvasPattern 在世界坐标平铺；
-   * 地图外区域不再是纯色，拖动时能看出纹理随地图移动。
-   */
-  function makeBackdrop() {
-    var c = document.createElement('canvas');
-    c.width = c.height = BACKDROP_TILE;
-    var g = c.getContext('2d'), P = PA.PALETTE;
-    g.fillStyle = P['1']; g.fillRect(0, 0, BACKDROP_TILE, BACKDROP_TILE);
-    // 斜向织纹：每 8px 一个 2px 暗点，形成低对比的绫格
-    g.fillStyle = P['2'];
-    for (var y = 0; y < BACKDROP_TILE; y += 8) {
-      for (var x = 0; x < BACKDROP_TILE; x += 8) {
-        g.fillRect(x, y, 2, 2);
-        g.fillRect(x + 4, y + 4, 2, 2);
-      }
-    }
-    // 金线结点：稀疏点缀，避免纹理过花压过地图
-    g.fillStyle = P['d'];
-    g.fillRect(15, 7, 2, 2); g.fillRect(7, 23, 2, 2);
-    g.fillStyle = P['e'];
-    g.fillRect(15, 7, 1, 1); g.fillRect(7, 23, 1, 1);
-    return ctx.createPattern(c, 'repeat');
-  }
-
-  /**
-   * 画在地图矩形之外的装裱木框：硬投影（右下偏移的墨块）+ 墨色外描边 +
-   * 木框主体 + 上下木纹高光 + 内侧宣纸绫边 + 四角金色直角饰。
-   * 全部在世界坐标绘制，随缩放/拖动一起移动，保持像素网格对齐。
-   */
-  function drawMapFrame() {
-    var P = PA.PALETTE;
-    var x0 = -FRAME, y0 = -FRAME;
-    var fw = MAP_W + FRAME * 2, fh = MAP_H + FRAME * 2;
-
-    // 1. 硬投影：右下偏移的墨块（阶梯状，不用半透明模糊）
-    ctx.fillStyle = P['0'];
-    ctx.fillRect(x0 + 8, y0 + 8, fw, fh);
-    // 2. 墨色外描边
-    ctx.fillStyle = P['0'];
-    ctx.fillRect(x0 - 3, y0 - 3, fw + 6, fh + 6);
-    // 3. 木框主体
-    ctx.fillStyle = P['d'];
-    ctx.fillRect(x0, y0, fw, fh);
-    // 4. 木纹高光（上/左）与暗边（下/右）
-    ctx.fillStyle = P['e'];
-    ctx.fillRect(x0 + 2, y0 + 2, fw - 4, 2);
-    ctx.fillRect(x0 + 2, y0 + 2, 2, fh - 4);
-    ctx.fillStyle = P['0'];
-    ctx.fillRect(x0 + 2, y0 + fh - 4, fw - 4, 2);
-    ctx.fillRect(x0 + fw - 4, y0 + 2, 2, fh - 4);
-    // 5. 内侧宣纸绫边：沿地图四边铺一圈，四角直角拼接
-    ctx.fillStyle = P['5'];
-    ctx.fillRect(-LINING, -LINING, MAP_W + LINING * 2, LINING);
-    ctx.fillRect(-LINING, MAP_H, MAP_W + LINING * 2, LINING);
-    ctx.fillRect(-LINING, 0, LINING, MAP_H);
-    ctx.fillRect(MAP_W, 0, LINING, MAP_H);
-    // 绫边 2px 墨线（内外各一道）
-    ctx.fillStyle = P['0'];
-    ctx.fillRect(-LINING, -LINING, MAP_W + LINING * 2, 2);
-    ctx.fillRect(-LINING, MAP_H + LINING - 2, MAP_W + LINING * 2, 2);
-    ctx.fillRect(-LINING, 0, 2, MAP_H);
-    ctx.fillRect(MAP_W + LINING - 2, 0, 2, MAP_H);
-    // 6. 木框上的等距木节（每 96px 一处）
-    ctx.fillStyle = P['0'];
-    for (var i = 48; i < fw - 48; i += 96) {
-      ctx.fillRect(x0 + i, y0 + 7, 4, 8);
-      ctx.fillRect(x0 + i, y0 + fh - 15, 4, 8);
-    }
-    for (var j = 48; j < fh - 48; j += 96) {
-      ctx.fillRect(x0 + 7, y0 + j, 8, 4);
-      ctx.fillRect(x0 + fw - 15, y0 + j, 8, 4);
-    }
-    // 7. 四角金色直角饰
-    var corners = [[x0, y0, 1, 1], [x0 + fw, y0, -1, 1],
-                   [x0, y0 + fh, 1, -1], [x0 + fw, y0 + fh, -1, -1]];
-    corners.forEach(function (c) {
-      var ax = c[0], ay = c[1], sx = c[2], sy = c[3];
-      ctx.fillStyle = P['0'];
-      ctx.fillRect(ax - (sx < 0 ? 18 : 2), ay - 2, 20, 20);
-      ctx.fillStyle = P['e'];
-      ctx.fillRect(sx > 0 ? ax : ax - 16, ay - 2, 16, 3);
-      ctx.fillRect(ax - 2, sy > 0 ? ay : ay - 16, 3, 16);
-      ctx.fillStyle = P['7'];
-      ctx.fillRect(sx > 0 ? ax + 4 : ax - 9, sy > 0 ? ay + 4 : ay - 9, 5, 5);
-    });
-  }
-
-  function drawMap() {
-    var cam = state.cam, z = cam.zoom;
-    // 地图外：绫绢底纹，锚定世界坐标（拖动时纹理随地图一起移动）
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (backdrop) {
-      ctx.save();
-      ctx.translate(-cam.x * z % BACKDROP_TILE, -cam.y * z % BACKDROP_TILE);
-      ctx.fillStyle = backdrop;
-      ctx.fillRect(-BACKDROP_TILE, -BACKDROP_TILE, canvas.width + BACKDROP_TILE * 2, canvas.height + BACKDROP_TILE * 2);
-      ctx.restore();
-    } else {
-      ctx.fillStyle = PA.PALETTE['1'];
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
-    ctx.setTransform(z, 0, 0, z, -cam.x * z, -cam.y * z);
-
-    // 0. 装裱木框（先画，地形随后覆盖地图矩形内部）
-    drawMapFrame();
-
-    // 1. 地形层
-    for (var gy = 0; gy < GD.GRID_ROWS; gy++) {
-      for (var gx = 0; gx < GD.GRID_COLS; gx++) {
-        var t = GD.terrainAt(gx, gy);
-        if (t.sprite === 'bridge_wood') {
-          riverPhase.draw(ctx, gx * TILE, gy * TILE, 3);  // 桥下河水流过
-          drawBridge(gx, gy, t.dirs);                      // 桥面 + 路
-        }
-        else if (t.anim === 'river') riverPhase.draw(ctx, gx * TILE, gy * TILE, 3);
-        else if (t.sprite === 'road') drawRoadTile(gx, gy, t.dirs);
-        else PA.draw(ctx, t.sprite, gx * TILE, gy * TILE, 3);
-      }
-    }
-
-    // 2. 领土色块
-    drawTerritory();
-
-    // 3. 节点
-    GD.CITY_DEFS.forEach(drawCityNode);
-    GD.PASS_DEFS.forEach(drawPassNode);
-
-    // 5. 行军演示
-    marchAnim.draw(ctx, 11 * TILE + 8, 8 * TILE + 20, 2);
-
-    // 6. 高亮
-    if (state.selected) drawHighlight(state.selected, PA.PALETTE['f'], 3);
-    if (state.hover && (!state.selected || state.hover !== state.selected.id)) {
-      var hn = GD.cityById(state.hover) || GD.passById(state.hover);
-      if (hn) drawHighlight(hn, PA.PALETTE['e'], 2);
-    }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-  }
-
-  /**
-   * 按连接方向画道路：从瓦片中心向每个相邻方向铺沙色像素线。
-   * dirs 元素为 "dx,dy"（dx/dy ∈ {-1,0,1}）；横 "1,0"、竖 "0,1"、斜 "1,1" 等。
-   * 每格都画到中心，节点格被城池 sprite 覆盖，视觉上路接到城池脚下。
-   */
-  function drawRoadTile(gx, gy, dirs) {
-    if (!dirs || !dirs.length) return;
-    var cx = gx * TILE + TILE / 2, cy = gy * TILE + TILE / 2;
-    var half = 4; // 路宽 8px（像素块）
-    ctx.fillStyle = PA.PALETTE['d']; // 路缘（木棕）
-    for (var i = 0; i < dirs.length; i++) {
-      var p = dirs[i].split(',');
-      var dx = +p[0], dy = +p[1];
-      // 从中心到瓦片边缘中点（斜向则到 45° 边缘）
-      var ex = cx + dx * TILE / 2, ey = cy + dy * TILE / 2;
-      drawPxLine(Math.round(cx), Math.round(cy), Math.round(ex), Math.round(ey), half + 2);
-    }
-    ctx.fillStyle = PA.PALETTE['5']; // 路面（沙）
-    for (var j = 0; j < dirs.length; j++) {
-      var q = dirs[j].split(',');
-      var dx2 = +q[0], dy2 = +q[1];
-      var ex2 = cx + dx2 * TILE / 2, ey2 = cy + dy2 * TILE / 2;
-      drawPxLine(Math.round(cx), Math.round(cy), Math.round(ex2), Math.round(ey2), half);
-    }
-  }
-
-  /**
-   * 桥位：河动画已在下层画好，这里画木质桥面 + 路，两端接住相邻道路。
-   * dirs 是路穿过该格的方向（1~2 个），桥沿这些方向铺木板，河从桥下可见。
-   */
-  function drawBridge(gx, gy, dirs) {
-    if (!dirs || !dirs.length) return;
-    var cx = Math.round(gx * TILE + TILE / 2), cy = Math.round(gy * TILE + TILE / 2);
-    var i, p, dx, dy, ex, ey;
-    // 1. 桥基阴影（墨色，比路面宽）— 勾勒桥体轮廓
-    ctx.fillStyle = PA.PALETTE['0'];
-    for (i = 0; i < dirs.length; i++) {
-      p = dirs[i].split(','); dx = +p[0]; dy = +p[1];
-      drawPxLine(cx, cy, cx + dx * TILE / 2, cy + dy * TILE / 2, 13);
-    }
-    // 2. 木桥面（木棕）
-    ctx.fillStyle = PA.PALETTE['d'];
-    for (i = 0; i < dirs.length; i++) {
-      p = dirs[i].split(','); dx = +p[0]; dy = +p[1];
-      drawPxLine(cx, cy, cx + dx * TILE / 2, cy + dy * TILE / 2, 9);
-    }
-    // 3. 路心（沙色）— 与相邻道路同色，视觉上连通
-    ctx.fillStyle = PA.PALETTE['5'];
-    for (i = 0; i < dirs.length; i++) {
-      p = dirs[i].split(','); dx = +p[0]; dy = +p[1];
-      drawPxLine(cx, cy, cx + dx * TILE / 2, cy + dy * TILE / 2, 4);
-    }
-    // 4. 桥头木桩（两端墨色立柱）
-    ctx.fillStyle = PA.PALETTE['0'];
-    for (i = 0; i < dirs.length; i++) {
-      p = dirs[i].split(','); dx = +p[0]; dy = +p[1];
-      ex = Math.round(cx + dx * TILE / 2); ey = Math.round(cy + dy * TILE / 2);
-      ctx.fillRect(ex - 3, ey - 3, 6, 6);
-    }
-  }
-
-  /** Bresenham 风格的像素线，每步画一个 width×width 方块 */
-  function drawPxLine(x0, y0, x1, y1, width) {
-    var dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
-    var sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
-    var err = dx - dy, guard = 0;
-    var o = Math.floor(width / 2);
-    while (guard++ < 200) {
-      ctx.fillRect(x0 - o, y0 - o, width, width);
-      if (x0 === x1 && y0 === y1) break;
-      var e2 = 2 * err;
-      if (e2 > -dy) { err -= dy; x0 += sx; }
-      if (e2 < dx) { err += dx; y0 += sy; }
-    }
-  }
-
-  /**
-   * 领土染色：底色 + 6px 方格抖动（2×2 逻辑像素在 3× 下的整数尺寸），
-   * 避免半透明平滑色块带来的“现代 UI”感，保持像素网格一致。
-   */
-  function drawTerritory() {
-    var radius = 2.2, step = 6;
-    for (var gy = 0; gy < GD.GRID_ROWS; gy++) {
-      for (var gx = 0; gx < GD.GRID_COLS; gx++) {
-        var best = null, bestD = 1e9;
-        GD.CITY_DEFS.forEach(function (c) {
-          var d = Math.sqrt((gx - c.gx) * (gx - c.gx) + (gy - c.gy) * (gy - c.gy));
-          if (d < bestD) { bestD = d; best = c; }
-        });
-        if (best && bestD <= radius) {
-          var a = 0.13 + (radius - bestD) * 0.09;
-          var ox = gx * TILE, oy = gy * TILE;
-          ctx.fillStyle = PA.PALETTE[PA.FACTIONS[best.owner].main];
-          ctx.globalAlpha = a * 0.55;
-          ctx.fillRect(ox, oy, TILE, TILE);
-          ctx.globalAlpha = a;
-          for (var sy = 0; sy < TILE; sy += step) {
-            for (var sx = 0; sx < TILE; sx += step) {
-              if (((sx / step + sy / step) & 1) === 0) ctx.fillRect(ox + sx, oy + sy, step, step);
-            }
-          }
-          ctx.globalAlpha = 1;
-        }
-      }
-    }
-    GD.PASS_DEFS.forEach(function (p) {
-      var ox = (p.gx - 1) * TILE, oy = (p.gy - 1) * TILE, size = TILE * 3;
-      ctx.fillStyle = PA.PALETTE['d'];
-      ctx.globalAlpha = 0.12;
-      ctx.fillRect(ox, oy, size, size);
-      ctx.globalAlpha = 0.22;
-      for (var sy = 0; sy < size; sy += step) {
-        for (var sx = 0; sx < size; sx += step) {
-          if (((sx / step + sy / step) & 1) === 0) ctx.fillRect(ox + sx, oy + sy, step, step);
-        }
-      }
-      ctx.globalAlpha = 1;
-    });
-  }
-
-  function drawCityNode(c) {
-    var px = c.gx * TILE, py = c.gy * TILE;
-    // 投影用硬边像素块，不用半透明模糊
-    ctx.fillStyle = PA.PALETTE['0'];
-    ctx.fillRect(px + 5, py + 40, TILE - 10, 3);
-    PA.draw(ctx, c.big ? 'city_large' : 'city_small', px, py, 3, c.owner);
-    flagAnims[c.id].draw(ctx, px + 30, py - 2, 1);
-    // 名牌：墨底 + 顶部金线 + 势力色条
-    ctx.fillStyle = PA.PALETTE['0'];
-    ctx.fillRect(px + 6, py + 36, TILE - 12, 15);
-    ctx.fillStyle = PA.PALETTE['d'];
-    ctx.fillRect(px + 6, py + 36, TILE - 12, 2);
-    ctx.fillStyle = PA.PALETTE[PA.FACTIONS[c.owner].main];
-    ctx.fillRect(px + 8, py + 49, TILE - 16, 2);
-    ctx.font = 'bold 11px "Courier New", monospace';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3; ctx.strokeStyle = PA.PALETTE['0'];
-    ctx.strokeText(c.name, px + TILE / 2, py + 43);
-    ctx.fillStyle = PA.PALETTE['f'];
-    ctx.fillText(c.name, px + TILE / 2, py + 43);
-  }
-
-  function drawPassNode(p) {
-    var px = p.gx * TILE, py = p.gy * TILE;
-    PA.draw(ctx, 'pass', px, py, 3, 'other');
-    ctx.fillStyle = PA.PALETTE['0'];
-    ctx.fillRect(px + 2, py + 34, TILE - 4, 15);
-    ctx.fillStyle = PA.PALETTE['d'];
-    ctx.fillRect(px + 2, py + 34, TILE - 4, 2);
-    ctx.fillStyle = PA.PALETTE['e'];
-    ctx.font = 'bold 10px "Courier New", monospace';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3; ctx.strokeStyle = PA.PALETTE['0'];
-    ctx.strokeText(p.name, px + TILE / 2, py + 41);
-    ctx.fillStyle = PA.PALETTE['e'];
-    ctx.fillText(p.name, px + TILE / 2, py + 41);
-  }
-
-  /** 像素角标：四角 L 形括号，替代抗锯齿的 strokeRect。底边下延包住名牌，让底部两角落在整个区块（城池+名牌）的左下/右下角。 */
-  function drawHighlight(node, color, lw) {
-    var x = node.gx * TILE, y = node.gy * TILE;
-    var th = lw, len = 12, gap = 3;
-    var LABEL_EXT = 8;                            // 名牌超出瓦片底缘的下延量
-    var bot = y + TILE + LABEL_EXT;               // 括号盒底边（含名牌）
-    // 外层墨色，内层势力高亮
-    [[PA.PALETTE['0'], th + 2, gap + 1], [color, th, gap]].forEach(function (layer) {
-      var c = layer[0], t = layer[1], d = layer[2];
-      var pts = [
-        [x - d, y - d], [x + TILE + d - len, y - d],
-        [x - d, bot + d - len], [x + TILE + d - len, bot + d - len]
-      ];
-      ctx.fillStyle = c;
-      // 竖臂贴各自角的外缘且不越界：左角贴左缘、右角(1/3)贴右缘；
-      // 上角(0/1)竖臂向下画、下角(2/3)竖臂向上画，与横臂拼成完整 L 形
-      pts.forEach(function (p, i) {
-        var vx = (i === 1 || i === 3) ? p[0] + len - t : p[0];
-        var vy = (i === 2 || i === 3) ? p[1] + t - len : p[1];
-        ctx.fillRect(p[0], p[1], len, t);
-        ctx.fillRect(vx, vy, t, len);
-      });
-    });
-  }
-
   // ---------- 交互响应 ----------
   /**
-   * 信息卡贴合点击位置：默认在点击点右侧展开，右侧放不下翻到左侧；
-   * 垂直方向跟随点击点居中，越界回弹进视口。窗口尺寸变化时按 lastClick 重定位。
+   * 信息卡贴合点击位置：默认在点击点右侧展开，右侧放不下翻到左侧；垂直居中，越界回弹。
    */
   function placeCard(px, py) {
     if (!cardWrap) return;
@@ -635,22 +358,25 @@
 
   function renderClock() {
     var d = document.getElementById('gameDay');
-    if (d) d.textContent = state.day;
+    if (d) d.textContent = GS_STATE.clock.day;
     var p = document.getElementById('pauseBtn');
-    if (p) { p.textContent = state.paused ? '▶' : '⏸'; p.classList.toggle('is-paused', state.paused); }
+    if (p) { p.textContent = GS_STATE.clock.paused ? '▶' : '⏸'; p.classList.toggle('is-paused', GS_STATE.clock.paused); }
     Array.prototype.forEach.call(document.querySelectorAll('[data-speed]'), function (b) {
-      b.classList.toggle('active', +b.getAttribute('data-speed') === state.speed);
+      b.classList.toggle('active', +b.getAttribute('data-speed') === GS_STATE.clock.speed);
     });
     var badge = document.getElementById('speedBadge');
-    if (badge) badge.textContent = state.paused ? '暂停' : state.speed + '×';
+    if (badge) badge.textContent = GS_STATE.clock.paused ? '暂停' : GS_STATE.clock.speed + '×';
   }
 
-  // 实时资源：按当前归属动态求和（AI 攻城易主后自动重算）
+  // 实时资源：从 GameState 按当前归属动态求和（AI 攻城易主后自动重算）
   function renderTopbar() {
-    document.getElementById('zoomLevel').textContent = Math.round(state.cam.zoom * 100) + '%';
+    document.getElementById('zoomLevel').textContent = Math.round(view.cam.zoom * 100) + '%';
     var gold = 0, food = 0, troops = 0, cities = 0;
-    GD.CITY_DEFS.forEach(function (c) {
-      if (c.owner === 'wei') { gold += c.gold; food += c.food; troops += c.troops; cities++; }
+    var player = GS.playerFaction();
+    if (player) gold = player.gold;              // 钱归势力账本（§2.2 迁移）
+    GD.CITY_DEFS.forEach(function (def) {
+      var city = GS.cityById(def.id);
+      if (city.owner === 'wei') { food += city.food; troops += city.troops; cities++; }
     });
     document.getElementById('resGold').textContent = fmt(gold);
     document.getElementById('resFood').textContent = fmt(food);
@@ -660,22 +386,25 @@
   }
 
   function renderCard() {
-    var n = state.selected;
+    var n = view.selected;
     if (!n) {
       cardEl.innerHTML = '<div class="ic-empty">点击地图上的城池 / 关隘<br>查看详细信息<br><br><span class="ic-hint">拖动 / 滑动平移 · 滚轮缩放</span></div>';
       return;
     }
     var isPass = !!n.connects;
-    var ownerName = isPass ? '中立' : PA.FACTIONS[n.owner].name;
-    var ownerColor = isPass ? PA.PALETTE['d'] : PA.PALETTE[PA.FACTIONS[n.owner].main];
+    var dyn = isPass ? null : GS.cityById(n.id);
+    var owner = dyn ? dyn.owner : 'other';
+    var ownerName = isPass ? '中立' : PA.FACTIONS[owner].name;
+    var ownerColor = isPass ? PA.PALETTE['d'] : PA.PALETTE[PA.FACTIONS[owner].main];
     var html = '<div class="ic-head"><span class="ic-name">' + n.name + '</span>' +
       '<span class="ic-owner" style="color:' + ownerColor + '">' + ownerName + '</span></div>' +
       '<div class="ic-type">' + (isPass ? '关隘' : '城池 · ' + n.province) + '</div>';
 
     if (!isPass) {
+      // 城池动态数值从 GS 取，静态辖区/相邻从 GameData 取
       html += '<div class="ic-stats">' +
-        stat('兵力', fmt(n.troops)) + stat('粮草', fmt(n.food)) + stat('金钱', fmt(n.gold)) + '</div>' +
-        '<div class="ic-sub">建筑</div><div class="ic-tags">' + n.buildings.map(function (b) { return '<span class="ic-tag">' + b + '</span>'; }).join('') + '</div>' +
+        stat('兵力', fmt(dyn.troops)) + stat('粮草', fmt(dyn.food)) + stat('金钱', fmt(GS.factionById(owner).gold)) + '</div>' +
+        '<div class="ic-sub">建筑</div><div class="ic-tags">' + dyn.buildings.map(function (b) { return '<span class="ic-tag">' + (b.type || b) + '</span>'; }).join('') + '</div>' +
         '<div class="ic-sub">相邻</div><div class="ic-tags">' + n.neighbors.map(function (id) {
           var nc = GD.cityById(id), np = GD.passById(id);
           return '<span class="ic-tag alt">' + (nc ? nc.name : (np ? np.name : id)) + '</span>';
@@ -690,10 +419,10 @@
 
   function stat(label, value) { return '<div class="ic-stat"><span>' + label + '</span><b>' + value + '</b></div>'; }
   function renderLog() {
-    logEl.innerHTML = state.logs.map(function (l) { return '<div class="log-line">' + l + '</div>'; }).join('');
+    logEl.innerHTML = GS_STATE.log.map(function (l) { return '<div class="log-line">' + l + '</div>'; }).join('');
     logEl.scrollTop = logEl.scrollHeight;
   }
-  function addLog(text) { state.logs.push(text); if (state.logs.length > 12) state.logs.shift(); }
+  function addLog(text) { GS_STATE.log.push(text); if (GS_STATE.log.length > 12) GS_STATE.log.shift(); }
   function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
   var toastTimer = null;
@@ -705,6 +434,9 @@
 
   global.Prototype = {
     init: init, state: state, fitView: fitView, zoomBy: zoomBy, renderTopbar: renderTopbar,
+    // 舞台旋转/翻转后重算画布尺寸并重新铺满（由 initOrientation 调用）
+    relayout: function () { resize(); fitView(); },
+    getGS: function () { return GS_STATE; },
     setSelectHook: function (fn) { selectHook = fn; }
   };
 })(typeof window !== 'undefined' ? window : global);
