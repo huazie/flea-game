@@ -1,0 +1,327 @@
+/* 三国策略游戏 · 像素化 UI 外壳
+   规范：16 色板 / 1px 墨色描边 / 硬阴影 / 方角 / 整数倍缩放 / 无模糊过渡。 */
+:root {
+  /* 16 色像素板（与 PIXEL-SPEC.md 一致） */
+  --px-ink: #1b1b29;
+  --px-dark: #2f2b45;
+  --px-slate: #4a445f;
+  --px-moss: #727a6b;
+  --px-olive: #a3a86b;
+  --px-sand: #d8c98a;
+  --px-paper: #f0e2b6;
+  --px-red: #b5402c;
+  --px-orange: #e8793c;
+  --px-green: #6d9f4f;
+  --px-forest: #356b46;
+  --px-blue: #2f6d94;
+  --px-sky: #5fa8c4;
+  --px-wood: #8a5a3b;
+  --px-gold: #c99a5b;
+  --px-white: #f7f4e8;
+
+  /* 语义变量：保留旧名，值改为像素板，避免改动调用点 */
+  --background-color: var(--px-dark);
+  --text-color: var(--px-white);
+  --header-color: var(--px-red);
+  --card-bg: var(--px-paper);
+  --card-shadow: var(--px-ink);
+  --card-text: var(--px-ink);
+  --card-description: var(--px-slate);
+  --button-bg: var(--px-blue);
+  --button-text: var(--px-white);
+  --header-bg: var(--px-ink);
+}
+
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  margin: 0;
+  background: var(--background-color);
+  color: var(--text-color);
+  font-family: "Courier New", "Lucida Console", "Microsoft YaHei", monospace;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  letter-spacing: .3px;
+}
+button { font-family: inherit; letter-spacing: inherit; }
+
+/* 地图铺满视口 */
+#mapWrap {
+  position: fixed; inset: 0; width: 100vw; height: 100vh;
+  border: 0; border-radius: 0; overflow: hidden;
+  background: var(--background-color);
+}
+#mapCanvas {
+  display: block; touch-action: none; cursor: grab; outline: none;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+}
+#mapCanvas:focus { outline: none; }
+
+/* 像素画框：方角 + 双层硬边 + 硬投影；不用模糊阴影/圆角 */
+.px-frame {
+  position: relative;
+  border: 2px solid var(--px-ink);
+  border-radius: 0;
+  background: var(--px-paper);
+  color: var(--px-ink);
+  box-shadow: 0 0 0 2px var(--px-wood), 4px 4px 0 var(--px-ink);
+}
+.px-frame::after {
+  content: ""; position: absolute; right: 4px; bottom: 4px;
+  width: 4px; height: 4px; background: var(--px-gold);
+  box-shadow: -6px 0 0 var(--px-wood), 0 -6px 0 var(--px-wood);
+  pointer-events: none;
+}
+.px-frame::before {
+  content: ""; position: absolute; left: 4px; top: 4px;
+  width: 4px; height: 4px; background: var(--px-gold);
+  box-shadow: 6px 0 0 var(--px-wood), 0 6px 0 var(--px-wood);
+  pointer-events: none;
+}
+
+/* 通用像素按钮 */
+.px-btn {
+  border: 2px solid var(--px-ink); border-radius: 0;
+  background: var(--px-sand); color: var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-ink);
+  cursor: pointer; line-height: 1;
+}
+.px-btn:hover { background: var(--px-gold); }
+.px-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+.px-btn.active { background: var(--px-blue); color: var(--px-white); }
+.px-btn:focus-visible { outline: 2px solid var(--px-orange); outline-offset: 2px; }
+
+/* 左上：状态 HUD（军令牌） */
+.hud {
+  position: fixed; top: 12px; left: 12px; z-index: 20;
+  padding: 0; opacity: 1;
+}
+.hud::before {
+  content: ""; position: absolute; left: 0; top: 0; right: 0; height: 6px;
+  background: repeating-linear-gradient(90deg,
+    var(--px-ink) 0 6px, var(--px-gold) 6px 12px);
+  border-bottom: 2px solid var(--px-ink);
+}
+.hud::after { right: 5px; bottom: 5px; }
+.hud-toggle {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 10px 10px 8px; border: 0; background: transparent;
+  color: inherit; cursor: pointer; font: inherit;
+}
+.hud .tb-block { display: flex; align-items: center; gap: 4px; }
+.hud .tb-label {
+  display: inline-block; padding: 2px 4px; font-size: 10px;
+  color: var(--px-ink); background: var(--px-sand);
+  border: 1px solid var(--px-ink);
+}
+.hud .tb-value {
+  display: inline-block; min-width: 24px; padding: 2px 5px; text-align: center;
+  font-size: 13px; font-weight: 700; color: var(--px-ink);
+  background: var(--px-white); border: 1px solid var(--px-ink);
+}
+.hud .divider { width: 2px; height: 18px; background: var(--px-ink); }
+.hud-caret {
+  font-size: 11px; color: var(--px-ink); background: var(--px-gold);
+  border: 1px solid var(--px-ink); padding: 1px 3px; margin-left: 2px;
+  transition: transform .12s steps(2, end);
+}
+.hud .tb-extra { display: none; }               /* 收起时隐藏速度/城池，展开后与「第 X 日」同行 */
+.hud.expanded .tb-extra { display: flex; }
+.hud .hud-extra {
+  display: none; align-items: center; flex-wrap: wrap; gap: 8px;
+  padding: 0 10px 12px;         /* 底部留白，内容不贴框 */
+}
+.hud.expanded .hud-extra { display: flex; }
+.hud.expanded .hud-caret { transform: rotate(180deg); }
+
+/* 右上：帮助按钮 */
+.float-tr { position: fixed; top: 12px; right: 12px; z-index: 20; display: flex; gap: 6px; }
+.float-btn { width: 34px; height: 34px; font-size: 16px; font-weight: 700; }
+#helpBtn { font-weight: 700; }
+#helpBtn:hover { background: var(--px-red); color: var(--px-white); }
+
+/* 右下：缩放 + 时间控制 */
+.float-br {
+  position: fixed; right: 12px; bottom: 12px; z-index: 20;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+}
+.zoom-float, .speed-float {
+  display: flex; align-items: center; gap: 4px;
+  padding: 4px; background: var(--px-paper);
+}
+.zoom-float button, .speed-float button {
+  min-width: 28px; height: 28px; padding: 0 4px;
+  border: 2px solid var(--px-ink); border-radius: 0;
+  background: var(--px-sand); color: var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-ink);
+  cursor: pointer; font-size: 13px; line-height: 1;
+}
+.zoom-float button:hover, .speed-float button:hover { background: var(--px-gold); }
+.zoom-float button:active, .speed-float button:active {
+  transform: translate(2px, 2px); box-shadow: none;
+}
+.zoom-float #zoomLevel {
+  font-size: 10px; color: var(--px-white); background: var(--px-ink);
+  border: 2px solid var(--px-ink); padding: 5px 4px; min-width: 42px; text-align: center;
+}
+.zoom-float #fitBtn { font-size: 11px; padding: 0 8px; }
+.speed-float button.active {
+  background: var(--px-blue); color: var(--px-white);
+  box-shadow: inset 0 0 0 2px var(--px-sky), 2px 2px 0 var(--px-ink);
+}
+.speed-float .pause-btn { min-width: 40px; font-size: 14px; }
+.speed-float .pause-btn.is-paused {
+  background: var(--px-red); color: var(--px-white);
+  box-shadow: inset 0 0 0 2px var(--px-orange), 2px 2px 0 var(--px-ink);
+}
+
+/* 右侧悬浮：城池/关隘信息卡 */
+.float-card {
+  position: fixed; right: 12px; top: 56px; z-index: 20;
+  width: 290px; max-height: calc(100vh - 150px); overflow-y: auto;
+  padding: 0; display: none;
+}
+.float-card.open { display: block; animation: px-pop .12s steps(2, end); }
+@keyframes px-pop {
+  0% { transform: translate(4px, 4px); }
+  100% { transform: translate(0, 0); }
+}
+.card-close {
+  position: absolute; right: 8px; top: 8px; z-index: 2;
+  width: 26px; height: 26px; padding: 0; font-size: 15px;
+}
+.info-card { min-height: 0; padding: 14px; }
+.ic-empty {
+  color: var(--px-slate); font-size: 12px; text-align: center;
+  padding: 30px 10px; line-height: 1.9;
+}
+.ic-hint { font-size: 11px; color: var(--px-wood); }
+.ic-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-bottom: 6px; padding: 0 32px 8px 0;
+  border-bottom: 2px solid var(--px-ink);
+}
+.ic-name { font-size: 18px; font-weight: 700; color: var(--px-ink); text-shadow: 2px 2px 0 var(--px-sand); }
+.ic-owner { font-size: 13px; font-weight: 700; padding: 2px 5px; border: 2px solid var(--px-ink); background: var(--px-white); }
+.ic-type {
+  display: inline-block; font-size: 10px; color: var(--px-white);
+  background: var(--px-ink); padding: 3px 6px; margin-bottom: 10px;
+}
+.ic-stats { display: flex; gap: 4px; margin-bottom: 12px; }
+.ic-stat {
+  flex: 1; padding: 7px 4px; text-align: center;
+  background: var(--px-white); border: 2px solid var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-ink);
+}
+.ic-stat span { display: block; font-size: 10px; color: var(--px-slate); }
+.ic-stat b { display: block; font-size: 13px; color: var(--px-ink); margin-top: 3px; }
+.ic-sub {
+  font-size: 10px; color: var(--px-white); background: var(--px-wood);
+  display: inline-block; padding: 2px 6px; margin: 10px 0 6px;
+}
+.ic-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.ic-tag {
+  font-size: 11px; padding: 4px 7px; color: var(--px-white);
+  background: var(--px-blue); border: 2px solid var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-ink);
+}
+.ic-tag.alt { background: var(--px-white); color: var(--px-ink); }
+.ic-note { font-size: 11px; color: var(--px-ink); line-height: 1.7; margin-top: 6px; }
+
+/* 帮助面板（模态框，含事件日志） */
+.help-mask {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(27, 27, 41, .72);
+  display: none; align-items: center; justify-content: center; padding: 20px;
+}
+.help-mask.open { display: flex; }
+.help-box {
+  width: min(680px, 100%); max-height: 86vh; overflow-y: auto;
+  padding: 0; border-width: 3px;
+  box-shadow: 0 0 0 3px var(--px-wood), 8px 8px 0 var(--px-ink);
+  animation: px-pop .14s steps(2, end);
+}
+.help-box h2 {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 0; padding: 10px 12px; font-size: 16px;
+  color: var(--px-paper); background: var(--px-ink);
+  border-bottom: 3px solid var(--px-gold);
+}
+.help-close { width: 28px; height: 28px; font-size: 16px; background: var(--px-red); color: var(--px-white); }
+.help-close:hover { background: var(--px-orange); color: var(--px-ink); }
+.help-sec { margin: 0; padding: 14px 18px; border-bottom: 2px dashed var(--px-slate); }
+.help-sec h3 { font-size: 12px; color: var(--px-red); margin: 0 0 9px; }
+.help-sec h3::before { content: "▸ "; color: var(--px-gold); }
+.help-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px 12px; }
+.help-line {
+  font-size: 11.5px; line-height: 1.65; color: var(--px-ink);
+  background: var(--px-white); border-left: 3px solid var(--px-sand); padding: 6px 8px;
+}
+.help-line b { color: var(--px-red); }
+.help-swatch { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; }
+/* 图例用真实 sprite 缩略图，与地图渲染同源；保持像素硬边、方角硬投影 */
+.help-swatch i.help-sprite {
+  width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center;
+  flex: none; border-radius: 0; border: 2px solid var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-ink); background: var(--px-paper); overflow: hidden;
+}
+.help-sprite canvas.sprite-thumb {
+  display: block; width: 16px; height: 16px; /* 严格 1× 像素，不缩放 */
+  image-rendering: pixelated; image-rendering: crisp-edges;
+}
+.log-list {
+  max-height: 120px; overflow-y: auto; padding: 6px 8px;
+  background: var(--px-ink); border: 2px solid var(--px-ink);
+  font-size: 11px; line-height: 1.7;
+}
+.log-line { padding: 2px 0; border-bottom: 1px dotted var(--px-slate); color: var(--px-white); }
+.log-line:last-child { border-bottom: 0; color: var(--px-gold); }
+.help-note {
+  margin: 0; padding: 12px 18px; font-size: 11px; line-height: 1.7;
+  color: var(--px-ink); background: var(--px-sand);
+}
+
+/* 旋转引导遮罩（手机竖屏） */
+.rotate-gate {
+  position: fixed; inset: 0; z-index: 200; display: none;
+  align-items: center; justify-content: center; flex-direction: column; gap: 16px;
+  background: var(--px-ink); color: var(--px-white); text-align: center; padding: 24px;
+}
+.rotate-gate.is-active { display: flex; }
+.rotate-icon {
+  font-size: 46px; line-height: 1; color: var(--px-gold);
+  text-shadow: 4px 4px 0 var(--px-wood);
+  animation: rotate-hint 1.6s steps(4, end) infinite;
+}
+@keyframes rotate-hint { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(90deg); } }
+.rotate-gate p { font-size: 14px; margin: 0; }
+.rotate-skip { padding: 8px 16px; font-size: 12px; }
+
+/* Toast */
+#toast {
+  position: fixed; left: 50%; bottom: 32px; transform: translate(-50%, 12px);
+  background: var(--px-ink); color: var(--px-paper);
+  border: 2px solid var(--px-gold); box-shadow: 4px 4px 0 var(--px-ink);
+  padding: 8px 14px; border-radius: 0; font-size: 12px;
+  opacity: 0; pointer-events: none;
+  transition: opacity .12s steps(2, end), transform .12s steps(2, end); z-index: 99;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 560px) {
+  .hud { top: 8px; left: 8px; max-width: calc(100vw - 96px); }
+  .hud-toggle { padding: 8px 7px 6px; gap: 5px; }
+  .hud .tb-label { font-size: 9px; padding: 1px 3px; }
+  .hud .tb-value { font-size: 11px; padding: 1px 4px; min-width: 20px; }
+  .hud .divider { display: none; }
+  .float-tr { top: 8px; right: 8px; }
+  .float-tr .float-btn { width: 28px; height: 28px; font-size: 14px; }
+  .float-card { width: min(280px, calc(100vw - 24px)); top: 46px; right: 8px; max-height: calc(100vh - 120px); }
+  .info-card { padding: 12px; }
+  .zoom-float #zoomLevel { display: none; }
+  .help-grid { grid-template-columns: 1fr; gap: 5px 0; }
+  .help-box { width: 100%; }
+  .help-sec { padding: 10px 12px; }
+  .help-note { padding: 10px 12px; }
+  .ic-stats { gap: 3px; }
+  .ic-tag { font-size: 10px; padding: 3px 5px; }
+}

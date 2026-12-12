@@ -1,0 +1,2036 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三国策略 · 大地图原型</title>
+<style>
+:root{--background-color:#f0f2f5;--text-color:#333;--header-color:#2c3e50;--card-bg:#fff;--card-shadow:rgba(0,0,0,.1);--card-text:#2c3e50;--card-description:#666;--button-bg:#3498db;--button-text:#fff;--header-bg:#fff}
+body{margin:0;background:var(--background-color);color:var(--text-color)}
+/* 三国像素素材 · 展示样式（沿用项目主题变量） */
+.px-demo {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px 60px;
+}
+.px-demo h1 { font-size: 24px; color: var(--header-color); margin-bottom: 6px; }
+.px-demo .px-sub { color: var(--card-description); font-size: 14px; margin-bottom: 20px; }
+
+.px-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--card-bg);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px var(--card-shadow);
+  margin-bottom: 24px;
+}
+.px-toolbar label { font-size: 13px; color: var(--card-text); }
+.px-seg { display: inline-flex; border-radius: 8px; overflow: hidden; border: 1px solid var(--card-shadow); }
+.px-seg button {
+  border: 0;
+  padding: 6px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  background: var(--background-color);
+  color: var(--card-text);
+}
+.px-seg button.active { background: var(--button-bg); color: var(--button-text); }
+.px-seg button:hover:not(.active) { background: var(--card-shadow); }
+
+.px-group { margin-bottom: 30px; }
+.px-group h2 {
+  font-size: 16px;
+  color: var(--header-color);
+  margin-bottom: 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--button-bg);
+}
+.px-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 12px;
+}
+.px-card {
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 14px 8px 10px;
+  text-align: center;
+  box-shadow: 0 2px 8px var(--card-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.px-card:hover { transform: translateY(-3px); box-shadow: 0 6px 16px var(--card-hover-shadow); }
+.px-canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: var(--background-color);
+  border: 1px solid var(--card-shadow);
+  border-radius: 4px;
+}
+.px-card .px-name { font-size: 13px; color: var(--card-text); font-weight: 500; }
+.px-card .px-key { font-size: 10px; color: var(--card-description); font-family: monospace; max-width: 100%; overflow-wrap: anywhere; }
+
+/* 调色板 */
+.px-palette { display: flex; flex-wrap: wrap; gap: 8px; }
+.px-swatch { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.px-swatch i {
+  width: 36px; height: 36px; border-radius: 6px;
+  border: 1px solid var(--card-shadow); display: block;
+}
+.px-swatch span { font-size: 11px; color: var(--card-description); font-family: monospace; }
+
+/* 迷你地图预览 */
+.px-mapdemo {
+  display: inline-grid;
+  grid-template-columns: repeat(6, 48px);
+  grid-auto-rows: 48px;
+  gap: 2px;
+  background: var(--card-shadow);
+  padding: 6px;
+  border-radius: 8px;
+}
+.px-mapdemo canvas { image-rendering: pixelated; }
+
+/* 三国策略游戏 · 像素化 UI 外壳
+   规范：16 色板 / 1px 墨色描边 / 硬阴影 / 方角 / 整数倍缩放 / 无模糊过渡。 */
+:root {
+  /* 16 色像素板（与 PIXEL-SPEC.md 一致） */
+  --px-ink: #1b1b29;
+  --px-dark: #2f2b45;
+  --px-slate: #4a445f;
+  --px-moss: #727a6b;
+  --px-olive: #a3a86b;
+  --px-sand: #d8c98a;
+  --px-paper: #f0e2b6;
+  --px-red: #b5402c;
+  --px-orange: #e8793c;
+  --px-green: #6d9f4f;
+  --px-forest: #356b46;
+  --px-blue: #2f6d94;
+  --px-sky: #5fa8c4;
+  --px-wood: #8a5a3b;
+  --px-gold: #c99a5b;
+  --px-white: #f7f4e8;
+
+  /* 语义变量：保留旧名，值改为像素板，避免改动调用点 */
+  --background-color: var(--px-dark);
+  --text-color: var(--px-white);
+  --header-color: var(--px-red);
+  --card-bg: var(--px-paper);
+  --card-shadow: var(--px-ink);
+  --card-text: var(--px-ink);
+  --card-description: var(--px-slate);
+  --button-bg: var(--px-blue);
+  --button-text: var(--px-white);
+  --header-bg: var(--px-ink);
+}
+
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  margin: 0;
+  background: var(--background-color);
+  color: var(--text-color);
+  font-family: "Courier New", "Lucida Console", "Microsoft YaHei", monospace;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  letter-spacing: .3px;
+}
+button { font-family: inherit; letter-spacing: inherit; }
+
+/* 地图铺满视口 */
+#mapWrap {
+  position: fixed; inset: 0; width: 100vw; height: 100vh;
+  border: 0; border-radius: 0; overflow: hidden;
+  background: var(--background-color);
+}
+#mapCanvas {
+  display: block; touch-action: none; cursor: grab; outline: none;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+}
+#mapCanvas:focus { outline: none; }
+
+/* 像素画框：方角 + 双层硬边 + 硬投影；不用模糊阴影/圆角 */
+.px-frame {
+  position: relative;
+  border: 2px solid var(--px-ink);
+  border-radius: 0;
+  background: var(--px-paper);
+  color: var(--px-ink);
+  box-shadow: 0 0 0 2px var(--px-wood), 4px 4px 0 var(--px-ink);
+}
+.px-frame::after {
+  content: ""; position: absolute; right: 4px; bottom: 4px;
+  width: 4px; height: 4px; background: var(--px-gold);
+  box-shadow: -6px 0 0 var(--px-wood), 0 -6px 0 var(--px-wood);
+  pointer-events: none;
+}
+.px-frame::before {
+  content: ""; position: absolute; left: 4px; top: 4px;
+  width: 4px; height: 4px; background: var(--px-gold);
+  box-shadow: 6px 0 0 var(--px-wood), 0 6px 0 var(--px-wood);
+  pointer-events: none;
+}
+
+/* 通用像素按钮 */
+.px-btn {
+  border: 2px solid var(--px-ink); border-radius: 0;
+  background: var(--px-sand); color: var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-ink);
+  cursor: pointer; line-height: 1;
+}
+.px-btn:hover { background: var(--px-gold); }
+.px-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+.px-btn.active { background: var(--px-blue); color: var(--px-white); }
+.px-btn:focus-visible { outline: 2px solid var(--px-orange); outline-offset: 2px; }
+
+/* 左上：状态 HUD（军令牌） */
+.hud {
+  position: fixed; top: 12px; left: 12px; z-index: 20;
+  padding: 0; opacity: 1;
+}
+.hud::before {
+  content: ""; position: absolute; left: 0; top: 0; right: 0; height: 6px;
+  background: repeating-linear-gradient(90deg,
+    var(--px-ink) 0 6px, var(--px-gold) 6px 12px);
+  border-bottom: 2px solid var(--px-ink);
+}
+.hud::after { right: 5px; bottom: 5px; }
+.hud-toggle {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 10px 10px 8px; border: 0; background: transparent;
+  color: inherit; cursor: pointer; font: inherit;
+}
+.hud .tb-block { display: flex; align-items: center; gap: 4px; }
+.hud .tb-label {
+  display: inline-block; padding: 2px 4px; font-size: 10px;
+  color: var(--px-ink); background: var(--px-sand);
+  border: 1px solid var(--px-ink);
+}
+.hud .tb-value {
+  display: inline-block; min-width: 24px; padding: 2px 5px; text-align: center;
+  font-size: 13px; font-weight: 700; color: var(--px-ink);
+  background: var(--px-white); border: 1px solid var(--px-ink);
+}
+.hud .divider { width: 2px; height: 18px; background: var(--px-ink); }
+.hud-caret {
+  font-size: 11px; color: var(--px-ink); background: var(--px-gold);
+  border: 1px solid var(--px-ink); padding: 1px 3px; margin-left: 2px;
+  transition: transform .12s steps(2, end);
+}
+.hud .tb-extra { display: none; }               /* 收起时隐藏速度/城池，展开后与「第 X 日」同行 */
+.hud.expanded .tb-extra { display: flex; }
+.hud .hud-extra {
+  display: none; align-items: center; flex-wrap: wrap; gap: 8px;
+  padding: 0 10px 12px;         /* 底部留白，内容不贴框 */
+}
+.hud.expanded .hud-extra { display: flex; }
+.hud.expanded .hud-caret { transform: rotate(180deg); }
+
+/* 右上：帮助按钮 */
+.float-tr { position: fixed; top: 12px; right: 12px; z-index: 20; display: flex; gap: 6px; }
+.float-btn { width: 34px; height: 34px; font-size: 16px; font-weight: 700; }
+#helpBtn { font-weight: 700; }
+#helpBtn:hover { background: var(--px-red); color: var(--px-white); }
+
+/* 右下：缩放 + 时间控制 */
+.float-br {
+  position: fixed; right: 12px; bottom: 12px; z-index: 20;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+}
+.zoom-float, .speed-float {
+  display: flex; align-items: center; gap: 4px;
+  padding: 4px; background: var(--px-paper);
+}
+.zoom-float button, .speed-float button {
+  min-width: 28px; height: 28px; padding: 0 4px;
+  border: 2px solid var(--px-ink); border-radius: 0;
+  background: var(--px-sand); color: var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-ink);
+  cursor: pointer; font-size: 13px; line-height: 1;
+}
+.zoom-float button:hover, .speed-float button:hover { background: var(--px-gold); }
+.zoom-float button:active, .speed-float button:active {
+  transform: translate(2px, 2px); box-shadow: none;
+}
+.zoom-float #zoomLevel {
+  font-size: 10px; color: var(--px-white); background: var(--px-ink);
+  border: 2px solid var(--px-ink); padding: 5px 4px; min-width: 42px; text-align: center;
+}
+.zoom-float #fitBtn { font-size: 11px; padding: 0 8px; }
+.speed-float button.active {
+  background: var(--px-blue); color: var(--px-white);
+  box-shadow: inset 0 0 0 2px var(--px-sky), 2px 2px 0 var(--px-ink);
+}
+.speed-float .pause-btn { min-width: 40px; font-size: 14px; }
+.speed-float .pause-btn.is-paused {
+  background: var(--px-red); color: var(--px-white);
+  box-shadow: inset 0 0 0 2px var(--px-orange), 2px 2px 0 var(--px-ink);
+}
+
+/* 右侧悬浮：城池/关隘信息卡 */
+.float-card {
+  position: fixed; right: 12px; top: 56px; z-index: 20;
+  width: 290px; max-height: calc(100vh - 150px); overflow-y: auto;
+  padding: 0; display: none;
+}
+.float-card.open { display: block; animation: px-pop .12s steps(2, end); }
+@keyframes px-pop {
+  0% { transform: translate(4px, 4px); }
+  100% { transform: translate(0, 0); }
+}
+.card-close {
+  position: absolute; right: 8px; top: 8px; z-index: 2;
+  width: 26px; height: 26px; padding: 0; font-size: 15px;
+}
+.info-card { min-height: 0; padding: 14px; }
+.ic-empty {
+  color: var(--px-slate); font-size: 12px; text-align: center;
+  padding: 30px 10px; line-height: 1.9;
+}
+.ic-hint { font-size: 11px; color: var(--px-wood); }
+.ic-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-bottom: 6px; padding: 0 32px 8px 0;
+  border-bottom: 2px solid var(--px-ink);
+}
+.ic-name { font-size: 18px; font-weight: 700; color: var(--px-ink); text-shadow: 2px 2px 0 var(--px-sand); }
+.ic-owner { font-size: 13px; font-weight: 700; padding: 2px 5px; border: 2px solid var(--px-ink); background: var(--px-white); }
+.ic-type {
+  display: inline-block; font-size: 10px; color: var(--px-white);
+  background: var(--px-ink); padding: 3px 6px; margin-bottom: 10px;
+}
+.ic-stats { display: flex; gap: 4px; margin-bottom: 12px; }
+.ic-stat {
+  flex: 1; padding: 7px 4px; text-align: center;
+  background: var(--px-white); border: 2px solid var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-ink);
+}
+.ic-stat span { display: block; font-size: 10px; color: var(--px-slate); }
+.ic-stat b { display: block; font-size: 13px; color: var(--px-ink); margin-top: 3px; }
+.ic-sub {
+  font-size: 10px; color: var(--px-white); background: var(--px-wood);
+  display: inline-block; padding: 2px 6px; margin: 10px 0 6px;
+}
+.ic-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.ic-tag {
+  font-size: 11px; padding: 4px 7px; color: var(--px-white);
+  background: var(--px-blue); border: 2px solid var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-ink);
+}
+.ic-tag.alt { background: var(--px-white); color: var(--px-ink); }
+.ic-note { font-size: 11px; color: var(--px-ink); line-height: 1.7; margin-top: 6px; }
+
+/* 帮助面板（模态框，含事件日志） */
+.help-mask {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(27, 27, 41, .72);
+  display: none; align-items: center; justify-content: center; padding: 20px;
+}
+.help-mask.open { display: flex; }
+.help-box {
+  width: min(680px, 100%); max-height: 86vh; overflow-y: auto;
+  padding: 0; border-width: 3px;
+  box-shadow: 0 0 0 3px var(--px-wood), 8px 8px 0 var(--px-ink);
+  animation: px-pop .14s steps(2, end);
+}
+.help-box h2 {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 0; padding: 10px 12px; font-size: 16px;
+  color: var(--px-paper); background: var(--px-ink);
+  border-bottom: 3px solid var(--px-gold);
+}
+.help-close { width: 28px; height: 28px; font-size: 16px; background: var(--px-red); color: var(--px-white); }
+.help-close:hover { background: var(--px-orange); color: var(--px-ink); }
+.help-sec { margin: 0; padding: 14px 18px; border-bottom: 2px dashed var(--px-slate); }
+.help-sec h3 { font-size: 12px; color: var(--px-red); margin: 0 0 9px; }
+.help-sec h3::before { content: "▸ "; color: var(--px-gold); }
+.help-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px 12px; }
+.help-line {
+  font-size: 11.5px; line-height: 1.65; color: var(--px-ink);
+  background: var(--px-white); border-left: 3px solid var(--px-sand); padding: 6px 8px;
+}
+.help-line b { color: var(--px-red); }
+.help-swatch { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; }
+/* 图例用真实 sprite 缩略图，与地图渲染同源；保持像素硬边、方角硬投影 */
+.help-swatch i.help-sprite {
+  width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center;
+  flex: none; border-radius: 0; border: 2px solid var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-ink); background: var(--px-paper); overflow: hidden;
+}
+.help-sprite canvas.sprite-thumb {
+  display: block; width: 16px; height: 16px; /* 严格 1× 像素，不缩放 */
+  image-rendering: pixelated; image-rendering: crisp-edges;
+}
+.log-list {
+  max-height: 120px; overflow-y: auto; padding: 6px 8px;
+  background: var(--px-ink); border: 2px solid var(--px-ink);
+  font-size: 11px; line-height: 1.7;
+}
+.log-line { padding: 2px 0; border-bottom: 1px dotted var(--px-slate); color: var(--px-white); }
+.log-line:last-child { border-bottom: 0; color: var(--px-gold); }
+.help-note {
+  margin: 0; padding: 12px 18px; font-size: 11px; line-height: 1.7;
+  color: var(--px-ink); background: var(--px-sand);
+}
+
+/* 旋转引导遮罩（手机竖屏） */
+.rotate-gate {
+  position: fixed; inset: 0; z-index: 200; display: none;
+  align-items: center; justify-content: center; flex-direction: column; gap: 16px;
+  background: var(--px-ink); color: var(--px-white); text-align: center; padding: 24px;
+}
+.rotate-gate.is-active { display: flex; }
+.rotate-icon {
+  font-size: 46px; line-height: 1; color: var(--px-gold);
+  text-shadow: 4px 4px 0 var(--px-wood);
+  animation: rotate-hint 1.6s steps(4, end) infinite;
+}
+@keyframes rotate-hint { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(90deg); } }
+.rotate-gate p { font-size: 14px; margin: 0; }
+.rotate-skip { padding: 8px 16px; font-size: 12px; }
+
+/* Toast */
+#toast {
+  position: fixed; left: 50%; bottom: 32px; transform: translate(-50%, 12px);
+  background: var(--px-ink); color: var(--px-paper);
+  border: 2px solid var(--px-gold); box-shadow: 4px 4px 0 var(--px-ink);
+  padding: 8px 14px; border-radius: 0; font-size: 12px;
+  opacity: 0; pointer-events: none;
+  transition: opacity .12s steps(2, end), transform .12s steps(2, end); z-index: 99;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 560px) {
+  .hud { top: 8px; left: 8px; max-width: calc(100vw - 96px); }
+  .hud-toggle { padding: 8px 7px 6px; gap: 5px; }
+  .hud .tb-label { font-size: 9px; padding: 1px 3px; }
+  .hud .tb-value { font-size: 11px; padding: 1px 4px; min-width: 20px; }
+  .hud .divider { display: none; }
+  .float-tr { top: 8px; right: 8px; }
+  .float-tr .float-btn { width: 28px; height: 28px; font-size: 14px; }
+  .float-card { width: min(280px, calc(100vw - 24px)); top: 46px; right: 8px; max-height: calc(100vh - 120px); }
+  .info-card { padding: 12px; }
+  .zoom-float #zoomLevel { display: none; }
+  .help-grid { grid-template-columns: 1fr; gap: 5px 0; }
+  .help-box { width: 100%; }
+  .help-sec { padding: 10px 12px; }
+  .help-note { padding: 10px 12px; }
+  .ic-stats { gap: 3px; }
+  .ic-tag { font-size: 10px; padding: 3px 5px; }
+}
+
+</style>
+</head>
+<body>
+  <div id="mapWrap"><canvas id="mapCanvas"></canvas></div>
+
+  <div class="hud px-frame" id="hud">
+    <button class="hud-toggle" id="hudToggle" title="展开/收起详情" aria-label="展开或收起详情">
+      <span class="tb-block"><span class="tb-label">第</span><span class="tb-value" id="gameDay">1</span><span class="tb-label">日</span></span>
+      <span class="tb-block tb-extra"><span class="tb-label">速度</span><span class="tb-value" id="speedBadge">1×</span></span>
+      <span class="tb-block tb-extra"><span class="tb-label">城</span><span class="tb-value" id="cityCount">0</span></span>
+      <span class="hud-caret">▾</span>
+    </button>
+    <div class="hud-extra">
+      <div class="tb-block"><span class="tb-label">金</span><span class="tb-value" id="resGold">0</span></div>
+      <div class="tb-block"><span class="tb-label">粮</span><span class="tb-value" id="resFood">0</span></div>
+      <div class="tb-block"><span class="tb-label">兵</span><span class="tb-value" id="resTroops">0</span></div>
+    </div>
+  </div>
+
+  <div class="float-tr">
+    <button id="helpBtn" class="float-btn px-btn" title="操作说明" style="font-size:15px">?</button>
+  </div>
+
+  <div class="float-br">
+    <div class="zoom-float px-frame">
+      <button id="zoomOutBtn" title="缩小">−</button>
+      <span id="zoomLevel">100%</span>
+      <button id="zoomInBtn" title="放大">+</button>
+      <button id="fitBtn" title="铺满视图">铺满</button>
+    </div>
+    <div class="speed-float px-frame">
+      <button id="pauseBtn" class="pause-btn" title="暂停/继续">⏸</button>
+      <button data-speed="1" class="active" title="1 倍速">1×</button>
+      <button data-speed="2" title="2 倍速">2×</button>
+      <button data-speed="4" title="4 倍速">4×</button>
+    </div>
+  </div>
+
+  <div class="float-card px-frame" id="floatCard">
+    <button class="card-close px-btn" id="cardClose" aria-label="关闭">×</button>
+    <div class="info-card" id="infoCard"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <div id="helpMask" class="help-mask" role="dialog" aria-label="操作说明">
+    <div class="help-box px-frame">
+      <h2>操作说明 <button id="helpClose" class="help-close px-btn" aria-label="关闭">×</button></h2>
+      <div class="help-sec">
+        <h3>实时发展 · 时间控制</h3>
+        <div class="help-grid">
+          <div class="help-line"><b>时间自动流动</b> — 无回合、无「结束回合」；每 1 日约 1.2 秒，资源随城池持续产出</div>
+          <div class="help-line"><b>暂停 / 继续</b> — 右下 ⏸/▶ 按钮，暂停后时间停止但指令仍可下达</div>
+          <div class="help-line"><b>调速</b> — 右下 1× / 2× / 4× 快进，观察 AI 发展与攻城</div>
+          <div class="help-line"><b>AI 自主行动</b> — 蜀、吴按时独立征兵/出兵，攻下城池会即时易主涂色</div>
+        </div>
+      </div>
+      <div class="help-sec">
+        <h3>地图操作</h3>
+        <div class="help-grid">
+          <div class="help-line"><b>拖动 / 滑动平移</b> — 按住地图拖动查看，手机端用手指滑动；地图铺满屏幕，超出部分拖出来看</div>
+          <div class="help-line"><b>缩放</b> — 滚轮，或点 +/− 按钮；「铺满」回到初始铺满视图</div>
+          <div class="help-line"><b>点选详情</b> — 点城池/关隘，右侧弹出的卡片看兵力·粮钱·建筑·相邻</div>
+          <div class="help-line"><b>展开详情</b> — 点左上 HUD 展开速度·城池·金粮兵</div>
+          <div class="help-line"><b>可玩闭环</b> — 内政 / 出兵 / 武将 / 外交 / 科技将在后续版本开放</div>
+        </div>
+      </div>
+      <div class="help-sec">
+        <h3>事件日志</h3>
+        <div class="log-list" id="eventLog"></div>
+      </div>
+      <div class="help-sec">
+        <h3>势力（旗帜按势力主色换色）</h3>
+        <div class="help-grid">
+          <span class="help-swatch"><i class="help-sprite" data-sprite="flag" data-faction="wei"></i>魏 · 蓝</span>
+          <span class="help-swatch"><i class="help-sprite" data-sprite="flag" data-faction="shu"></i>蜀 · 深绿</span>
+          <span class="help-swatch"><i class="help-sprite" data-sprite="flag" data-faction="wu"></i>吴 · 朱红</span>
+          <span class="help-swatch"><i class="help-sprite" data-sprite="pass"></i>中立关隘 · 木棕灰岩</span>
+        </div>
+      </div>
+      <div class="help-sec">
+        <h3>地形与地物（实际地图素材缩略图）</h3>
+        <div class="help-grid">
+          <span class="help-swatch"><i class="help-sprite" data-sprite="plain"></i>平原</span>
+          <span class="help-swatch"><i class="help-sprite" data-sprite="plain_farm"></i>农田</span>
+          <span class="help-swatch"><i class="help-sprite" data-sprite="mountain"></i>山地</span>
+          <span class="help-swatch"><i class="help-sprite" data-sprite="mountain_snow"></i>雪峰</span>
+          <span class="help-swatch"><i class="help-sprite" data-sprite="forest"></i>森林</span>
+          <span class="help-swatch"><i class="help-sprite" data-sprite="forest_bamboo"></i>竹林</span>
+          <span class="help-swatch"><i class="help-sprite" data-sprite="river"></i>河流（实时流动）</span>
+          <span class="help-swatch"><i class="help-sprite" data-sprite="road"></i>道路</span>
+          <span class="help-swatch"><i class="help-sprite" data-sprite="road_stone"></i>石路</span>
+          <span class="help-swatch"><i class="help-sprite" data-sprite="bridge_wood"></i>桥（河上渡口，路从桥面过）</span>
+        </div>
+      </div>
+      <p class="help-note">18×12 瓦片大陆 · 16 城 + 2 关隘 · 每城 3 格辖区以连片色块呈现（透明度表示距城远近）。<br>
+        本原型演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；内政操作、玩家出兵、武将/外交/科技<b>尚未开放</b>。单文件自包含，无外部依赖。</p>
+    </div>
+  </div>
+
+  <div id="rotateGate" class="rotate-gate" aria-hidden="true">
+    <div class="rotate-icon">▯</div>
+    <p>请横屏使用，体验更佳</p>
+    <button id="rotateSkip" class="rotate-skip px-btn">竖屏继续</button>
+  </div>
+</div>
+<script>
+/**
+ * 三国策略游戏 · 像素素材库与渲染器（v2 重绘版）
+ * 规范：16x16 网格 / 16 色板 / 势力色占位符 P(主) D(暗) L(亮) / K=描边 .=透明
+ * v2：地形增加变体，城池/关隘强区分，12 位三国武将独立模型，资源/操作图标重画。
+ */
+(function (global) {
+  'use strict';
+
+  // 16 色调色板（水墨 + 汉末土色）
+  var PALETTE = {
+    '0': '#1b1b29', // 墨
+    '1': '#2f2b45', // 深岩
+    '2': '#4a445f', // 岩
+    '3': '#727a6b', // 灰绿
+    '4': '#a3a86b', // 橄榄
+    '5': '#d8c98a', // 沙
+    '6': '#f0e2b6', // 宣纸
+    '7': '#b5402c', // 朱
+    '8': '#e8793c', // 橙
+    '9': '#6d9f4f', // 叶绿
+    'a': '#356b46', // 深绿
+    'b': '#2f6d94', // 魏蓝
+    'c': '#5fa8c4', // 浅蓝
+    'd': '#8a5a3b', // 木棕
+    'e': '#c99a5b', // 金
+    'f': '#f7f4e8'  // 纸白
+  };
+
+  var FACTIONS = {
+    wei:  { name: '魏', main: 'b', dark: '1', light: 'c' },
+    shu:  { name: '蜀', main: 'a', dark: '1', light: '9' },
+    wu:   { name: '吴', main: '7', dark: '1', light: '8' },
+    other:{ name: '群雄', main: 'd', dark: '1', light: 'e' }
+  };
+
+  // 武将图鉴元数据：展示页与后续武将系统共用
+  var GENERAL_INFO = {
+    caocao:    { name: '曹操',   faction: 'wei',  role: '霸主', weapon: '倚天剑' },
+    simayi:    { name: '司马懿', faction: 'wei',  role: '谋臣', weapon: '羽扇' },
+    xiahoudun: { name: '夏侯惇', faction: 'wei',  role: '猛将', weapon: '长枪' },
+    zhangliao: { name: '张辽',   faction: 'wei',  role: '名将', weapon: '钩镰刀' },
+    guanyu:    { name: '关羽',   faction: 'shu',  role: '名将', weapon: '青龙偃月刀' },
+    zhangfei:  { name: '张飞',   faction: 'shu',  role: '猛将', weapon: '丈八蛇矛' },
+    zhaoyun:   { name: '赵云',   faction: 'shu',  role: '名将', weapon: '龙胆亮银枪' },
+    zhugeliang:{ name: '诸葛亮', faction: 'shu',  role: '谋臣', weapon: '羽扇' },
+    zhouyu:    { name: '周瑜',   faction: 'wu',   role: '都督', weapon: '佩剑' },
+    sunce:     { name: '孙策',   faction: 'wu',   role: '霸王', weapon: '长枪' },
+    ganning:   { name: '甘宁',   faction: 'wu',   role: '猛将', weapon: '铃刀' },
+    lubu:      { name: '吕布',   faction: 'other',role: '群雄', weapon: '方天画戟' }
+  };
+
+  /**
+   * 将盔武将模板（v4 左右对称）：高耸盔缨 + 护颊将盔 + 金肩甲 + 两侧披风 + 鱼鳞甲片 + 居中须髯 + 战裙。
+   * 16 宽严格回文：中心轴在 7.5 列，每行 row[i] === row[15-i]，彻底消除 v3 的左右歪斜。
+   * 与步兵（圆盔 + 格纹围裙 + 小脚 + 立地长矛）拉开剪影差距：宽肩、披风垂坠、缨冠高耸、甲片成排；不持兵器。
+   * 占位符 H=盔缨/冠, R=袍甲主色, C=披风, V=须髯；最后统一替换，避免与小写色板字符冲突。
+   */
+  function generalSprite(robe, helm, beard, cape) {
+    var art = [
+      '.......HH.......',   // 缨尖（居中两格）
+      '......KHHK......',   // 盔缨
+      '.....KHHHHK.....',   // 缨座
+      '....KK2222KK....',   // 盔顶
+      '...K22222222K...',   // 将盔
+      '...K21111112K...',   // 盔沿 + 护颊
+      '...K20666602K...',   // 脸 + 双眼 + 两侧护颊
+      '...K26666662K...',   // 脸颊
+      '...K26VVVV62K...',   // 居中短须 / 无须时填脸色
+      '..eRRRRRRRRRRe..',   // 金肩甲（左右对等）
+      '..CRRRRRRRRRRC..',   // 披风 + 甲身
+      '..CR0RRRRRR0RC..',   // 鱼鳞甲片·上排（墨缝）
+      '..CRRR0RR0RRRC..',   // 鱼鳞甲片·下排（交错）
+      '..CRReReeReRRC..',   // 甲片金钉高光 + 披风（对称）
+      '..CCRRRRRRRRCC..',   // 披风下摆外扩
+      '...KddddddddK...'    // 战裙 / 靴
+    ];
+    var VV = beard || '6';   // 无须时用脸色填掉须位
+    return art.map(function (row) {
+      return row.replace(/H/g, helm)
+                .replace(/R/g, robe)
+                .replace(/C/g, cape)
+                .replace(/V/g, VV);
+    });
+  }
+
+  var S = {
+    // ===== 地形：草原 / 农田 / 山地 / 雪峰 / 森林 / 竹林 / 河流 / 道路 / 桥 =====
+    plain: [
+      '9994949999499999','9999999999999999','9499999399999994','9999999999999999',
+      '9999949999999499','9999999999999999','9999999939999999','9499999999999949',
+      '9999999999999999','9999499999999999','9999999999999999','9999999949999999',
+      '9499999999999994','9999999999999999','9999499999939999','9999999999999999'
+    ],
+    plain_farm: [
+      '4444444444444444','4e4e4e4e4e4e4e4e','4444444444444444','4e4e4e4e4e4e4e4e',
+      '4444444444444444','4e4e4e4e4e4e4e4e','4444444444444444','4e4e4e4e4e4e4e4e',
+      '4444444444444444','4e4e4e4e4e4e4e4e','4444444444444444','4e4e4e4e4e4e4e4e',
+      '4444444444444444','4e4e4e4e4e4e4e4e','4444444444444444','4444444444444444'
+    ],
+    // 山峰：宽矮双峰岩石山（灰绿岩体 + 深岩纹），完全无白 f；与雪峰靠「矮宽灰 vs 高尖白」双重区分。
+    mountain: [
+      '................','................','................','.....K....K.....',
+      '....K2K..K2K....','...K233KK233K...','..K2333333332K..','..K2332333323K..',
+      '.K233333333332K.','.K233233333233K.','K23333333333332K','K33323332333333K',
+      'K33333333333333K','KKKKKKKKKKKKKKKK','................','................'
+    ],
+    // 雪峰：高尖单峰，白冠 f 占大半山头 + 锯齿雪线露灰岩；剪影高耸尖锐，与宽矮无白的山峰一眼可分。
+    mountain_snow: [
+      '.......K........','......KfK.......','.....KfffK......','....KfffffK.....',
+      '...KfffKfffK....','...KfffffffK....','..KfffffffffK...','..Kfff3f3ffffK..',
+      '.Kffff333fffffK.','.Kfff33333ffffK.','Kfff33333333ffK','Kff3333333333fK',
+      'K33333333333333K','KKKKKKKKKKKKKKKK','................','................'
+    ],
+    forest: [
+      'aaaaaaaaaaaaaaaa','aaa9aaaaa9aaaaa9','aaa9aaaaa9aaaaa9','aa999aaa999aaa99',
+      'aa999aaa999aaa99','a99999a99999a999','a99999a99999a999','aaa9aaaaa9aaaaa9',
+      'aaa9aaaaa9aaaaa9','aaa9aaaaa9aaaaa9','aaadddaaadddaaad','aaadddaaadddaaad',
+      'aaaaaaaaaaaaaaaa','aaaaaaaaaaaaaaaa','aaaaaaaaaaaaaaaa','aaaaaaaaaaaaaaaa'
+    ],
+    forest_bamboo: [
+      'aaaaaaaaaaaaaaaa','aa3a3aa3aa3a3aa3','aa3a3aa3aa3a3aa3','aa4a4aa4aa4a4aa4',
+      'aa4a4aa4aa4a4aa4','aaa4aaa4aaa4aaa4','aaa4aaa4aaa4aaa4','aa4a4aa4aa4a4aa4',
+      'aa4a4aa4aa4a4aa4','aa3a3aa3aa3a3aa3','aa3a3aa3aa3a3aa3','aaa4aaa4aaa4aaa4',
+      'aaa4aaa4aaa4aaa4','aa4a4aa4aa4a4aa4','aaaaaaaaaaaaaaaa','aaaaaaaaaaaaaaaa'
+    ],
+    river: [
+      'cccccccccccccccc','ccccbccccccccbcc','ccbbbbcccccccccc','ccccbbbbcccccccc',
+      'ccccccccbbbccccc','cccccccccbbbbccc','ccccccccccccbbcc','ccbccccccccccccc',
+      'bbbccccccccccccc','cbbbbccccccccccc','ccccbbbbcccccccc','ccccccbbbbcccccc',
+      'ccccccccbbbbcccc','ccccccccccbbcccc','ccccccccccccccbc','cccccccccccccccc'
+    ],
+    road: [
+      '....dddddddd....','....d555555d....','....d5d55d5d....','....d555555d....',
+      '....d55dd55d....','....d555555d....','....d5d55d5d....','....d555555d....',
+      '....d55dd55d....','....d555555d....','....d5d55d5d....','....d555555d....',
+      '....d55dd55d....','....d555555d....','....dddddddd....','................'
+    ],
+    road_stone: [
+      '....dddddddd....','....d666666d....','....d6d66d6d....','....d666666d....',
+      '....d66dd66d....','....d666666d....','....d6d66d6d....','....d666666d....',
+      '....d66dd66d....','....d666666d....','....d6d66d6d....','....d666666d....',
+      '....d66dd66d....','....d666666d....','....dddddddd....','................'
+    ],
+    bridge_wood: [
+      '................','...KKKKKKKKKK...','...KddddddddK...','...Kd6d6d6d6dK..',
+      '...KddddddddK...','...Kd6d6d6d6dK..','...KddddddddK...','...Kd6d6d6d6dK..',
+      '...KddddddddK...','...Kd6d6d6d6dK..','...KddddddddK...','...Kd6d6d6d6dK..',
+      '...KddddddddK...','...KKKKKKKKKK...','................','................'
+    ],
+
+    // ===== 城池 / 关隘：小城紧凑、 大城双塔、关隘中立山门 =====
+    // 小城：石城墙 + 顶部雉堞 + 拱形城门 + 双旗（势力换色）；紧凑低矮，一眼是「城」。
+    city_small: [
+      '................','....K......K....','....KPP....KPP..','................',
+      '..KK.KK.KK.KK...','..KPPPPPPPPPPK..','..KPKPPPPPPKPK..','..KPKK1111KKPK..',
+      '..KPPK1111KPPK..','..KPPK1dd1KPPK..','..KPPK1dd1KPPK..','..KPPKKKKKKPPK..',
+      '..KPPPPPPPPPPK..','..KKKKKKKKKKKK..','................','................'
+    ],
+    // 大城：朱红重檐城楼 + 双角旗 + 雉堞高城墙 + 大门（势力换色）；比小城更高更繁复。
+    city_large: [
+      '.....KPPPPK.....','.....KPLLPK.....','.....KPPPPK.....','...KKKKKKKKKK...',
+      '..K7777777777K..','..K7e777777e7K..','..K7KPPPPPPK7K..','..KKPP6PP6PPKK..',
+      '..KPPPPPPPPPPK..','KKKKKKKKKKKKKKKK','KPPPPPPPPPPPPPPK','KPKK11111111KKPK',
+      'KPPK11111111KPPK','KPPK1dddddd1KPPK','KPPKKKKKKKKKKPPK','KKKKKKKKKKKKKKKK'
+    ],
+    // 关隘：左右灰岩双峰夹一座横跨木门楼 + 栅栏门（中立，无势力色）；与城池的方墙剪影不同。
+    pass: [
+      '................','................','K3K..........K3K','K333K......K333K',
+      'K33333K..K33333K','K333333KK333333K','KKKKKKKKKKKKKKKK','..KddddddddddK..',
+      '..Kd6d6d6d6d6K..','..KdKKKKKKKKdK..',      '..KdK666666KdK..','..KdK6d6d6d6dK..',
+      '..KdK6d6d6d6dK..','..KdKKKKKKKKdK..','..KddddddddddK..','..KKKKKKKKKKKK..'
+    ],
+
+    // ===== 城内建筑 =====
+    market: [
+      '................','..KKKKKKKKKKKK..','..K7777777777K..','..K7e7e7e7e7K..',
+      '..K7777777777K..','..Ke7e7e7e7e7K..','..KKKKKKKKKKKK..','..KddddddddddK..',
+      '..Kd6d6d6d6d6K..','..KddddddddddK..','..Kd6d6d6d6d6K..','..KddddddddddK..',
+      '..KKKKKKKKKKKK..','................','................','................'
+    ],
+    farm: [
+      '................','.KKKKKKKKKKKKKK.','.K444444444444K.','.K4e4e4e4e4e4eK.',
+      '.K444444444444K.','.K4e4e4e4e4e4eK.','.K444444444444K.','.K4e4e4e4e4e4eK.',
+      '.K444444444444K.','.K4e4e4e4e4e4eK.','.K444444444444K.','.K4e4e4e4e4e4eK.',
+      '.KKKKKKKKKKKKKK.','................','................','................'
+    ],
+    // 兵舍：红瓦营房 + 顶部交叉兵器（c 金属刃 + d 柄），与市场的红条纹棚拉开剪影。
+    barracks: [
+      '................','..c..........c..','..cc........cc..','...cc......cc...',
+      '....cc....cc....','.....cc..cc.....','......cccc......','......dddd......',
+      '.....KddddK.....','...KK777777KK...','..K7777777777K..','..KddddddddddK..',
+      '..KdKddddddKdK..','..KdKd6666dKdK..','..KKKKKKKKKKKK..','................'
+    ],
+    granary: [
+      '................','....KKKKKKKK....','...K55555555K...','..K5e5e5e5e5K..',
+      '..K5555555555K..','..K5e5e5e5e5K..','..K5555555555K..','..KddddddddddK..',
+      '..Kd6dddddd6dK..','..Kd6dddddd6dK..','..KddddddddddK..','..Kd6dddddd6dK..',
+      '..Kd6dddddd6dK..','..KKKKKKKKKKKK..','................','................'
+    ],
+    wall: [
+      'K.K.K.K.K.K.K.K.','KKKKKKKKKKKKKKKK','KPPPPPPPPPPPPPPK','KPKDKDKDKDKDKDPK',
+      'KPPPPPPPPPPPPPPK','KPKDKDKDKDKDKDPK','KPPPPPPPPPPPPPPK','KPKDKDKDKDKDKDPK',
+      'KPPPPPPPPPPPPPPK','KPKDKDKDKDKDKDPK','KPPPPPPPPPPPPPPK','KPKDKDKDKDKDKDPK',
+      'KPPPPPPPPPPPPPPK','KKKKKKKKKKKKKKKK','................','................'
+    ],
+    // 人才府：蓝瓦招贤馆 + 顶部金冠（呼应 talent 操作图标），与外交府卷轴顶明确区分。
+    talent_hall: [
+      '................','......KKKK......','......KeeK......','.....KeeeeK.....',
+      '.....K2ee2K.....','...KKbbbbbbKK...','..KbbbbbbbbbbK..','..KddddddddddK..',
+      '..Kd6dddddd6dK..','..Kd6dddddd6dK..','..KddddddddddK..','..KdKddddddKdK..',
+      '..KdKd6666dKdK..','..KKKKKKKKKKKK..','................','................'
+    ],
+    // 外交府：浅蓝瓦使馆 + 顶部盟书卷轴 + 朱印（呼应 diplomacy 操作图标）。
+    diplomacy_hall: [
+      '................','................','...KdK....KdK...','..KdKKKKKKKKdK..',
+      '..KdK666666KdK..','..KdK667766KdK..','..KdKKKKKKKKdK..','...KdK....KdK...',
+      '...KKccccccKK...','..KccccccccccK..','..KddddddddddK..','..Kd6dddddd6dK..',
+      '..KdKd6666dKdK..','..KKKKKKKKKKKK..','................','................'
+    ],
+
+    // ===== 单位 / 通用武将 =====
+    infantry: [
+      // 参考图风格：大圆盔露脸 + 长袍 + 身前格纹围裙 + 右侧立地长矛 + 小脚
+      '.............d..','...KKKKKKK...d..','..K2222222K..d..','..K2111112K..d..',
+      '..K6666666K..d..','..K6066660K..d..','..K6666666K..d..','..KPPPPPPPK..d..',
+      '..KPPPPPPPPP6d..','..KPPdededPK.d..','..KPPededePK.d..','..KPPdededPK.d..',
+      '..KPPededePK.d..','....K0KK0K...d..','....KK..KK...d..','.............d..'
+    ],
+    cavalry: [
+      // 参考图风格骑兵：骑士大圆盔露脸 + 势力袍 + 格纹围裙，骑棕色马（头朝右）
+      '..KKKKKKK........','.K2222222K.......','.K2111112K.......','.K6666666K.......',
+      '.K6066660K.......','.K6666666K.......','..KPPPPPK........','.KPPPPPPPK.......',
+      '.KPdededPK..KK...','.KPededePK.KddK..','..KPPPPPK.Kd0ddK.','..KddddddddddK...',
+      '.KddddddddddddK..','.KddddddddddddK..','...KddK..KddK....','...K00K..K00K....'
+    ],
+    // 通用武将（势力换色）：将盔 + 金肩甲 + 势力披风(L) + 势力袍甲(P) + 须髯，不持兵器
+    general: generalSprite('P', '7', 'd', 'L'),
+
+    // ===== 三国武将：12 位共用将盔模板，靠 袍/缨冠/须髯/披风 四维区分（不持兵器） =====
+    // 参数：robe 袍甲 · helm 盔缨/冠 · beard 须髯色(null=无须) · cape 披风色
+    caocao:     generalSprite('b', 'e', 'd', '7'),    // 曹操：魏蓝甲金缨红披风
+    simayi:     generalSprite('f', 'f', 'd', '1'),    // 司马懿：白甲白缨墨披风
+    xiahoudun:  generalSprite('7', '7', 'd', '1'),    // 夏侯惇：朱甲红缨墨披风
+    zhangliao:  generalSprite('8', '7', 'd', 'b'),    // 张辽：橙甲红缨蓝披风
+    guanyu:     generalSprite('a', 'a', 'd', '7'),    // 关羽：绿甲绿缨红披风
+    zhangfei:   generalSprite('1', '7', '0', '1'),    // 张飞：墨甲红缨墨须墨披风
+    zhaoyun:    generalSprite('f', 'c', null, 'b'),   // 赵云：白甲银缨蓝披风无须
+    zhugeliang: generalSprite('f', 'f', 'd', 'a'),    // 诸葛亮：白甲白缨绿披风
+    zhouyu:     generalSprite('7', '8', 'd', 'c'),    // 周瑜：朱甲橙缨浅蓝披风（原 f 纸白融进浅底）
+    sunce:      generalSprite('8', '8', null, '7'),   // 孙策：橙甲橙缨红披风无须
+    ganning:    generalSprite('1', '7', 'd', '7'),    // 甘宁：墨甲红缨红披风
+    lubu:       generalSprite('7', 'e', null, '1'),   // 吕布：朱甲金缨黑披风无须
+
+    // ===== 资源图标 =====
+    // 金钱：圆形方孔铜钱（圆剪影）。K 描边 + e 金缘 + 5 沙色钱面 + 4×4 墨色方孔，一眼可辨。
+    gold: [
+      '................','......KKKK......','....KeeeeeeK....','...Ke555555eK...',
+      '..Ke55555555eK..','..Ke55KKKK55eK..','..Ke55KKKK55eK..','..Ke55KKKK55eK..',
+      '..Ke55KKKK55eK..','..Ke55555555eK..','...Ke555555eK...','....KeeeeeeK....',
+      '......KKKK......','................','................','................'
+    ],
+    // 粮草：饱满麦穗（纺锤剪影）。e 描边 + 4/5 交错麦粒 + 顶部麦尖 + 底部朱红扎绳。
+    food: [
+      '.......ee.......','......e55e......','.....e5454e.....','....e545454e....',
+      '...e54545454e...','...e54545454e...','....e545454e....','....e545454e....',
+      '.....e5454e.....','......e55e......','.......55.......','.......55.......',
+      '......e77e......','.......77.......','.......7........','................'
+    ],
+    // 兵力：交叉兵器（X 剪影）。c 浅蓝金属刃 + d 木棕杆柄，兵器交叉是"军事/兵力"通用符号。
+    soldiers: [
+      '................','..c..........c..','..cc........cc..','...cc......cc...',
+      '....cc....cc....','.....cc..cc.....','......cccc......','......cccc......',
+      '.....dd..dd.....','....dd....dd....','...dd......dd...','..dd........dd..',
+      '.dd..........dd.','dd............dd','d..............d','................'
+    ],
+
+    // ===== 操作图标 v2（符号化重绘：约定俗成符号 + 剪影互不撞形）=====
+    // 税收 = 束口钱袋（鼓胀袋形 + 扎绳 + 袋面方孔钱纹），与资源「铜钱」的圆剪影区分。
+    tax: [
+      '................','......K..K......','.....KddddK.....','....KdKddKdK....',
+      '....KddddddK....','...KddddddddK...','..KddddddddddK..','..KdddeeeedddK..',
+      '..Kdde5555eddK..','..Kdde5KK5eddK..','..Kdde5KK5eddK..','..Kdde5555eddK..',
+      '..KdddeeeedddK..','...KddddddddK...','....KKKKKKKK....','................'
+    ],
+    // 征兵 = 飘扬军旗（木杆 + 朱红燕尾旗 + 金色纹章 + 旗座），旧版斜杆像锄头，已废弃。
+    recruit: [
+      '................','....e...........','....de..........','....dKKKKKKKKK..',
+      '....dK7777777K..','....dK7e777e7K..','....dK77eee77K..','....dK7777777K..',
+      '....dK7e777e7K..','....dKKKKK.KKK..','....d...........','....d...........',
+      '....d...........','...KdK..........','..KKKKK.........','................'
+    ],
+    // 外交 = 展开盟书卷轴（两端木轴 + 宣纸面 + 墨字 + 中央朱印），旧版双灯笼已废弃。
+    diplomacy: [
+      '................','................','................','................',
+      '................','................','...KdK....KdK...','..KdKKKKKKKKdK..',
+      '..KdK666666KdK..','..KdK660066KdK..','..KdK667766KdK..','..KdK660066KdK..',
+      '..KdKKKKKKKKdK..','...KdK....KdK...','................','................'
+    ],
+    // 招揽 = 高冠文士半身像（方筒进贤冠 + 白面 + 青袍交领），与武将高缨将盔/鱼鳞甲拉开剪影。
+    talent: [
+      '................','......KKKK......','......KeeK......','......KeeK......',
+      '.....KeeeeK.....','.....K2ee2K.....','....KK6666KK....','....K606606K....',
+      '....K666666K....','.....K6666K.....','...KaaaaaaaaK...','..Ka6aaaaaa6aK..',
+      '..KaaaKaaKaaaK..','.KaaaaKKKKaaaaK.','.KaaaaaaaaaaaaK.','................'
+    ],
+    // 建造 = 铁锤敲砖（T 形铁锤 + 木柄 + 错缝砖基），比旧版细锤更饱满。
+    build: [
+      '................','................','................','....KKKKKKKK....',
+      '...K22222222K...','...K21111112K...','....KKKKKKKK....','......KddK......',
+      '......KddK......','......KddK......','......KddK......','......KddK......',
+      '...KKKKKKKKKK...','...Kd5dd5dd5K...','...KKKKKKKKKK...','................'
+    ],
+    // 进攻 = 环首刀斜斩（f/c 双色刀刃 + 护手 + 木柄），旧版交叉剑与资源「兵力」X 撞形，已废弃。
+    attack: [
+      '................','.............fc.','............fc..','...........fc...',
+      '..........fcc...','.........fcc....','........fcc.....','.......fcc......',
+      '......fcc.......','.....fcc........','....Kcc.........','...KdK..........',
+      '...KdK..........','...KdK..........','...KdK..........','................'
+    ],
+    // 防守 = 鸢形盾（上宽下尖 + 蓝盾面 + 中央金兽首），与进攻斜刀剪影相反。
+    defend: [
+      '................','....KKKKKKKK....','...KbbbbbbbbK...','..KbbbbbbbbbbK..',
+      '..KbebbbbbbebK..','..KbbeeeeeebbK..','..KbbeKeeKebbK..','..KbbeeeeeebbK..',
+      '..KbbeKeeKebbK..','..Kbbbb66bbbbK..','...KbbbbbbbbK...','...KbbbbbbbbK...',
+      '....KbbbbbbK....','.....KbbbbK.....','......KKKK......','................'
+    ],
+    // 侦察 = 锐眼（墨眉 + 杏仁眼白 + 蓝虹膜 + 墨瞳），一眼可辨「观察/斥候」。
+    scout: [
+      '................','................','................','................',
+      '................','......KKKK......','....KKffffKK....','..KKffffffffKK..',
+      '..KffKbbbbKffK..','..KffKbKKbKffK..','..KffKbbbbKffK..','..KKffffffffKK..',
+      '....KKffffKK....','................','................','................'
+    ]
+  };
+
+  // 归一化：补齐到 16x16，避免手写误差
+  function normalize(rows) {
+    var out = [];
+    for (var y = 0; y < 16; y++) {
+      var row = rows[y] || '';
+      if (row.length < 16) row += new Array(17 - row.length).join('.');
+      out.push(row.slice(0, 16));
+    }
+    return out;
+  }
+  Object.keys(S).forEach(function (k) { S[k] = normalize(S[k]); });
+
+  function factionColors(faction) {
+    var f = FACTIONS[faction] || FACTIONS.wei;
+    return { 'P': PALETTE[f.main], 'D': PALETTE[f.dark], 'L': PALETTE[f.light] };
+  }
+
+  function colorOf(ch, fc) {
+    if (ch === '.' || ch === 'K') return ch === 'K' ? PALETTE['0'] : null;
+    if (fc[ch]) return fc[ch];
+    return PALETTE[ch] || null;
+  }
+
+  /** 在 ctx 上绘制一个 sprite，(px,py) 为像素坐标，scale 为整数放大倍数 */
+  function draw(ctx, key, px, py, scale, faction) {
+    var rows = S[key];
+    if (!rows) return;
+    var fc = factionColors(faction);
+    for (var y = 0; y < 16; y++) {
+      for (var x = 0; x < 16; x++) {
+        var color = colorOf(rows[y][x], fc);
+        if (!color) continue;
+        ctx.fillStyle = color;
+        ctx.fillRect(px + x * scale, py + y * scale, scale, scale);
+      }
+    }
+  }
+
+  /** 创建一个渲染好 sprite 的 canvas，返回 DOM 元素 */
+  function makeCanvas(key, scale, faction, bg) {
+    var s = scale || 3;
+    var c = document.createElement('canvas');
+    c.width = 16 * s;
+    c.height = 16 * s;
+    c.className = 'px-canvas';
+    var ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    if (bg) { ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height); }
+    draw(ctx, key, 0, 0, s, faction);
+    return c;
+  }
+
+  global.PixelArt = {
+    PALETTE: PALETTE,
+    FACTIONS: FACTIONS,
+    GENERAL_INFO: GENERAL_INFO,
+    SPRITES: S,
+    draw: draw,
+    makeCanvas: makeCanvas,
+    factionColors: factionColors
+  };
+})(typeof window !== 'undefined' ? window : global);
+
+/**
+ * 三国策略游戏 · 像素动画规范与帧数据
+ * 依赖：pixel-art.js（提供 PixelArt.SPRITES / PALETTE / draw）
+ * 规范：16x16 网格 / 16 色板 / 帧序从 0 开始 / fps 为整数 / loop 可循环
+ * 无 DOM 依赖，可在 Node 中加载做数据校验。
+ */
+(function (global) {
+  'use strict';
+
+  var PA = global.PixelArt;
+  if (!PA) throw new Error('pixel-art.js must be loaded first');
+
+  function copyRows(rows) { return rows.map(function (r) { return r.slice(); }); }
+
+  // 河流 4 帧：深色水纹 b 沿 x 循环右移 0/1/2/3 像素，形成流动
+  function makeRiverFrames() {
+    var base = PA.SPRITES.river;
+    return [0, 1, 2, 3].map(function (offset) {
+      return base.map(function (row) {
+        var cells = row.split('');
+        var positions = [];
+        cells.forEach(function (c, i) { if (c === 'b') positions.push(i); });
+        positions.forEach(function (i) { cells[i] = 'c'; });
+        positions.forEach(function (i) { cells[(i + offset) % 16] = 'b'; });
+        return cells.join('');
+      });
+    });
+  }
+
+  // 旗帜 3 帧：旗面摆动（旗杆固定在 x=6）
+  var FLAG_FRAMES = [
+    [
+      '................','......K.........','......KPPPP.....','......KPPPK.....',
+      '......KPPK......','......KPK.......','......K.........','......K.........',
+      '......K.........','......K.........','......K.........','......K.........',
+      '......K.........','......K.........','................','................'
+    ],
+    [
+      '................','......K.........','......KPPPP.....','......KPPPPK....',
+      '......KPPPK.....','......KPPK......','......KPK.......','......K.........',
+      '......K.........','......K.........','......K.........','......K.........',
+      '......K.........','......K.........','................','................'
+    ],
+    [
+      '................','......K.........','......KPPP......','......KPPPK.....',
+      '......KPPK......','......KPK.......','......K.........','......K.........',
+      '......K.........','......K.........','......K.........','......K.........',
+      '......K.........','......K.........','................','................'
+    ]
+  ];
+
+  // 步兵行军 2 帧：基于参考图风格步兵（大圆盔+围裙+立地长矛），腿部交替
+  var MARCH_FRAMES = [
+    copyRows(PA.SPRITES.infantry),
+    [
+      '.............d..','...KKKKKKK...d..','..K2222222K..d..','..K2111112K..d..',
+      '..K6666666K..d..','..K6066660K..d..','..K6666666K..d..','..KPPPPPPPK..d..',
+      '..KPPPPPPPPP6d..','..KPPdededPK.d..','..KPPededePK.d..','..KPPdededPK.d..',
+      '..KPPededePK.d..','....K0K.K0K..d..','...KK...KK...d..','.............d..'
+    ]
+  ];
+
+  // 攻城冲击 3 帧：扩散 → 消散（一次性）
+  var IMPACT_FRAMES = [
+    [
+      '................','................','................','.......88.......',
+      '......8668......','.......88.......','................','................',
+      '................','................','................','................',
+      '................','................','................','................'
+    ],
+    [
+      '................','.....8....8.....','......8888......','.....886688.....',
+      '.....866668.....','.....886688.....','......8888......','.....8....8.....',
+      '................','................','................','................',
+      '................','................','................','................'
+    ],
+    [
+      '................','................','................','......5555......',
+      '.....56565......','......5555......','................','................',
+      '................','................','................','................',
+      '................','................','................','................'
+    ]
+  ];
+
+  /** 动画定义：帧数组、帧率、循环标记、注释 */
+  var ANIMS = {
+    river:  { frames: makeRiverFrames(), fps: 6,  loop: true,  note: '环境水流，慢速循环避免喧宾夺主' },
+    flag:   { frames: FLAG_FRAMES,       fps: 8,  loop: true,  note: '城池旗帜微摆，势力主色 P' },
+    march:  { frames: MARCH_FRAMES,      fps: 6,  loop: true,  note: '步兵行军腿部交替，2 帧最小可读' },
+    impact: { frames: IMPACT_FRAMES,     fps: 10, loop: false, note: '攻城冲击，一次性，播完停在末帧' }
+  };
+
+  // 归一化防御
+  Object.keys(ANIMS).forEach(function (key) {
+    ANIMS[key].frames = ANIMS[key].frames.map(function (rows) {
+      var out = [];
+      for (var y = 0; y < 16; y++) {
+        var row = rows[y] || '';
+        if (row.length < 16) row += new Array(17 - row.length).join('.');
+        out.push(row.slice(0, 16));
+      }
+      return out;
+    });
+  });
+
+  /** 动画播放器：update(dt 毫秒) 推进，draw 绘制当前帧 */
+  function Animator(key, faction) {
+    this.def = ANIMS[key];
+    if (!this.def) throw new Error('unknown anim: ' + key);
+    this.faction = faction || 'wei';
+    this.frame = 0;
+    this.elapsed = 0;
+    this.done = false;
+  }
+  Animator.prototype.update = function (dt) {
+    if (this.done) return;
+    this.elapsed += dt;
+    var ms = 1000 / this.def.fps;
+    while (this.elapsed >= ms) {
+      this.elapsed -= ms;
+      this.frame++;
+      if (this.frame >= this.def.frames.length) {
+        if (this.def.loop) this.frame = 0;
+        else { this.frame = this.def.frames.length - 1; this.done = true; break; }
+      }
+    }
+  };
+  Animator.prototype.reset = function () { this.frame = 0; this.elapsed = 0; this.done = false; };
+  Animator.prototype.draw = function (ctx, px, py, scale) {
+    var rows = this.def.frames[this.frame];
+    var fc = PA.factionColors(this.faction);
+    for (var y = 0; y < 16; y++) {
+      for (var x = 0; x < 16; x++) {
+        var ch = rows[y][x];
+        if (ch === '.') continue;
+        var color = ch === 'K' ? PA.PALETTE['0'] : (fc[ch] || PA.PALETTE[ch]);
+        if (!color) continue;
+        ctx.fillStyle = color;
+        ctx.fillRect(px + x * scale, py + y * scale, scale, scale);
+      }
+    }
+  };
+
+  global.PixelAnim = { ANIMS: ANIMS, Animator: Animator };
+})(typeof window !== 'undefined' ? window : global);
+
+/**
+ * 三国策略游戏 · 大地图原型数据层
+ * 18 个决策节点（16 城 + 2 关隘）分布在 18×12 瓦片大陆上；地形/道路确定性生成。
+ * 每城辖区（城池+农+商 3 格）在大地图上以「连片领土色块」呈现，决策单元仍是城池节点。
+ * 坐标单位：瓦片（gx 0..17, gy 0..11），渲染乘 TILE_PX。
+ */
+(function (global) {
+  'use strict';
+
+  // 16 城：gx/gy 为大地图瓦片坐标；owner 为演示用静态归属
+  var CITY_DEFS = [
+    { id: 'jinyang',   name: '晋阳', province: '并州', gx: 8,  gy: 1,  owner: 'wu',  big: false, farm: '太原',   market: '祁县',   troops: 32000, food: 54000, gold: 18000, buildings: ['兵舍', '粮仓'],       neighbors: ['shangdang', 'changshan'] },
+    { id: 'changshan', name: '常山', province: '冀州', gx: 11, gy: 1,  owner: 'wei', big: false, farm: '真定',   market: '元氏',   troops: 30000, food: 48000, gold: 19000, buildings: ['农田', '粮仓'],       neighbors: ['yecheng', 'jinyang', 'beihai'] },
+    { id: 'shangdang', name: '上党', province: '并州', gx: 9,  gy: 3,  owner: 'wei', big: false, farm: '壶关',   market: '长子',   troops: 28000, food: 41000, gold: 15000, buildings: ['兵舍', '城墙'],       neighbors: ['jinyang', 'changan', 'yecheng'] },
+    { id: 'yecheng',   name: '邺城', province: '冀州', gx: 12, gy: 3,  owner: 'wei', big: true,  farm: '魏郡',   market: '邯郸',   troops: 51000, food: 66000, gold: 35000, buildings: ['城墙', '兵舍'],       neighbors: ['changshan', 'shangdang', 'guandu'] },
+    { id: 'beihai',    name: '北海', province: '青州', gx: 15, gy: 3,  owner: 'wu',  big: false, farm: '临淄',   market: '寿光',   troops: 26000, food: 47000, gold: 22000, buildings: ['粮仓', '市场'],       neighbors: ['pengcheng', 'changshan'] },
+    { id: 'changan',   name: '长安', province: '司隶', gx: 3,  gy: 4,  owner: 'wei', big: true,  farm: '京兆',   market: '冯翊',   troops: 45000, food: 62000, gold: 30000, buildings: ['城墙', '粮仓', '兵舍'], neighbors: ['luoyang', 'shangdang'] },
+    { id: 'jinan',     name: '济南', province: '青州', gx: 13, gy: 4,  owner: 'wu',  big: false, farm: '历城',   market: '东平陵', troops: 24000, food: 44000, gold: 20000, buildings: ['市场', '农田'],       neighbors: ['beihai', 'puyang'] },
+    { id: 'luoyang',   name: '洛阳', province: '司隶', gx: 7,  gy: 5,  owner: 'wei', big: true,  farm: '河南',   market: '河内',   troops: 58000, food: 71000, gold: 42000, buildings: ['城墙', '市场', '人才府'], neighbors: ['changan', 'chenliu', 'hulao'] },
+    { id: 'puyang',    name: '濮阳', province: '兖州', gx: 10, gy: 5,  owner: 'wei', big: false, farm: '东郡',   market: '范阳',   troops: 38000, food: 52000, gold: 26000, buildings: ['兵舍', '市场'],       neighbors: ['chenliu', 'xuchang', 'pengcheng'] },
+    { id: 'chenliu',   name: '陈留', province: '兖州', gx: 8,  gy: 6,  owner: 'wei', big: false, farm: '开封',   market: '济阴',   troops: 33000, food: 49000, gold: 28000, buildings: ['市场', '粮仓'],       neighbors: ['puyang', 'luoyang', 'hulao', 'guandu'] },
+    { id: 'pengcheng', name: '彭城', province: '徐州', gx: 14, gy: 6,  owner: 'wu',  big: false, farm: '沛县',   market: '吕县',   troops: 35000, food: 56000, gold: 31000, buildings: ['兵舍', '农田'],       neighbors: ['xiapi', 'puyang', 'beihai'] },
+    { id: 'xuchang',   name: '许昌', province: '豫州', gx: 7,  gy: 8,  owner: 'shu', big: true,  farm: '颍川',   market: '长社',   troops: 42000, food: 58000, gold: 27000, buildings: ['城墙', '农田'],       neighbors: ['runan', 'puyang', 'guandu'] },
+    { id: 'runan',     name: '汝南', province: '豫州', gx: 10, gy: 9,  owner: 'shu', big: false, farm: '上蔡',   market: '新息',   troops: 31000, food: 50000, gold: 21000, buildings: ['农田', '市场'],       neighbors: ['xuchang', 'wan', 'xiapi'] },
+    { id: 'wan',       name: '宛',   province: '荆州', gx: 8,  gy: 10, owner: 'shu', big: false, farm: '南阳',   market: '新野',   troops: 34000, food: 55000, gold: 20000, buildings: ['兵舍', '农田'],       neighbors: ['xiangyang', 'runan', 'xuchang'] },
+    { id: 'xiangyang', name: '襄阳', province: '荆州', gx: 6,  gy: 11, owner: 'shu', big: true,  farm: '樊城',   market: '宜城',   troops: 36000, food: 61000, gold: 23000, buildings: ['城墙', '粮仓'],       neighbors: ['wan', 'runan'] },
+    { id: 'xiapi',     name: '下邳', province: '徐州', gx: 16, gy: 6,  owner: 'wu',  big: false, farm: '淮阴',   market: '广陵',   troops: 29000, food: 51000, gold: 24000, buildings: ['粮仓', '市场'],       neighbors: ['pengcheng', 'runan'] }
+  ];
+
+  var PASS_DEFS = [
+    { id: 'hulao',  name: '虎牢关', gx: 9,  gy: 6, connects: '洛阳 ↔ 陈留',       note: '司隶—兖州咽喉，占领后通行无阻' },
+    { id: 'guandu', name: '官渡',   gx: 10, gy: 7, connects: '许昌 ↔ 邺城 / 陈留', note: '豫州—冀州咽喉，中期争夺焦点' }
+  ];
+
+  var GRID_COLS = 18, GRID_ROWS = 12, TILE_PX = 48;
+
+  function key(x, y) { return x + ',' + y; }
+
+  // 固定哈希：让同一格永远得到同一地形变体，避免每次刷新跳动
+  function tileHash(x, y) { return (((x + 1) * 73856093) ^ ((y + 1) * 19349663)) >>> 0; }
+
+  // 返回一条线经过的有序点数组 [[x,y],...]（Bresenham），供道路按序记录连接方向
+  function linePoints(a, b) {
+    var pts = [];
+    var dx = Math.abs(b[0] - a[0]), dy = Math.abs(b[1] - a[1]);
+    var sx = a[0] < b[0] ? 1 : -1, sy = a[1] < b[1] ? 1 : -1;
+    var err = dx - dy, x = a[0], y = a[1], guard = 0;
+    while (guard++ < 500) {
+      pts.push([x, y]);
+      if (x === b[0] && y === b[1]) break;
+      var e2 = 2 * err;
+      if (e2 > -dy) { err -= dy; x += sx; }
+      if (e2 < dx) { err += dx; y += sy; }
+    }
+    return pts;
+  }
+
+  function lineSet(points) {
+    var set = {};
+    for (var i = 0; i < points.length - 1; i++) {
+      var a = points[i], b = points[i + 1];
+      var dx = Math.abs(b[0] - a[0]), dy = Math.abs(b[1] - a[1]);
+      var sx = a[0] < b[0] ? 1 : -1, sy = a[1] < b[1] ? 1 : -1;
+      var err = dx - dy, x = a[0], y = a[1];
+      while (true) {
+        set[key(x, y)] = 1;
+        if (x === b[0] && y === b[1]) break;
+        var e2 = 2 * err;
+        if (e2 > -dy) { err -= dy; x += sx; }
+        if (e2 < dx)  { err += dx; y += sy; }
+      }
+    }
+    return set;
+  }
+
+  // 河道控制点已绕开城池节点：陈留(8,6)、官渡(10,7)、下邳(16,6)、襄阳(6,11) 原压在河格上
+  var RIVER_N = lineSet([[1,5],[2,5],[3,5],[4,5],[5,6],[6,6],[7,6],[8,7],[9,7],[11,6],[12,5],[13,5],[14,5],[15,5],[16,5],[17,6]]);
+  var RIVER_S = lineSet([[2,10],[3,10],[4,10],[5,11],[6,10],[7,11],[8,11],[9,11],[10,10],[11,10],[12,10],[13,10],[14,10],[15,10],[16,11],[17,11]]);
+  var MOUNT_N = lineSet([[2,1],[3,1],[4,0],[5,0],[6,1],[9,0],[10,0],[11,1],[12,0],[13,1]]);
+  var MOUNT_W = lineSet([[0,2],[1,2],[0,3],[1,4],[0,5],[1,6],[0,7],[1,8]]);
+  var MOUNT_S = lineSet([[2,11],[3,11],[4,11],[5,11]]);
+  var FOREST = {};
+  [[13,2],[14,2],[15,2],[16,3],[2,7],[3,8],[4,9],[12,8],[13,9],[11,10],[5,2],[2,3]].forEach(function (p) { FOREST[key(p[0], p[1])] = 1; });
+
+  // 道路：连接相邻城池/关隘的直线，记录每个瓦片连向哪些相邻格（dirs），供渲染按方向画线
+  function buildRoads() {
+    var roads = {}, done = {}, nodes = {};
+    CITY_DEFS.concat(PASS_DEFS).forEach(function (n) { nodes[n.id] = n; });
+    function link(cells) {
+      for (var i = 0; i < cells.length - 1; i++) {
+        var a = cells[i], b = cells[i + 1];
+        var dx = b[0] - a[0], dy = b[1] - a[1];
+        if (dx === 0 && dy === 0) continue;
+        var ka = key(a[0], a[1]), kb = key(b[0], b[1]);
+        if (!roads[ka]) roads[ka] = [];
+        if (!roads[kb]) roads[kb] = [];
+        if (roads[ka].indexOf(dx + ',' + dy) < 0) roads[ka].push(dx + ',' + dy);
+        if (roads[kb].indexOf((-dx) + ',' + (-dy)) < 0) roads[kb].push((-dx) + ',' + (-dy));
+      }
+    }
+    CITY_DEFS.forEach(function (c) {
+      c.neighbors.forEach(function (nid) {
+        var pair = [c.id, nid].sort().join('|');
+        if (done[pair]) return;
+        done[pair] = 1;
+        var t = nodes[nid];
+        if (!t) return;
+        link(linePoints([c.gx, c.gy], [t.gx, t.gy]));
+      });
+    });
+    return roads;
+  }
+  var ROADS = buildRoads();
+
+  var NODE_MAP = {};
+  CITY_DEFS.concat(PASS_DEFS).forEach(function (n) { NODE_MAP[key(n.gx, n.gy)] = n; });
+
+  function terrainAt(x, y) {
+    var k = key(x, y);
+    // 节点格（城池/关隘）永远落在陆地：有路则铺路，否则平地。
+    // 避免地形折线与节点坐标硬编码打架（旧 bug：4 城在水上、常山在山上）。
+    var h = tileHash(x, y);
+    if (NODE_MAP[k]) {
+      if (ROADS[k]) return { sprite: 'road', dirs: ROADS[k] };
+      return { sprite: h % 5 === 0 ? 'plain_farm' : 'plain' };
+    }
+    if (RIVER_N[k] || RIVER_S[k]) {
+      // 路河交叉处架桥：河从桥下流过，路从桥面通过（避免路「断流」消失）
+      if (ROADS[k]) return { sprite: 'bridge_wood', anim: 'river', dirs: ROADS[k] };
+      return { sprite: 'river', anim: 'river' };
+    }
+    if (MOUNT_N[k] || MOUNT_W[k] || MOUNT_S[k]) return { sprite: h % 3 === 0 ? 'mountain_snow' : 'mountain' };
+    if (FOREST[k]) return { sprite: h % 4 === 0 ? 'forest_bamboo' : 'forest' };
+    if (ROADS[k]) return { sprite: 'road', dirs: ROADS[k] };
+    return { sprite: h % 7 === 0 ? 'plain_farm' : 'plain' };
+  }
+
+  global.GameData = {
+    CITY_DEFS: CITY_DEFS, PASS_DEFS: PASS_DEFS,
+    GRID_COLS: GRID_COLS, GRID_ROWS: GRID_ROWS, TILE_PX: TILE_PX,
+    terrainAt: terrainAt,
+    nodeAt: function (x, y) { return NODE_MAP[key(x, y)] || null; },
+    cityById: function (id) {
+      for (var i = 0; i < CITY_DEFS.length; i++) if (CITY_DEFS[i].id === id) return CITY_DEFS[i];
+      return null;
+    },
+    passById: function (id) {
+      for (var i = 0; i < PASS_DEFS.length; i++) if (PASS_DEFS[i].id === id) return PASS_DEFS[i];
+      return null;
+    }
+  };
+})(typeof window !== 'undefined' ? window : global);
+
+/**
+ * 三国策略游戏 · 大地图展示原型控制器
+ * 依赖：pixel-art.js / pixel-anim.js / game-data.js
+ * 特性：连续大陆地图（地形+道路+领土色块）、缩放/拖动/悬停/点选、城池信息卡。
+ * 模式：实时自由发展——时间自动推进，资源持续产出，AI 独立计时器自主征兵/攻城，可暂停/调速。
+ * 明确不做：完整内政操作、玩家出兵指挥、武将/外交/科技（属后续可玩闭环版本）。
+ */
+(function (global) {
+  'use strict';
+
+  var PA = global.PixelArt, AN = global.PixelAnim, GD = global.GameData;
+  if (!PA || !AN || !GD) throw new Error('pixel-art / pixel-anim / game-data must load first');
+
+  var TILE = GD.TILE_PX;                        // 48
+  var MAP_W = GD.GRID_COLS * TILE;              // 864
+  var MAP_H = GD.GRID_ROWS * TILE;              // 576
+  var ZOOM_MIN = 0.35, ZOOM_MAX = 6.0;         // 缩放上下限（fit/手动共用）
+  var FRAME = 22;                               // 装裱木框厚度（世界像素，非缩略像素）
+  var LINING = 10;                              // 木框内侧宣纸绫边宽度
+  var BACKDROP_TILE = 32;                       // 地图外绫绢底纹单元（世界像素）
+
+  var state = {
+    day: 1, speed: 1, paused: false,             // 实时时钟：游戏日、倍速、是否暂停
+    selected: null, hover: null,
+    logs: [],
+    aiCooldown: {},                              // 各 AI 势力下次决策的游戏日
+    marchUnits: [],                              // 在途行军部队（演示 AI 攻城）
+    cam: { x: 0, y: 0, zoom: 1 }                // 世界坐标偏移 + 缩放
+  };
+  var DAY_MS = 60000;                            // 1 游戏日 = 60000ms 真实时间（1× 速度，2×/4× 依次减半）
+
+  var canvas, ctx, wrapEl, cardEl, cardWrap, logEl, toastEl;
+  var selectHook = null;
+  var viewW = 0, viewH = 0;
+  var riverPhase, flagAnims = {}, marchAnim;
+  var drag = null;
+  var backdrop = null;                          // 地图外绫绢底纹 CanvasPattern（世界坐标对齐）
+  var lastClick = { x: 0, y: 0 };               // 最近一次点选的屏幕坐标（信息卡定位/重定位用）
+
+  // ---------- 初始化 ----------
+  function init() {
+    canvas = document.getElementById('mapCanvas');
+    wrapEl = document.getElementById('mapWrap');
+    cardEl = document.getElementById('infoCard');
+    cardWrap = document.getElementById('floatCard');
+    logEl = document.getElementById('eventLog');
+    toastEl = document.getElementById('toast');
+    ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    backdrop = makeBackdrop();
+
+    riverPhase = new AN.Animator('river');
+    GD.CITY_DEFS.forEach(function (c) { flagAnims[c.id] = new AN.Animator('flag', c.owner); });
+    marchAnim = new AN.Animator('march', 'wu');
+
+    resize();
+    fitView();
+    window.addEventListener('resize', resize);
+
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerUp);
+    canvas.addEventListener('pointerleave', function () { state.hover = null; canvas.style.cursor = 'grab'; });
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+
+    document.getElementById('pauseBtn').addEventListener('click', onPauseToggle);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-speed]'), function (btn) {
+      btn.addEventListener('click', function () { onSpeed(+btn.getAttribute('data-speed')); });
+    });
+    document.getElementById('zoomInBtn').addEventListener('click', function () { zoomBy(1.2); });
+    document.getElementById('zoomOutBtn').addEventListener('click', function () { zoomBy(1 / 1.2); });
+    document.getElementById('fitBtn').addEventListener('click', fitView);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-op]'), function (btn) {
+      btn.addEventListener('click', function () { toast(btn.getAttribute('data-op') + '：可玩闭环版本开放'); });
+    });
+
+    // AI 独立决策计时器：初始错峰，避免同时行动
+    GD.CITY_DEFS.forEach(function (c) {
+      if (c.owner !== 'wei') state.aiCooldown[c.owner] = state.aiCooldown[c.owner] || (6 + Math.floor(Math.random() * 8));
+    });
+
+    addLog('第 1 日 · 玩家（魏）就位，天下进入实时发展');
+    addLog('自由发展模式：时间自动流动 · 可暂停/调速 · 城池资源持续增长 · AI 自主行动');
+    renderTopbar(); renderCard(); renderLog();
+    lastFrame = performance.now();
+    requestAnimationFrame(frame);
+  }
+
+  function resize() {
+    var rect = wrapEl.getBoundingClientRect();
+    viewW = Math.max(320, Math.floor(rect.width));
+    viewH = Math.max(300, Math.floor(rect.height));
+    canvas.width = viewW;
+    canvas.height = viewH;
+    canvas.style.width = viewW + 'px';
+    canvas.style.height = viewH + 'px';
+    clampCam();
+    // 信息卡开着时按最近点击坐标重新贴合（旋转/缩放窗口后不漂出屏幕）
+    if (cardWrap && cardWrap.classList.contains('open')) placeCard(lastClick.x, lastClick.y);
+  }
+
+  // cover 模式：地图至少铺满一个维度（取较大缩放比），超出部分靠拖动/滑动查看，
+  // 避免把整张图缩小塞进屏幕导致手机上地图过小、四周留白。
+  function fitView() {
+    var z = Math.max(viewW / MAP_W, viewH / MAP_H);
+    state.cam.zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+    // 默认居中：让视口中心对准地图中心，clampCam 保证不越界
+    state.cam.x = (MAP_W - viewW / state.cam.zoom) / 2;
+    state.cam.y = (MAP_H - viewH / state.cam.zoom) / 2;
+    clampCam();
+    renderTopbar();
+  }
+
+  function zoomBy(mult) {
+    var old = state.cam.zoom;
+    var z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, old * mult));
+    if (z === old) return;
+    var cx = state.cam.x + viewW / (2 * old);
+    var cy = state.cam.y + viewH / (2 * old);
+    state.cam.zoom = z;
+    state.cam.x = cx - viewW / (2 * z);
+    state.cam.y = cy - viewH / (2 * z);
+    clampCam();
+    renderTopbar();
+  }
+
+  function clampCam() {
+    var visW = viewW / state.cam.zoom, visH = viewH / state.cam.zoom;
+    state.cam.x = visW >= MAP_W ? (MAP_W - visW) / 2 : Math.max(0, Math.min(MAP_W - visW, state.cam.x));
+    state.cam.y = visH >= MAP_H ? (MAP_H - visH) / 2 : Math.max(0, Math.min(MAP_H - visH, state.cam.y));
+  }
+
+  function screenToTile(clientX, clientY) {
+    var rect = canvas.getBoundingClientRect();
+    var sx = (clientX - rect.left) * (canvas.width / rect.width) / state.cam.zoom + state.cam.x;
+    var sy = (clientY - rect.top) * (canvas.height / rect.height) / state.cam.zoom + state.cam.y;
+    return { x: Math.floor(sx / TILE), y: Math.floor(sy / TILE) };
+  }
+
+  function onPointerDown(e) {
+    canvas.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, y: e.clientY, camX: state.cam.x, camY: state.cam.y, moved: false };
+    canvas.style.cursor = 'grabbing';
+  }
+  function onPointerMove(e) {
+    if (drag) {
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+      state.cam.x = drag.camX - dx / state.cam.zoom;
+      state.cam.y = drag.camY - dy / state.cam.zoom;
+      clampCam();
+      return;
+    }
+    var t = screenToTile(e.clientX, e.clientY);
+    var node = GD.nodeAt(t.x, t.y);
+    state.hover = node ? node.id : null;
+    canvas.style.cursor = node ? 'pointer' : 'grab';
+  }
+  function onPointerUp(e) {
+    if (canvas.hasPointerCapture && canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    if (drag && !drag.moved) {
+      var t = screenToTile(e.clientX, e.clientY);
+      var node = GD.nodeAt(t.x, t.y);
+      if (node) {
+        state.selected = node; renderCard();
+        if (selectHook) selectHook(node);
+        placeCard(e.clientX, e.clientY);        // 卡片贴合点击位置（上下左右自适应）
+      }
+    }
+    drag = null;
+    canvas.style.cursor = state.hover ? 'pointer' : 'grab';
+  }
+  function onWheel(e) {
+    e.preventDefault();
+    zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12);
+  }
+
+  // ---------- 实时系统 ----------
+  var dayAcc = 0;
+  var lastFrame = 0;
+
+  function frame(now) {
+    var dt = Math.min(100, now - lastFrame);   // 限幅，防止切后台回来时间暴涨
+    lastFrame = now;
+    if (!state.paused) {
+      dayAcc += dt * state.speed;
+      while (dayAcc >= DAY_MS) {
+        dayAcc -= DAY_MS;
+        advanceDay();
+      }
+    }
+    riverPhase.update(dt);
+    Object.keys(flagAnims).forEach(function (k) { flagAnims[k].update(dt); });
+    marchAnim.update(dt);
+    drawMap();
+    requestAnimationFrame(frame);
+  }
+
+  // 每推进一个游戏日：资源持续产出、AI 决策、行军推进
+  function advanceDay() {
+    state.day++;
+    // 持续产出：每城按建筑给所属势力（演示用固定系数）
+    GD.CITY_DEFS.forEach(function (c) {
+      var g = 60, f = 50;                         // 基础产出
+      c.buildings.forEach(function (b) {
+        if (b === '市场') g += 90;
+        if (b === '农田') f += 100;
+        if (b === '粮仓') f += 30;
+        if (b === '人才府') g += 20;
+      });
+      if (c.big) { g = Math.round(g * 1.3); f = Math.round(f * 1.3); }
+      c.gold += g; c.food += f;
+    });
+    aiTick();
+    updateMarch();
+    if (state.day % 5 === 0) renderTopbar();      // 资源显示定期刷新
+    renderClock();
+  }
+
+  // AI 独立计时器：到期的势力各做一次决策（发展/扩张/决战）
+  function aiTick() {
+    ['shu', 'wu'].forEach(function (faction) {
+      var cd = state.aiCooldown[faction];
+      if (state.day < (cd || 9999)) return;
+      var fn = PA.FACTIONS[faction].name;
+      var mine = GD.CITY_DEFS.filter(function (c) { return c.owner === faction; });
+      if (!mine.length) { state.aiCooldown[faction] = state.day + 20; return; }
+      var phase = mine.length <= 2 ? '决战' : (mine.length <= 4 ? '扩张' : '发展');
+      if (phase === '发展') {
+        var c = mine[Math.floor(Math.random() * mine.length)];
+        c.troops += 800 + Math.floor(Math.random() * 1200);
+        addLog('第 ' + state.day + ' 日 · ' + fn + '·' + c.name + ' 征兵练兵（发展期）');
+        state.aiCooldown[faction] = state.day + 8 + Math.floor(Math.random() * 6);
+      } else if (phase === '扩张') {
+        var src = mine[Math.floor(Math.random() * mine.length)];
+        var targets = src.neighbors.map(function (id) { return GD.cityById(id); })
+          .filter(function (n) { return n && n.owner !== faction; });
+        if (!targets.length) { state.aiCooldown[faction] = state.day + 10; return; }
+        var tgt = targets[Math.floor(Math.random() * targets.length)];
+        state.marchUnits.push({ from: src.id, to: tgt.id, owner: faction, eta: state.day + 3 });
+        addLog('第 ' + state.day + ' 日 · ' + fn + ' 自 ' + src.name + ' 出兵，3 日后抵 ' + tgt.name);
+        state.aiCooldown[faction] = state.day + 12 + Math.floor(Math.random() * 8);
+      } else {
+        addLog('第 ' + state.day + ' 日 · ' + fn + ' 集中兵力，伺机决战（' + mine.length + ' 城）');
+        state.aiCooldown[faction] = state.day + 10;
+      }
+      renderLog();
+    });
+  }
+
+  // 行军部队抵达时结算：简化战力对比，胜则城池易主（涂色/旗帜随之变化）
+  function updateMarch() {
+    var remain = [];
+    state.marchUnits.forEach(function (u) {
+      if (state.day < u.eta) { remain.push(u); return; }
+      var src = GD.cityById(u.from), tgt = GD.cityById(u.to);
+      if (!src || !tgt) return;
+      var atk = src.troops * 0.45, def = tgt.troops * 0.5 + (tgt.buildings.indexOf('城墙') >= 0 ? 8000 : 0);
+      var fn = PA.FACTIONS[u.owner].name;
+      if (atk > def) {
+        var oldF = PA.FACTIONS[tgt.owner] ? PA.FACTIONS[tgt.owner].name : '中立';
+        tgt.owner = u.owner;                      // 数据层改归属 → 涂色与旗帜即时反映
+        src.troops = Math.round(src.troops * 0.6);
+        tgt.troops = Math.round(atk * 0.4);
+        addLog('第 ' + state.day + ' 日 · ' + fn + ' 攻下 ' + tgt.name + '（原属 ' + oldF + '），版图变更！');
+      } else {
+        tgt.troops = Math.round(tgt.troops * 0.75);
+        addLog('第 ' + state.day + ' 日 · ' + fn + ' 进攻 ' + tgt.name + ' 受挫，守军损耗');
+      }
+      renderLog();
+    });
+    state.marchUnits = remain;
+  }
+
+  function onPauseToggle() {
+    state.paused = !state.paused;
+    renderClock();
+    addLog('第 ' + state.day + ' 日 · ' + (state.paused ? '时间已暂停（指令仍可下达）' : '时间继续流动'));
+    renderLog();
+  }
+  function onSpeed(v) {
+    state.speed = v;
+    if (state.paused) state.paused = false;       // 选速度即恢复流动
+    renderClock();
+    toast('速度 ' + v + '×' + (v >= 4 ? '（快进中）' : ''));
+  }
+
+  // ---------- 装裱：地图外绫绢底纹 + 木框 ----------
+  /**
+   * 生成一个 32×32 的绫绢纹理单元，仅用 16 色板里的 1/2/3/d/e。
+   * 深岩底 + 岩色斜纹 + 零星金线结，供 CanvasPattern 在世界坐标平铺；
+   * 地图外区域不再是纯色，拖动时能看出纹理随地图移动。
+   */
+  function makeBackdrop() {
+    var c = document.createElement('canvas');
+    c.width = c.height = BACKDROP_TILE;
+    var g = c.getContext('2d'), P = PA.PALETTE;
+    g.fillStyle = P['1']; g.fillRect(0, 0, BACKDROP_TILE, BACKDROP_TILE);
+    // 斜向织纹：每 8px 一个 2px 暗点，形成低对比的绫格
+    g.fillStyle = P['2'];
+    for (var y = 0; y < BACKDROP_TILE; y += 8) {
+      for (var x = 0; x < BACKDROP_TILE; x += 8) {
+        g.fillRect(x, y, 2, 2);
+        g.fillRect(x + 4, y + 4, 2, 2);
+      }
+    }
+    // 金线结点：稀疏点缀，避免纹理过花压过地图
+    g.fillStyle = P['d'];
+    g.fillRect(15, 7, 2, 2); g.fillRect(7, 23, 2, 2);
+    g.fillStyle = P['e'];
+    g.fillRect(15, 7, 1, 1); g.fillRect(7, 23, 1, 1);
+    return ctx.createPattern(c, 'repeat');
+  }
+
+  /**
+   * 画在地图矩形之外的装裱木框：硬投影（右下偏移的墨块）+ 墨色外描边 +
+   * 木框主体 + 上下木纹高光 + 内侧宣纸绫边 + 四角金色直角饰。
+   * 全部在世界坐标绘制，随缩放/拖动一起移动，保持像素网格对齐。
+   */
+  function drawMapFrame() {
+    var P = PA.PALETTE;
+    var x0 = -FRAME, y0 = -FRAME;
+    var fw = MAP_W + FRAME * 2, fh = MAP_H + FRAME * 2;
+
+    // 1. 硬投影：右下偏移的墨块（阶梯状，不用半透明模糊）
+    ctx.fillStyle = P['0'];
+    ctx.fillRect(x0 + 8, y0 + 8, fw, fh);
+    // 2. 墨色外描边
+    ctx.fillStyle = P['0'];
+    ctx.fillRect(x0 - 3, y0 - 3, fw + 6, fh + 6);
+    // 3. 木框主体
+    ctx.fillStyle = P['d'];
+    ctx.fillRect(x0, y0, fw, fh);
+    // 4. 木纹高光（上/左）与暗边（下/右）
+    ctx.fillStyle = P['e'];
+    ctx.fillRect(x0 + 2, y0 + 2, fw - 4, 2);
+    ctx.fillRect(x0 + 2, y0 + 2, 2, fh - 4);
+    ctx.fillStyle = P['0'];
+    ctx.fillRect(x0 + 2, y0 + fh - 4, fw - 4, 2);
+    ctx.fillRect(x0 + fw - 4, y0 + 2, 2, fh - 4);
+    // 5. 内侧宣纸绫边：沿地图四边铺一圈，四角直角拼接
+    ctx.fillStyle = P['5'];
+    ctx.fillRect(-LINING, -LINING, MAP_W + LINING * 2, LINING);
+    ctx.fillRect(-LINING, MAP_H, MAP_W + LINING * 2, LINING);
+    ctx.fillRect(-LINING, 0, LINING, MAP_H);
+    ctx.fillRect(MAP_W, 0, LINING, MAP_H);
+    // 绫边 2px 墨线（内外各一道）
+    ctx.fillStyle = P['0'];
+    ctx.fillRect(-LINING, -LINING, MAP_W + LINING * 2, 2);
+    ctx.fillRect(-LINING, MAP_H + LINING - 2, MAP_W + LINING * 2, 2);
+    ctx.fillRect(-LINING, 0, 2, MAP_H);
+    ctx.fillRect(MAP_W + LINING - 2, 0, 2, MAP_H);
+    // 6. 木框上的等距木节（每 96px 一处）
+    ctx.fillStyle = P['0'];
+    for (var i = 48; i < fw - 48; i += 96) {
+      ctx.fillRect(x0 + i, y0 + 7, 4, 8);
+      ctx.fillRect(x0 + i, y0 + fh - 15, 4, 8);
+    }
+    for (var j = 48; j < fh - 48; j += 96) {
+      ctx.fillRect(x0 + 7, y0 + j, 8, 4);
+      ctx.fillRect(x0 + fw - 15, y0 + j, 8, 4);
+    }
+    // 7. 四角金色直角饰
+    var corners = [[x0, y0, 1, 1], [x0 + fw, y0, -1, 1],
+                   [x0, y0 + fh, 1, -1], [x0 + fw, y0 + fh, -1, -1]];
+    corners.forEach(function (c) {
+      var ax = c[0], ay = c[1], sx = c[2], sy = c[3];
+      ctx.fillStyle = P['0'];
+      ctx.fillRect(ax - (sx < 0 ? 18 : 2), ay - 2, 20, 20);
+      ctx.fillStyle = P['e'];
+      ctx.fillRect(sx > 0 ? ax : ax - 16, ay - 2, 16, 3);
+      ctx.fillRect(ax - 2, sy > 0 ? ay : ay - 16, 3, 16);
+      ctx.fillStyle = P['7'];
+      ctx.fillRect(sx > 0 ? ax + 4 : ax - 9, sy > 0 ? ay + 4 : ay - 9, 5, 5);
+    });
+  }
+
+  function drawMap() {
+    var cam = state.cam, z = cam.zoom;
+    // 地图外：绫绢底纹，锚定世界坐标（拖动时纹理随地图一起移动）
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (backdrop) {
+      ctx.save();
+      ctx.translate(-cam.x * z % BACKDROP_TILE, -cam.y * z % BACKDROP_TILE);
+      ctx.fillStyle = backdrop;
+      ctx.fillRect(-BACKDROP_TILE, -BACKDROP_TILE, canvas.width + BACKDROP_TILE * 2, canvas.height + BACKDROP_TILE * 2);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = PA.PALETTE['1'];
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    ctx.setTransform(z, 0, 0, z, -cam.x * z, -cam.y * z);
+
+    // 0. 装裱木框（先画，地形随后覆盖地图矩形内部）
+    drawMapFrame();
+
+    // 1. 地形层
+    for (var gy = 0; gy < GD.GRID_ROWS; gy++) {
+      for (var gx = 0; gx < GD.GRID_COLS; gx++) {
+        var t = GD.terrainAt(gx, gy);
+        if (t.sprite === 'bridge_wood') {
+          riverPhase.draw(ctx, gx * TILE, gy * TILE, 3);  // 桥下河水流过
+          drawBridge(gx, gy, t.dirs);                      // 桥面 + 路
+        }
+        else if (t.anim === 'river') riverPhase.draw(ctx, gx * TILE, gy * TILE, 3);
+        else if (t.sprite === 'road') drawRoadTile(gx, gy, t.dirs);
+        else PA.draw(ctx, t.sprite, gx * TILE, gy * TILE, 3);
+      }
+    }
+
+    // 2. 领土色块
+    drawTerritory();
+
+    // 3. 节点
+    GD.CITY_DEFS.forEach(drawCityNode);
+    GD.PASS_DEFS.forEach(drawPassNode);
+
+    // 5. 行军演示
+    marchAnim.draw(ctx, 11 * TILE + 8, 8 * TILE + 20, 2);
+
+    // 6. 高亮
+    if (state.selected) drawHighlight(state.selected, PA.PALETTE['f'], 3);
+    if (state.hover && (!state.selected || state.hover !== state.selected.id)) {
+      var hn = GD.cityById(state.hover) || GD.passById(state.hover);
+      if (hn) drawHighlight(hn, PA.PALETTE['e'], 2);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  /**
+   * 按连接方向画道路：从瓦片中心向每个相邻方向铺沙色像素线。
+   * dirs 元素为 "dx,dy"（dx/dy ∈ {-1,0,1}）；横 "1,0"、竖 "0,1"、斜 "1,1" 等。
+   * 每格都画到中心，节点格被城池 sprite 覆盖，视觉上路接到城池脚下。
+   */
+  function drawRoadTile(gx, gy, dirs) {
+    if (!dirs || !dirs.length) return;
+    var cx = gx * TILE + TILE / 2, cy = gy * TILE + TILE / 2;
+    var half = 4; // 路宽 8px（像素块）
+    ctx.fillStyle = PA.PALETTE['d']; // 路缘（木棕）
+    for (var i = 0; i < dirs.length; i++) {
+      var p = dirs[i].split(',');
+      var dx = +p[0], dy = +p[1];
+      // 从中心到瓦片边缘中点（斜向则到 45° 边缘）
+      var ex = cx + dx * TILE / 2, ey = cy + dy * TILE / 2;
+      drawPxLine(Math.round(cx), Math.round(cy), Math.round(ex), Math.round(ey), half + 2);
+    }
+    ctx.fillStyle = PA.PALETTE['5']; // 路面（沙）
+    for (var j = 0; j < dirs.length; j++) {
+      var q = dirs[j].split(',');
+      var dx2 = +q[0], dy2 = +q[1];
+      var ex2 = cx + dx2 * TILE / 2, ey2 = cy + dy2 * TILE / 2;
+      drawPxLine(Math.round(cx), Math.round(cy), Math.round(ex2), Math.round(ey2), half);
+    }
+  }
+
+  /**
+   * 桥位：河动画已在下层画好，这里画木质桥面 + 路，两端接住相邻道路。
+   * dirs 是路穿过该格的方向（1~2 个），桥沿这些方向铺木板，河从桥下可见。
+   */
+  function drawBridge(gx, gy, dirs) {
+    if (!dirs || !dirs.length) return;
+    var cx = Math.round(gx * TILE + TILE / 2), cy = Math.round(gy * TILE + TILE / 2);
+    var i, p, dx, dy, ex, ey;
+    // 1. 桥基阴影（墨色，比路面宽）— 勾勒桥体轮廓
+    ctx.fillStyle = PA.PALETTE['0'];
+    for (i = 0; i < dirs.length; i++) {
+      p = dirs[i].split(','); dx = +p[0]; dy = +p[1];
+      drawPxLine(cx, cy, cx + dx * TILE / 2, cy + dy * TILE / 2, 13);
+    }
+    // 2. 木桥面（木棕）
+    ctx.fillStyle = PA.PALETTE['d'];
+    for (i = 0; i < dirs.length; i++) {
+      p = dirs[i].split(','); dx = +p[0]; dy = +p[1];
+      drawPxLine(cx, cy, cx + dx * TILE / 2, cy + dy * TILE / 2, 9);
+    }
+    // 3. 路心（沙色）— 与相邻道路同色，视觉上连通
+    ctx.fillStyle = PA.PALETTE['5'];
+    for (i = 0; i < dirs.length; i++) {
+      p = dirs[i].split(','); dx = +p[0]; dy = +p[1];
+      drawPxLine(cx, cy, cx + dx * TILE / 2, cy + dy * TILE / 2, 4);
+    }
+    // 4. 桥头木桩（两端墨色立柱）
+    ctx.fillStyle = PA.PALETTE['0'];
+    for (i = 0; i < dirs.length; i++) {
+      p = dirs[i].split(','); dx = +p[0]; dy = +p[1];
+      ex = Math.round(cx + dx * TILE / 2); ey = Math.round(cy + dy * TILE / 2);
+      ctx.fillRect(ex - 3, ey - 3, 6, 6);
+    }
+  }
+
+  /** Bresenham 风格的像素线，每步画一个 width×width 方块 */
+  function drawPxLine(x0, y0, x1, y1, width) {
+    var dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
+    var sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    var err = dx - dy, guard = 0;
+    var o = Math.floor(width / 2);
+    while (guard++ < 200) {
+      ctx.fillRect(x0 - o, y0 - o, width, width);
+      if (x0 === x1 && y0 === y1) break;
+      var e2 = 2 * err;
+      if (e2 > -dy) { err -= dy; x0 += sx; }
+      if (e2 < dx) { err += dx; y0 += sy; }
+    }
+  }
+
+  /**
+   * 领土染色：底色 + 6px 方格抖动（2×2 逻辑像素在 3× 下的整数尺寸），
+   * 避免半透明平滑色块带来的“现代 UI”感，保持像素网格一致。
+   */
+  function drawTerritory() {
+    var radius = 2.2, step = 6;
+    for (var gy = 0; gy < GD.GRID_ROWS; gy++) {
+      for (var gx = 0; gx < GD.GRID_COLS; gx++) {
+        var best = null, bestD = 1e9;
+        GD.CITY_DEFS.forEach(function (c) {
+          var d = Math.sqrt((gx - c.gx) * (gx - c.gx) + (gy - c.gy) * (gy - c.gy));
+          if (d < bestD) { bestD = d; best = c; }
+        });
+        if (best && bestD <= radius) {
+          var a = 0.13 + (radius - bestD) * 0.09;
+          var ox = gx * TILE, oy = gy * TILE;
+          ctx.fillStyle = PA.PALETTE[PA.FACTIONS[best.owner].main];
+          ctx.globalAlpha = a * 0.55;
+          ctx.fillRect(ox, oy, TILE, TILE);
+          ctx.globalAlpha = a;
+          for (var sy = 0; sy < TILE; sy += step) {
+            for (var sx = 0; sx < TILE; sx += step) {
+              if (((sx / step + sy / step) & 1) === 0) ctx.fillRect(ox + sx, oy + sy, step, step);
+            }
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+    GD.PASS_DEFS.forEach(function (p) {
+      var ox = (p.gx - 1) * TILE, oy = (p.gy - 1) * TILE, size = TILE * 3;
+      ctx.fillStyle = PA.PALETTE['d'];
+      ctx.globalAlpha = 0.12;
+      ctx.fillRect(ox, oy, size, size);
+      ctx.globalAlpha = 0.22;
+      for (var sy = 0; sy < size; sy += step) {
+        for (var sx = 0; sx < size; sx += step) {
+          if (((sx / step + sy / step) & 1) === 0) ctx.fillRect(ox + sx, oy + sy, step, step);
+        }
+      }
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  function drawCityNode(c) {
+    var px = c.gx * TILE, py = c.gy * TILE;
+    // 投影用硬边像素块，不用半透明模糊
+    ctx.fillStyle = PA.PALETTE['0'];
+    ctx.fillRect(px + 5, py + 40, TILE - 10, 3);
+    PA.draw(ctx, c.big ? 'city_large' : 'city_small', px, py, 3, c.owner);
+    flagAnims[c.id].draw(ctx, px + 30, py - 2, 1);
+    // 名牌：墨底 + 顶部金线 + 势力色条
+    ctx.fillStyle = PA.PALETTE['0'];
+    ctx.fillRect(px + 6, py + 36, TILE - 12, 15);
+    ctx.fillStyle = PA.PALETTE['d'];
+    ctx.fillRect(px + 6, py + 36, TILE - 12, 2);
+    ctx.fillStyle = PA.PALETTE[PA.FACTIONS[c.owner].main];
+    ctx.fillRect(px + 8, py + 49, TILE - 16, 2);
+    ctx.font = 'bold 11px "Courier New", monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3; ctx.strokeStyle = PA.PALETTE['0'];
+    ctx.strokeText(c.name, px + TILE / 2, py + 43);
+    ctx.fillStyle = PA.PALETTE['f'];
+    ctx.fillText(c.name, px + TILE / 2, py + 43);
+  }
+
+  function drawPassNode(p) {
+    var px = p.gx * TILE, py = p.gy * TILE;
+    PA.draw(ctx, 'pass', px, py, 3, 'other');
+    ctx.fillStyle = PA.PALETTE['0'];
+    ctx.fillRect(px + 2, py + 34, TILE - 4, 15);
+    ctx.fillStyle = PA.PALETTE['d'];
+    ctx.fillRect(px + 2, py + 34, TILE - 4, 2);
+    ctx.fillStyle = PA.PALETTE['e'];
+    ctx.font = 'bold 10px "Courier New", monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3; ctx.strokeStyle = PA.PALETTE['0'];
+    ctx.strokeText(p.name, px + TILE / 2, py + 41);
+    ctx.fillStyle = PA.PALETTE['e'];
+    ctx.fillText(p.name, px + TILE / 2, py + 41);
+  }
+
+  /** 像素角标：四角 L 形括号，替代抗锯齿的 strokeRect。底边下延包住名牌，让底部两角落在整个区块（城池+名牌）的左下/右下角。 */
+  function drawHighlight(node, color, lw) {
+    var x = node.gx * TILE, y = node.gy * TILE;
+    var th = lw, len = 12, gap = 3;
+    var LABEL_EXT = 8;                            // 名牌超出瓦片底缘的下延量
+    var bot = y + TILE + LABEL_EXT;               // 括号盒底边（含名牌）
+    // 外层墨色，内层势力高亮
+    [[PA.PALETTE['0'], th + 2, gap + 1], [color, th, gap]].forEach(function (layer) {
+      var c = layer[0], t = layer[1], d = layer[2];
+      var pts = [
+        [x - d, y - d], [x + TILE + d - len, y - d],
+        [x - d, bot + d - len], [x + TILE + d - len, bot + d - len]
+      ];
+      ctx.fillStyle = c;
+      // 竖臂贴各自角的外缘且不越界：左角贴左缘、右角(1/3)贴右缘；
+      // 上角(0/1)竖臂向下画、下角(2/3)竖臂向上画，与横臂拼成完整 L 形
+      pts.forEach(function (p, i) {
+        var vx = (i === 1 || i === 3) ? p[0] + len - t : p[0];
+        var vy = (i === 2 || i === 3) ? p[1] + t - len : p[1];
+        ctx.fillRect(p[0], p[1], len, t);
+        ctx.fillRect(vx, vy, t, len);
+      });
+    });
+  }
+
+  // ---------- 交互响应 ----------
+  /**
+   * 信息卡贴合点击位置：默认在点击点右侧展开，右侧放不下翻到左侧；
+   * 垂直方向跟随点击点居中，越界回弹进视口。窗口尺寸变化时按 lastClick 重定位。
+   */
+  function placeCard(px, py) {
+    if (!cardWrap) return;
+    lastClick.x = px; lastClick.y = py;
+    var margin = 8, gap = 14;
+    var w = cardWrap.offsetWidth, h = cardWrap.offsetHeight;
+    var left = px + gap;
+    if (left + w > viewW - margin) left = px - w - gap;        // 右侧放不下 → 左侧
+    if (left < margin) left = margin;                          // 左侧也放不下 → 贴左边
+    if (left + w > viewW - margin) left = viewW - w - margin;  // 窄屏兜底 → 贴右边
+    var top = Math.round(py - h / 2);
+    if (top < margin) top = margin;
+    if (top + h > viewH - margin) top = Math.max(margin, viewH - h - margin);
+    cardWrap.style.left = left + 'px';
+    cardWrap.style.top = top + 'px';
+    cardWrap.style.right = 'auto';
+  }
+
+  function renderClock() {
+    var d = document.getElementById('gameDay');
+    if (d) d.textContent = state.day;
+    var p = document.getElementById('pauseBtn');
+    if (p) { p.textContent = state.paused ? '▶' : '⏸'; p.classList.toggle('is-paused', state.paused); }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-speed]'), function (b) {
+      b.classList.toggle('active', +b.getAttribute('data-speed') === state.speed);
+    });
+    var badge = document.getElementById('speedBadge');
+    if (badge) badge.textContent = state.paused ? '暂停' : state.speed + '×';
+  }
+
+  // 实时资源：按当前归属动态求和（AI 攻城易主后自动重算）
+  function renderTopbar() {
+    document.getElementById('zoomLevel').textContent = Math.round(state.cam.zoom * 100) + '%';
+    var gold = 0, food = 0, troops = 0, cities = 0;
+    GD.CITY_DEFS.forEach(function (c) {
+      if (c.owner === 'wei') { gold += c.gold; food += c.food; troops += c.troops; cities++; }
+    });
+    document.getElementById('resGold').textContent = fmt(gold);
+    document.getElementById('resFood').textContent = fmt(food);
+    document.getElementById('resTroops').textContent = fmt(troops);
+    var cd = document.getElementById('cityCount');
+    if (cd) cd.textContent = cities;
+  }
+
+  function renderCard() {
+    var n = state.selected;
+    if (!n) {
+      cardEl.innerHTML = '<div class="ic-empty">点击地图上的城池 / 关隘<br>查看详细信息<br><br><span class="ic-hint">拖动 / 滑动平移 · 滚轮缩放</span></div>';
+      return;
+    }
+    var isPass = !!n.connects;
+    var ownerName = isPass ? '中立' : PA.FACTIONS[n.owner].name;
+    var ownerColor = isPass ? PA.PALETTE['d'] : PA.PALETTE[PA.FACTIONS[n.owner].main];
+    var html = '<div class="ic-head"><span class="ic-name">' + n.name + '</span>' +
+      '<span class="ic-owner" style="color:' + ownerColor + '">' + ownerName + '</span></div>' +
+      '<div class="ic-type">' + (isPass ? '关隘' : '城池 · ' + n.province) + '</div>';
+
+    if (!isPass) {
+      html += '<div class="ic-stats">' +
+        stat('兵力', fmt(n.troops)) + stat('粮草', fmt(n.food)) + stat('金钱', fmt(n.gold)) + '</div>' +
+        '<div class="ic-sub">建筑</div><div class="ic-tags">' + n.buildings.map(function (b) { return '<span class="ic-tag">' + b + '</span>'; }).join('') + '</div>' +
+        '<div class="ic-sub">相邻</div><div class="ic-tags">' + n.neighbors.map(function (id) {
+          var nc = GD.cityById(id), np = GD.passById(id);
+          return '<span class="ic-tag alt">' + (nc ? nc.name : (np ? np.name : id)) + '</span>';
+        }).join('') + '</div>' +
+        '<div class="ic-note">辖区：' + n.farm + '（农）· ' + n.market + '（商）· ' + n.name + '（城）</div>';
+    } else {
+      html += '<div class="ic-sub">连接</div><div class="ic-note">' + n.connects + '</div>' +
+        '<div class="ic-sub">说明</div><div class="ic-note">' + n.note + '</div>';
+    }
+    cardEl.innerHTML = html;
+  }
+
+  function stat(label, value) { return '<div class="ic-stat"><span>' + label + '</span><b>' + value + '</b></div>'; }
+  function renderLog() {
+    logEl.innerHTML = state.logs.map(function (l) { return '<div class="log-line">' + l + '</div>'; }).join('');
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function addLog(text) { state.logs.push(text); if (state.logs.length > 12) state.logs.shift(); }
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  var toastTimer = null;
+  function toast(text) {
+    toastEl.textContent = text; toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1800);
+  }
+
+  global.Prototype = {
+    init: init, state: state, fitView: fitView, zoomBy: zoomBy, renderTopbar: renderTopbar,
+    setSelectHook: function (fn) { selectHook = fn; }
+  };
+})(typeof window !== 'undefined' ? window : global);
+
+window.addEventListener("DOMContentLoaded",function(){initHud();initHelp();initSwatches();window.Prototype.init();initFloat();initOrientation();});
+function initHud(){
+  var hud=document.getElementById("hud");
+  document.getElementById("hudToggle").onclick=function(){hud.classList.toggle("expanded");};
+}
+function initHelp(){
+  var mask=document.getElementById("helpMask");
+  function open(){mask.classList.add("open");}
+  function close(){mask.classList.remove("open");}
+  document.getElementById("helpBtn").onclick=open;
+  document.getElementById("helpClose").onclick=close;
+  mask.onclick=function(e){if(e.target===mask)close();};
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")close();});
+}
+function initSwatches(){
+  var PA=window.PixelArt, AN=window.PixelAnim;
+  var bg=PA.PALETTE["6"];
+  Array.prototype.forEach.call(document.querySelectorAll(".help-sprite"),function(holder){
+    var key=holder.getAttribute("data-sprite");
+    var faction=holder.getAttribute("data-faction");
+    var c=document.createElement("canvas");
+    c.width=16; c.height=16; c.className="sprite-thumb";
+    var g=c.getContext("2d"); g.imageSmoothingEnabled=false;
+    g.fillStyle=bg; g.fillRect(0,0,16,16);
+    if(key==="flag"){
+      var rows=AN.ANIMS.flag.frames[0], fc=PA.factionColors(faction);
+      for(var y=0;y<16;y++)for(var x=0;x<16;x++){
+        var ch=rows[y][x]; if(ch===".")continue;
+        g.fillStyle=(ch==="K")?PA.PALETTE["0"]:(fc[ch]||PA.PALETTE[ch]);
+        g.fillRect(x,y,1,1);
+      }
+    } else {
+      PA.draw(g,key,0,0,1,faction);
+    }
+    holder.innerHTML=""; holder.appendChild(c);
+  });
+}
+function initFloat(){
+  var card=document.getElementById("floatCard");
+  function open(){card.classList.add("open");}
+  function close(){card.classList.remove("open");}
+  document.getElementById("cardClose").onclick=close;
+  window.Prototype.setSelectHook(function(){open();});
+  return {open:open,close:close};
+}
+function initOrientation(){
+  var gate=document.getElementById("rotateGate");
+  var skipBtn=document.getElementById("rotateSkip");
+  var active=false, skipped=false, blocking=false, tried=false;
+  function isPhone(){
+    var coarse=window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    return !!coarse && Math.min(window.innerWidth,window.innerHeight)<=480;
+  }
+  function isPortrait(){return window.innerWidth<window.innerHeight;}
+  function tryLock(){
+    var scr=window.screen; if(!scr)return;
+    var so=scr.orientation||scr.msOrientation;
+    try{
+      if(so&&so.lock){var p=so.lock("landscape");if(p&&p.catch)p.catch(function(){});}
+      else if(scr.lockOrientation){scr.lockOrientation("landscape");}
+    }catch(e){}
+  }
+  function requestLandscape(){
+    var de=document.documentElement;
+    var fn=de.requestFullscreen||de.webkitRequestFullscreen||de.msRequestFullscreen;
+    if(!fn){tryLock();return;}
+    var p; try{p=fn.call(de);}catch(e){tryLock();return;}
+    if(p&&p.then)p.then(tryLock,function(){}); else tryLock();
+  }
+  function showGate(){if(blocking)return;blocking=true;gate.classList.add("is-active");gate.setAttribute("aria-hidden","false");}
+  function hideGate(){if(!blocking)return;blocking=false;gate.classList.remove("is-active");gate.setAttribute("aria-hidden","true");}
+  function sync(){if(!active||skipped)return;if(isPortrait())showGate();else hideGate();}
+  function arm(){
+    if(tried||skipped||!isPhone())return;
+    tried=true; active=true; requestLandscape(); sync();
+  }
+  skipBtn.onclick=function(e){e.preventDefault();skipped=true;active=false;hideGate();};
+  // 首次用户手势内触发全屏+锁横屏（浏览器策略要求）
+  document.addEventListener("pointerdown",arm,{once:true});
+  document.addEventListener("click",arm,{once:true});
+  window.addEventListener("orientationchange",sync);
+  window.addEventListener("resize",sync);
+  document.addEventListener("fullscreenchange",function(){
+    if(document.fullscreenElement||document.webkitFullscreenElement)tryLock();
+    sync();
+  });
+  var so=window.screen&&window.screen.orientation;
+  if(so&&so.addEventListener)so.addEventListener("change",sync);
+  // 手机竖屏首屏即显示引导（此时尚未请求全屏，等首次手势）
+  if(isPhone()&&isPortrait()){active=true;showGate();}
+}
+</script>
+</body>
+</html>

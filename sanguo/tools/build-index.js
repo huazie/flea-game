@@ -1,0 +1,255 @@
+/**
+ * 构建单文件自包含原型：把主题变量 + 两个 CSS + 4 个 JS 内联进 index.html。
+ * 目的：任何预览/双击都能运行，不依赖跨目录相对路径（解决"交互不行"的加载问题）。
+ * 用法：node tools/build-index.js  （在 sanguo/ 目录下执行）
+ */
+'use strict';
+var fs = require('fs');
+var path = require('path');
+var root = path.resolve(__dirname, '..');
+function read(p) { return fs.readFileSync(path.join(root, p), 'utf8'); }
+
+var jsPixelArt  = read('js/pixel-art.js');
+var jsPixelAnim = read('js/pixel-anim.js');
+var jsGameData  = read('js/game-data.js');
+var jsPrototype = read('js/prototype.js');
+var cssPixel    = read('css/pixel.css');
+var cssProto    = read('css/prototype.css');
+
+var themeCSS = [
+  ':root{--background-color:#f0f2f5;--text-color:#333;--header-color:#2c3e50;--card-bg:#fff;--card-shadow:rgba(0,0,0,.1);--card-text:#2c3e50;--card-description:#666;--button-bg:#3498db;--button-text:#fff;--header-bg:#fff}'
+].join('\n');
+
+var body = [
+  // 全屏地图
+  '  <div id="mapWrap"><canvas id="mapCanvas"></canvas></div>',
+  '',
+  // 左上：状态 HUD（默认收起，点击展开速度/城池/金粮兵）——实时制：日期常驻，其余收进展开区
+  '  <div class="hud px-frame" id="hud">',
+  '    <button class="hud-toggle" id="hudToggle" title="展开/收起详情" aria-label="展开或收起详情">',
+  '      <span class="tb-block"><span class="tb-label">第</span><span class="tb-value" id="gameDay">1</span><span class="tb-label">日</span></span>',
+  '      <span class="tb-block tb-extra"><span class="tb-label">速度</span><span class="tb-value" id="speedBadge">1×</span></span>',
+  '      <span class="tb-block tb-extra"><span class="tb-label">城</span><span class="tb-value" id="cityCount">0</span></span>',
+  '      <span class="hud-caret">▾</span>',
+  '    </button>',
+  '    <div class="hud-extra">',
+  '      <div class="tb-block"><span class="tb-label">金</span><span class="tb-value" id="resGold">0</span></div>',
+  '      <div class="tb-block"><span class="tb-label">粮</span><span class="tb-value" id="resFood">0</span></div>',
+  '      <div class="tb-block"><span class="tb-label">兵</span><span class="tb-value" id="resTroops">0</span></div>',
+  '    </div>',
+  '  </div>',
+  '',
+  // 右上：帮助
+  '  <div class="float-tr">',
+  '    <button id="helpBtn" class="float-btn px-btn" title="操作说明" style="font-size:15px">?</button>',
+  '  </div>',
+  '',
+  // 右下：缩放 + 时间控制（暂停/调速，实时制无结束回合）
+  '  <div class="float-br">',
+  '    <div class="zoom-float px-frame">',
+  '      <button id="zoomOutBtn" title="缩小">−</button>',
+  '      <span id="zoomLevel">100%</span>',
+  '      <button id="zoomInBtn" title="放大">+</button>',
+  '      <button id="fitBtn" title="铺满视图">铺满</button>',
+  '    </div>',
+  '    <div class="speed-float px-frame">',
+  '      <button id="pauseBtn" class="pause-btn" title="暂停/继续">⏸</button>',
+  '      <button data-speed="1" class="active" title="1 倍速">1×</button>',
+  '      <button data-speed="2" title="2 倍速">2×</button>',
+  '      <button data-speed="4" title="4 倍速">4×</button>',
+  '    </div>',
+  '  </div>',
+  '',
+  // 右侧悬浮：信息卡（点选后弹出）
+  '  <div class="float-card px-frame" id="floatCard">',
+  '    <button class="card-close px-btn" id="cardClose" aria-label="关闭">×</button>',
+  '    <div class="info-card" id="infoCard"></div>',
+  '  </div>',
+  '',
+  '  <div id="toast"></div>',
+  '',
+  '  <div id="helpMask" class="help-mask" role="dialog" aria-label="操作说明">',
+  '    <div class="help-box px-frame">',
+  '      <h2>操作说明 <button id="helpClose" class="help-close px-btn" aria-label="关闭">×</button></h2>',
+  '      <div class="help-sec">',
+  '        <h3>实时发展 · 时间控制</h3>',
+  '        <div class="help-grid">',
+  '          <div class="help-line"><b>时间自动流动</b> — 无回合、无「结束回合」；每 1 日约 1.2 秒，资源随城池持续产出</div>',
+  '          <div class="help-line"><b>暂停 / 继续</b> — 右下 ⏸/▶ 按钮，暂停后时间停止但指令仍可下达</div>',
+  '          <div class="help-line"><b>调速</b> — 右下 1× / 2× / 4× 快进，观察 AI 发展与攻城</div>',
+  '          <div class="help-line"><b>AI 自主行动</b> — 蜀、吴按时独立征兵/出兵，攻下城池会即时易主涂色</div>',
+  '        </div>',
+  '      </div>',
+  '      <div class="help-sec">',
+  '        <h3>地图操作</h3>',
+  '        <div class="help-grid">',
+  '          <div class="help-line"><b>拖动 / 滑动平移</b> — 按住地图拖动查看，手机端用手指滑动；地图铺满屏幕，超出部分拖出来看</div>',
+  '          <div class="help-line"><b>缩放</b> — 滚轮，或点 +/− 按钮；「铺满」回到初始铺满视图</div>',
+  '          <div class="help-line"><b>点选详情</b> — 点城池/关隘，右侧弹出的卡片看兵力·粮钱·建筑·相邻</div>',
+  '          <div class="help-line"><b>展开详情</b> — 点左上 HUD 展开速度·城池·金粮兵</div>',
+  '          <div class="help-line"><b>可玩闭环</b> — 内政 / 出兵 / 武将 / 外交 / 科技将在后续版本开放</div>',
+  '        </div>',
+  '      </div>',
+  '      <div class="help-sec">',
+  '        <h3>事件日志</h3>',
+  '        <div class="log-list" id="eventLog"></div>',
+  '      </div>',
+  '      <div class="help-sec">',
+  '        <h3>势力（旗帜按势力主色换色）</h3>',
+  '        <div class="help-grid">',
+  '          <span class="help-swatch"><i class="help-sprite" data-sprite="flag" data-faction="wei"></i>魏 · 蓝</span>',
+  '          <span class="help-swatch"><i class="help-sprite" data-sprite="flag" data-faction="shu"></i>蜀 · 深绿</span>',
+  '          <span class="help-swatch"><i class="help-sprite" data-sprite="flag" data-faction="wu"></i>吴 · 朱红</span>',
+  '          <span class="help-swatch"><i class="help-sprite" data-sprite="pass"></i>中立关隘 · 木棕灰岩</span>',
+  '        </div>',
+  '      </div>',
+  '      <div class="help-sec">',
+  '        <h3>地形与地物（实际地图素材缩略图）</h3>',
+  '        <div class="help-grid">',
+  '          <span class="help-swatch"><i class="help-sprite" data-sprite="plain"></i>平原</span>',
+  '          <span class="help-swatch"><i class="help-sprite" data-sprite="plain_farm"></i>农田</span>',
+  '          <span class="help-swatch"><i class="help-sprite" data-sprite="mountain"></i>山地</span>',
+  '          <span class="help-swatch"><i class="help-sprite" data-sprite="mountain_snow"></i>雪峰</span>',
+  '          <span class="help-swatch"><i class="help-sprite" data-sprite="forest"></i>森林</span>',
+  '          <span class="help-swatch"><i class="help-sprite" data-sprite="forest_bamboo"></i>竹林</span>',
+  '          <span class="help-swatch"><i class="help-sprite" data-sprite="river"></i>河流（实时流动）</span>',
+  '          <span class="help-swatch"><i class="help-sprite" data-sprite="road"></i>道路</span>',
+  '          <span class="help-swatch"><i class="help-sprite" data-sprite="road_stone"></i>石路</span>',
+  '          <span class="help-swatch"><i class="help-sprite" data-sprite="bridge_wood"></i>桥（河上渡口，路从桥面过）</span>',
+  '        </div>',
+  '      </div>',
+  '      <p class="help-note">18×12 瓦片大陆 · 16 城 + 2 关隘 · 每城 3 格辖区以连片色块呈现（透明度表示距城远近）。<br>',
+  '        本原型演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；内政操作、玩家出兵、武将/外交/科技<b>尚未开放</b>。单文件自包含，无外部依赖。</p>',
+  '    </div>',
+  '  </div>',
+  '',
+  // 手机竖屏旋转引导
+  '  <div id="rotateGate" class="rotate-gate" aria-hidden="true">',
+  '    <div class="rotate-icon">▯</div>',
+  '    <p>请横屏使用，体验更佳</p>',
+  '    <button id="rotateSkip" class="rotate-skip px-btn">竖屏继续</button>',
+  '  </div>',
+  '</div>'
+].join('\n');
+
+var initHelp = [
+  'function initHelp(){',
+  '  var mask=document.getElementById("helpMask");',
+  '  function open(){mask.classList.add("open");}',
+  '  function close(){mask.classList.remove("open");}',
+  '  document.getElementById("helpBtn").onclick=open;',
+  '  document.getElementById("helpClose").onclick=close;',
+  '  mask.onclick=function(e){if(e.target===mask)close();};',
+  '  document.addEventListener("keydown",function(e){if(e.key==="Escape")close();});',
+  '}'
+].join('\n');
+
+var initFloat = [
+  'function initFloat(){',
+  '  var card=document.getElementById("floatCard");',
+  '  function open(){card.classList.add("open");}',
+  '  function close(){card.classList.remove("open");}',
+  '  document.getElementById("cardClose").onclick=close;',
+  '  window.Prototype.setSelectHook(function(){open();});',
+  '  return {open:open,close:close};',
+  '}'
+].join('\n');
+
+var initHud = [
+  'function initHud(){',
+  '  var hud=document.getElementById("hud");',
+  '  document.getElementById("hudToggle").onclick=function(){hud.classList.toggle("expanded");};',
+  '}'
+].join('\n');
+
+// 帮助图例：把 <i class="help-sprite"> 占位符替换成真实 sprite 缩略图 canvas，
+// 与地图渲染同源（同一份 PixelArt.SPRITES + 势力换色），避免色块与实物脱节。
+// flag 用动画首帧 + 势力主色，其余地形直接用静态 sprite；底色用宣纸色融进帮助面板纸面。
+var initSwatches = [
+  'function initSwatches(){',
+  '  var PA=window.PixelArt, AN=window.PixelAnim;',
+  '  var bg=PA.PALETTE["6"];',
+  '  Array.prototype.forEach.call(document.querySelectorAll(".help-sprite"),function(holder){',
+  '    var key=holder.getAttribute("data-sprite");',
+  '    var faction=holder.getAttribute("data-faction");',
+  '    var c=document.createElement("canvas");',
+  '    c.width=16; c.height=16; c.className="sprite-thumb";',
+  '    var g=c.getContext("2d"); g.imageSmoothingEnabled=false;',
+  '    g.fillStyle=bg; g.fillRect(0,0,16,16);',
+  '    if(key==="flag"){',
+  '      var rows=AN.ANIMS.flag.frames[0], fc=PA.factionColors(faction);',
+  '      for(var y=0;y<16;y++)for(var x=0;x<16;x++){',
+  '        var ch=rows[y][x]; if(ch===".")continue;',
+  '        g.fillStyle=(ch==="K")?PA.PALETTE["0"]:(fc[ch]||PA.PALETTE[ch]);',
+  '        g.fillRect(x,y,1,1);',
+  '      }',
+  '    } else {',
+  '      PA.draw(g,key,0,0,1,faction);',
+  '    }',
+  '    holder.innerHTML=""; holder.appendChild(c);',
+  '  });',
+  '}'
+].join('\n');
+
+// 手机横屏：系统锁定优先 + 竖屏旋转引导兜底（复用 cs/js/orientation.js 成熟方案）
+// 网页无法真正旋转设备；Android Chrome 全屏 + 用户手势下可 lock，iOS 只能引导。
+var initOrientation = [
+  'function initOrientation(){',
+  '  var gate=document.getElementById("rotateGate");',
+  '  var skipBtn=document.getElementById("rotateSkip");',
+  '  var active=false, skipped=false, blocking=false, tried=false;',
+  '  function isPhone(){',
+  '    var coarse=window.matchMedia && window.matchMedia("(pointer: coarse)").matches;',
+  '    return !!coarse && Math.min(window.innerWidth,window.innerHeight)<=480;',
+  '  }',
+  '  function isPortrait(){return window.innerWidth<window.innerHeight;}',
+  '  function tryLock(){',
+  '    var scr=window.screen; if(!scr)return;',
+  '    var so=scr.orientation||scr.msOrientation;',
+  '    try{',
+  '      if(so&&so.lock){var p=so.lock("landscape");if(p&&p.catch)p.catch(function(){});}',
+  '      else if(scr.lockOrientation){scr.lockOrientation("landscape");}',
+  '    }catch(e){}',
+  '  }',
+  '  function requestLandscape(){',
+  '    var de=document.documentElement;',
+  '    var fn=de.requestFullscreen||de.webkitRequestFullscreen||de.msRequestFullscreen;',
+  '    if(!fn){tryLock();return;}',
+  '    var p; try{p=fn.call(de);}catch(e){tryLock();return;}',
+  '    if(p&&p.then)p.then(tryLock,function(){}); else tryLock();',
+  '  }',
+  '  function showGate(){if(blocking)return;blocking=true;gate.classList.add("is-active");gate.setAttribute("aria-hidden","false");}',
+  '  function hideGate(){if(!blocking)return;blocking=false;gate.classList.remove("is-active");gate.setAttribute("aria-hidden","true");}',
+  '  function sync(){if(!active||skipped)return;if(isPortrait())showGate();else hideGate();}',
+  '  function arm(){',
+  '    if(tried||skipped||!isPhone())return;',
+  '    tried=true; active=true; requestLandscape(); sync();',
+  '  }',
+  '  skipBtn.onclick=function(e){e.preventDefault();skipped=true;active=false;hideGate();};',
+  '  // 首次用户手势内触发全屏+锁横屏（浏览器策略要求）',
+  '  document.addEventListener("pointerdown",arm,{once:true});',
+  '  document.addEventListener("click",arm,{once:true});',
+  '  window.addEventListener("orientationchange",sync);',
+  '  window.addEventListener("resize",sync);',
+  '  document.addEventListener("fullscreenchange",function(){',
+  '    if(document.fullscreenElement||document.webkitFullscreenElement)tryLock();',
+  '    sync();',
+  '  });',
+  '  var so=window.screen&&window.screen.orientation;',
+  '  if(so&&so.addEventListener)so.addEventListener("change",sync);',
+  '  // 手机竖屏首屏即显示引导（此时尚未请求全屏，等首次手势）',
+  '  if(isPhone()&&isPortrait()){active=true;showGate();}',
+  '}'
+].join('\n');
+
+var html = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
+  '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+  '<title>三国策略 · 大地图原型</title>\n' +
+  '<style>\n' + themeCSS + '\nbody{margin:0;background:var(--background-color);color:var(--text-color)}\n' +
+  cssPixel + '\n' + cssProto + '\n</style>\n</head>\n<body>\n' + body + '\n' +
+  '<script>\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsPrototype + '\n' +
+  'window.addEventListener("DOMContentLoaded",function(){initHud();initHelp();initSwatches();window.Prototype.init();initFloat();initOrientation();});\n' +
+  initHud + '\n' + initHelp + '\n' + initSwatches + '\n' + initFloat + '\n' + initOrientation + '\n</script>\n</body>\n</html>\n';
+
+fs.writeFileSync(path.join(root, 'index.html'), html, 'utf8');
+console.log('built index.html:', html.length + ' chars (self-contained)');
