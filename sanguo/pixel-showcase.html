@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三国策略游戏 · 像素素材库</title>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="stylesheet" href="css/pixel.css">
+<style>
+  body { font-family: 'Arial', 'Microsoft YaHei', sans-serif; }
+</style>
+</head>
+<body>
+<div class="px-demo">
+  <h1>三国策略游戏 · 像素素材库 v2</h1>
+  <p class="px-sub">16×16 网格 · 16 色调色板 · 地形变体 / 城关强区分 / 12 位三国武将独立模型 · 零依赖 Canvas 渲染</p>
+
+  <div class="px-toolbar">
+    <label>势力配色：</label>
+    <div class="px-seg" id="factionSeg">
+      <button data-f="wei" class="active">魏</button>
+      <button data-f="shu">蜀</button>
+      <button data-f="wu">吴</button>
+      <button data-f="other">群雄</button>
+    </div>
+    <label style="margin-left:12px">放大：</label>
+    <div class="px-seg" id="scaleSeg">
+      <button data-s="2">2×</button>
+      <button data-s="3" class="active">3×</button>
+      <button data-s="4">4×</button>
+    </div>
+  </div>
+
+  <div id="groups"></div>
+
+  <section class="px-group">
+    <h2>调色板（16 色）</h2>
+    <div class="px-palette" id="palette"></div>
+  </section>
+
+  <section class="px-group">
+    <h2>迷你地图预览（真实 18×12 地图 · 地形 + 势力城池 + 连通道路）</h2>
+    <p class="px-sub" style="margin:-6px 0 10px">与实际原型同源：道路按城池连接方向绘制，河上自动架桥，城池按各自势力着色。</p>
+    <div id="mapdemo"></div>
+  </section>
+</div>
+
+<script src="js/pixel-art.js"></script>
+<script src="js/game-data.js"></script>
+<script>
+(function () {
+  var GROUPS = [
+    { title: '地图地形（基础 + 变体）', keys: ['plain', 'plain_farm', 'mountain', 'mountain_snow', 'forest', 'forest_bamboo', 'river', 'road', 'road_stone', 'bridge_wood'] },
+    { title: '城池 / 关隘（城池随势力换色，关隘中立）', keys: ['city_small', 'city_large', 'pass'] },
+    { title: '城内建筑', keys: ['market', 'farm', 'barracks', 'granary', 'wall', 'talent_hall', 'diplomacy_hall'] },
+    { title: '单位（势力换色）', keys: ['infantry', 'cavalry', 'general'] },
+    { title: '三国武将（12 位独立模型）', keys: Object.keys(PixelArt.GENERAL_INFO) },
+    { title: '资源图标', keys: ['gold', 'food', 'soldiers'] },
+    { title: '操作图标', keys: ['tax', 'recruit', 'diplomacy', 'talent', 'build', 'attack', 'defend', 'scout'] }
+  ];
+  var LABELS = {
+    plain:'平原', plain_farm:'农田地貌', mountain:'山地', mountain_snow:'雪峰',
+    forest:'松林', forest_bamboo:'竹林', river:'河流', road:'土路', road_stone:'石路', bridge_wood:'木桥',
+    city_small:'小城', city_large:'大城', pass:'关隘',
+    market:'市场', farm:'农田', barracks:'兵舍', granary:'粮仓', wall:'城墙',
+    talent_hall:'人才府', diplomacy_hall:'外交府',
+    infantry:'步兵', cavalry:'骑兵', general:'武将（通用）',
+    gold:'金钱', food:'粮草', soldiers:'兵力',
+    tax:'税收', recruit:'征兵', diplomacy:'外交', talent:'招揽', build:'建造',
+    attack:'进攻', defend:'防守', scout:'侦察'
+  };
+  Object.keys(PixelArt.GENERAL_INFO).forEach(function (key) {
+    LABELS[key] = PixelArt.GENERAL_INFO[key].name;
+  });
+  var faction = 'wei', scale = 3;
+
+  function renderGroups() {
+    var root = document.getElementById('groups');
+    root.innerHTML = '';
+    GROUPS.forEach(function (g) {
+      var sec = document.createElement('section');
+      sec.className = 'px-group';
+      var h = document.createElement('h2');
+      h.textContent = g.title;
+      sec.appendChild(h);
+      var grid = document.createElement('div');
+      grid.className = 'px-grid';
+      g.keys.forEach(function (key) {
+        var card = document.createElement('div');
+        card.className = 'px-card';
+        card.appendChild(PixelArt.makeCanvas(key, scale, faction));
+        var name = document.createElement('div');
+        name.className = 'px-name'; name.textContent = LABELS[key] || key;
+        var k = document.createElement('div');
+        k.className = 'px-key';
+        var info = PixelArt.GENERAL_INFO[key];
+        k.textContent = key + (info ? ' · ' + PixelArt.FACTIONS[info.faction].name + ' · ' + info.role + ' · ' + info.weapon : '');
+        card.appendChild(name); card.appendChild(k);
+        grid.appendChild(card);
+      });
+      sec.appendChild(grid);
+      root.appendChild(sec);
+    });
+  }
+
+  function renderPalette() {
+    var root = document.getElementById('palette');
+    Object.keys(PixelArt.PALETTE).forEach(function (idx) {
+      var sw = document.createElement('div');
+      sw.className = 'px-swatch';
+      var i = document.createElement('i');
+      i.style.background = PixelArt.PALETTE[idx];
+      var s = document.createElement('span');
+      s.textContent = idx;
+      sw.appendChild(i); sw.appendChild(s);
+      root.appendChild(sw);
+    });
+  }
+
+  // 迷你地图与实际原型同源：直接读 GameData.terrainAt()，道路按 dirs 从格心向连接方向铺线。
+  var MAP_SCALE = 3; // 16 逻辑像素 × 3 = 48px/格，与原展示一致
+  var TILE = 16 * MAP_SCALE;
+
+  function pxLine(ctx, x0, y0, x1, y1, half) {
+    // Bresenham 画粗线（像素对齐），供道路/桥按方向铺面
+    var dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
+    var sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    var err = dx - dy;
+    while (true) {
+      ctx.fillRect(x0 - half, y0 - half, half * 2 + 1, half * 2 + 1);
+      if (x0 === x1 && y0 === y1) break;
+      var e2 = 2 * err;
+      if (e2 > -dy) { err -= dy; x0 += sx; }
+      if (e2 < dx)  { err += dx; y0 += sy; }
+    }
+  }
+
+  function drawDirs(ctx, gx, gy, dirs, halfEdge, halfIn) {
+    var P = PixelArt.PALETTE;
+    var cx = gx * TILE + TILE / 2, cy = gy * TILE + TILE / 2;
+    // 路缘（木棕）
+    ctx.fillStyle = P['d'];
+    dirs.forEach(function (d) {
+      var p = d.split(',');
+      pxLine(ctx, Math.round(cx), Math.round(cy), Math.round(cx + (+p[0]) * TILE / 2), Math.round(cy + (+p[1]) * TILE / 2), halfEdge);
+    });
+    // 路面（沙）
+    ctx.fillStyle = P['5'];
+    dirs.forEach(function (d) {
+      var p = d.split(',');
+      pxLine(ctx, Math.round(cx), Math.round(cy), Math.round(cx + (+p[0]) * TILE / 2), Math.round(cy + (+p[1]) * TILE / 2), halfIn);
+    });
+  }
+
+  function renderMap() {
+    var root = document.getElementById('mapdemo');
+    root.innerHTML = '';
+    var GD = window.GameData;
+    var cols = GD.GRID_COLS, rows = GD.GRID_ROWS;
+    var canvas = document.createElement('canvas');
+    canvas.width = cols * TILE; canvas.height = rows * TILE;
+    canvas.className = 'px-mapcanvas';
+    var ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    // 1) 逐格地形底图（河流用静态首帧，动画由素材库保证）
+    for (var gy = 0; gy < rows; gy++) {
+      for (var gx = 0; gx < cols; gx++) {
+        var t = GD.terrainAt(gx, gy);
+        if (t.sprite === 'road' || t.sprite === 'bridge_wood') {
+          // 路/桥先垫平地，方向线在下一层统一画，避免静态竖路 sprite 误导
+          PixelArt.draw(ctx, 'plain', gx * TILE, gy * TILE, MAP_SCALE, faction);
+        } else {
+          PixelArt.draw(ctx, t.sprite, gx * TILE, gy * TILE, MAP_SCALE, faction);
+        }
+      }
+    }
+    // 2) 道路 / 桥按连接方向铺线（与实际原型 drawRoadTile / drawBridge 同算法）
+    for (var ry = 0; ry < rows; ry++) {
+      for (var rx = 0; rx < cols; rx++) {
+        var rt = GD.terrainAt(rx, ry);
+        if (rt.dirs && rt.dirs.length) {
+          if (rt.sprite === 'bridge_wood') drawDirs(ctx, rx, ry, rt.dirs, 10, 5); // 桥面更宽
+          else drawDirs(ctx, rx, ry, rt.dirs, 6, 3);
+        }
+      }
+    }
+    // 3) 城池 / 关隘按各自势力与大小覆盖节点格
+    GD.CITY_DEFS.forEach(function (c) {
+      var key = c.big ? 'city_large' : 'city_small';
+      PixelArt.draw(ctx, key, c.gx * TILE, c.gy * TILE, MAP_SCALE, c.owner);
+    });
+    GD.PASS_DEFS.forEach(function (p) {
+      PixelArt.draw(ctx, 'pass', p.gx * TILE, p.gy * TILE, MAP_SCALE, 'other');
+    });
+    root.appendChild(canvas);
+  }
+
+  document.getElementById('factionSeg').addEventListener('click', function (e) {
+    if (e.target.tagName !== 'BUTTON') return;
+    faction = e.target.dataset.f;
+    [].forEach.call(this.children, function (b) { b.classList.toggle('active', b === e.target); });
+    renderGroups(); renderMap();
+  });
+  document.getElementById('scaleSeg').addEventListener('click', function (e) {
+    if (e.target.tagName !== 'BUTTON') return;
+    scale = parseInt(e.target.dataset.s, 10);
+    [].forEach.call(this.children, function (b) { b.classList.toggle('active', b === e.target); });
+    renderGroups();
+  });
+
+  renderGroups(); renderPalette(); renderMap();
+})();
+</script>
+</body>
+</html>
