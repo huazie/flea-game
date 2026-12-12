@@ -1,7 +1,7 @@
-# Three Kingdoms Strategy
+# Three Kingdoms · Divided Realms
 
 <p align="center">
-  <img src="../assets/images/sanguo.svg" alt="Three Kingdoms Strategy" width="200">
+  <img src="../assets/images/sanguo.svg" alt="Three Kingdoms · Divided Realms" width="200">
 </p>
 
 A zero-dependency browser pixel strategy game built around a **real-time, free-development** grand map — raise troops, manage internal affairs, and compete with Wei, Shu and Wu for the realm. No turns, no "end turn": time flows continuously and the player and AI act at the same time.

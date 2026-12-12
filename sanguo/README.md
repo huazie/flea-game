@@ -1,7 +1,7 @@
-# 三国策略
+# 三分天下
 
 <p align="center">
-  <img src="../assets/images/sanguo.svg" alt="三国策略" width="200">
+  <img src="../assets/images/sanguo.svg" alt="三分天下" width="200">
 </p>
 
 一款零依赖的浏览器像素策略游戏：**实时自由发展**的大地图——招兵买马、内政经营，与魏蜀吴逐鹿中原。无回合、无「结束回合」，时间连续流动，玩家与 AI 同时行动。
