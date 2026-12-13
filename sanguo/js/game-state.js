@@ -120,6 +120,10 @@
       clock: { day: 1, speed: 1, paused: false, accumulator: 0 },
       factions: factions,
       cities: cities,
+      // 关隘动态状态：初始中立（owner null）+ 驻军；被占领后归属势力、打通行军走廊
+      passes: GD.PASS_DEFS.map(function (p) {
+        return { id: p.id, owner: null, troops: 6000 };   // 驻军 6000：一夫当关，需大军方可夺取
+      }),
       generals: buildGenerals(),
       armies: [],                             // 迁移自 state.marchUnits（增加 path/generalId）
       events: { pending: [], history: [] },
@@ -141,6 +145,11 @@
     for (var i = 0; i < state.factions.length; i++) if (state.factions[i].id === id) return state.factions[i];
     return null;
   }
+  function passById(id) {
+    if (!state.passes) return null;
+    for (var i = 0; i < state.passes.length; i++) if (state.passes[i].id === id) return state.passes[i];
+    return null;
+  }
   function playerFaction() {
     for (var i = 0; i < state.factions.length; i++) if (state.factions[i].isPlayer) return state.factions[i];
     return null;
@@ -151,6 +160,6 @@
     createInitialState: createInitialState,
     getState: function () { return state; },
     on: on, off: off, emit: emit,
-    cityById: cityById, factionById: factionById, playerFaction: playerFaction
+    cityById: cityById, factionById: factionById, passById: passById, playerFaction: playerFaction
   };
 })(typeof window !== 'undefined' ? window : global);

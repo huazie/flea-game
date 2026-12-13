@@ -338,6 +338,16 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 }
 .od-title { font-size: 10px; color: var(--px-red); margin-bottom: 5px; font-weight: bold; }
 .od-btns { display: flex; flex-wrap: wrap; gap: 4px; }
+/* 出兵面板：目标分组列表（己方/关隘/各敌国），块级布局让组标题独占一行；
+   position:relative 作为兵数浮层的定位基准 */
+.od-targets { display: block; position: relative; }
+.od-targets .od-btn { display: inline-flex; align-items: baseline; margin: 0 3px 4px 0; }
+.od-targets .od-btn i { margin-left: 2px; }
+.od-group {
+  font-size: 9.5px; font-weight: bold; margin: 6px 0 3px; padding-left: 5px;
+  border-left: 3px solid var(--px-gold);
+}
+.od-group:first-child { margin-top: 0; }
 .od-btn {
   padding: 3px 6px; font-size: 10px; border: 2px solid var(--px-ink); border-radius: 0;
   background: var(--px-paper); color: var(--px-ink); box-shadow: 2px 2px 0 var(--px-ink); cursor: pointer;
@@ -345,6 +355,31 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 .od-btn:hover:not(:disabled) { background: var(--px-gold); }
 .od-btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
 .od-btn:disabled { opacity: .45; cursor: default; }
+.od-btn.is-active { background: var(--px-gold); box-shadow: 1px 1px 0 var(--px-ink); }  /* 进攻面板选中的目标城 */
+/* 出兵面板：自定义兵数输入行 */
+.od-numrow { display: flex; gap: 4px; margin-top: 5px; }
+.od-num {
+  flex: 1; min-width: 0; padding: 3px 5px; font-size: 11px; font-family: inherit;
+  border: 2px solid var(--px-ink); border-radius: 0; background: var(--px-paper); color: var(--px-ink);
+  box-shadow: inset 2px 2px 0 rgba(27, 27, 41, .12);
+}
+.od-num:focus { outline: none; border-color: var(--px-red); }
+.od-num::-webkit-outer-spin-button, .od-num::-webkit-inner-spin-button { opacity: 1; }
+.od-confirm { flex: 0 0 auto; background: var(--px-red); color: var(--px-white); font-weight: bold; }
+.od-confirm:hover:not(:disabled) { background: var(--px-gold); color: var(--px-ink); }
+/* 出兵面板：目标按钮保持原有内联排布不换行；兵数选择由 positionPick() 移动到
+   被点按钮所在那一行的末尾，作为块级元素自然排到该行正下方，左对齐、宽度撑满容器；
+   同一行点第一个/第二个按钮，模块都出现在该行下方同一位置，不遮挡其他按钮、不横向溢出 */
+.od-pick {
+  width: 100%; box-sizing: border-box; clear: both;
+  margin: 3px 0 4px; padding: 5px 6px 6px;
+  border: 2px solid var(--px-ink); border-left: 3px solid var(--px-gold);
+  background: var(--px-paper); box-shadow: 2px 2px 0 rgba(27, 27, 41, .14);
+}
+.od-pick .od-title { margin-bottom: 4px; }
+.od-pick .od-title i { color: var(--px-slate); font-weight: normal; }
+.od-pick .od-numrow { margin-top: 0; }
+.od-pick .od-btns { margin-top: 5px; }
 .od-hint { margin-top: 5px; font-size: 9.5px; line-height: 1.5; color: var(--px-slate); }
 .op-empty { font-size: 10px; color: var(--px-slate); text-align: center; padding: 6px; }
 
@@ -390,6 +425,25 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
   display: block; width: 16px; height: 16px; /* 严格 1× 像素，不缩放 */
   image-rendering: pixelated; image-rendering: crisp-edges;
 }
+/* 操作栏图标一览：9 个图标 + 功能，两列网格 */
+.help-ops { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px 12px; }
+.help-op {
+  display: flex; align-items: center; gap: 7px; font-size: 11.5px; line-height: 1.4;
+  color: var(--px-ink); background: var(--px-white); border-left: 3px solid var(--px-sand); padding: 4px 7px;
+}
+.help-op b { color: var(--px-red); }
+.help-op i.help-sprite {
+  width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center;
+  flex: none; border-radius: 0; border: 2px solid var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-ink); background: var(--px-paper); overflow: hidden;
+}
+.help-tip { margin-top: 7px; }
+/* 攻城 vs 攻关对比表：紧凑像素风，与 help-line 同源配色 */
+.help-cmp { width: 100%; border-collapse: collapse; font-size: 11px; line-height: 1.5; color: var(--px-ink); }
+.help-cmp th, .help-cmp td { border: 1px solid var(--px-slate); padding: 4px 6px; text-align: left; vertical-align: middle; background: var(--px-white); }
+.help-cmp thead th { background: var(--px-sand); color: var(--px-red); text-align: center; white-space: nowrap; }
+.help-cmp thead th:first-child { color: var(--px-ink); }
+.help-cmp tbody td:first-child { color: var(--px-red); white-space: nowrap; }
 .log-list {
   max-height: 120px; overflow-y: auto; padding: 6px 8px;
   background: var(--px-ink); border: 2px solid var(--px-ink);
@@ -484,8 +538,13 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
   font-size: 11px; line-height: 1.5; padding: 4px 6px;
 }
 #stage.force-landscape .help-swatch { font-size: 11px; }
+#stage.force-landscape .help-ops { grid-template-columns: repeat(2, 1fr); gap: 4px 10px; }
+#stage.force-landscape .help-op { font-size: 11px; padding: 3px 6px; }
+#stage.force-landscape .help-op i.help-sprite { width: 14px; height: 14px; }
 #stage.force-landscape .help-sprite i.help-sprite { width: 14px; height: 14px; }
 #stage.force-landscape .help-sprite canvas.sprite-thumb { width: 14px; height: 14px; }
+#stage.force-landscape .help-cmp { font-size: 10.5px; }
+#stage.force-landscape .help-cmp th, #stage.force-landscape .help-cmp td { padding: 3px 5px; }
 #stage.force-landscape .log-list { max-height: 84px; }
 #stage.force-landscape .help-note { padding: 8px 12px; font-size: 10.5px; line-height: 1.6; }
 /* 横屏城池卡（紧凑版）：贴合点击位置弹出（placeCard 自由贴点），
@@ -501,6 +560,7 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 #stage.force-landscape .ops-bar { gap: 3px; }
 #stage.force-landscape .op-btn { padding: 4px 1px; }
 #stage.force-landscape .od-hint { font-size: 9px; }
+#stage.force-landscape .od-pick { padding: 4px 5px 5px; }
 /* 横屏逻辑宽=物理高，(max-width:560px) 的 100vw-96px 口径失真；按 stage 逻辑宽放宽（预留 48px 给逻辑右上角 ? 按钮），保证速度/城/势力全显示一行放得下 */
 #stage.force-landscape .hud { max-width: calc(100% - 48px); }
 #stage.force-landscape .float-card::-webkit-scrollbar { width: 10px; }
@@ -513,5 +573,6 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
   .ops-bar { gap: 3px; }
   .op-btn { padding: 4px 1px; }
   .od-hint { font-size: 9px; }
+  .od-pick { padding: 4px 5px 5px; }
   .float-card::-webkit-scrollbar { width: 10px; }
 }

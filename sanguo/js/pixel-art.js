@@ -163,9 +163,10 @@
       '..KPPPPPPPPPPK..','KKKKKKKKKKKKKKKK','KPPPPPPPPPPPPPPK','KPKK11111111KKPK',
       'KPPK11111111KPPK','KPPK1dddddd1KPPK','KPPKKKKKKKKKKPPK','KKKKKKKKKKKKKKKK'
     ],
-    // 关隘：左右灰岩双峰夹一座横跨木门楼 + 栅栏门（中立，无势力色）；与城池的方墙剪影不同。
+    // 关隘：左右灰岩双峰夹一座横跨木门楼 + 栅栏门；两峰间插一面旗（P=归属势力主色，
+    // 中立时染群雄木棕）。与城池的方墙剪影不同。
     pass: [
-      '................','................','K3K..........K3K','K333K......K333K',
+      '................','................','K3K....KK....K3K','K333K.PPPP.K333K',
       'K33333K..K33333K','K333333KK333333K','KKKKKKKKKKKKKKKK','..KddddddddddK..',
       '..Kd6d6d6d6d6K..','..KdKKKKKKKKdK..',      '..KdK666666KdK..','..KdK6d6d6d6dK..',
       '..KdK6d6d6d6dK..','..KdKKKKKKKKdK..','..KddddddddddK..','..KKKKKKKKKKKK..'

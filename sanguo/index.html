@@ -441,6 +441,16 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 }
 .od-title { font-size: 10px; color: var(--px-red); margin-bottom: 5px; font-weight: bold; }
 .od-btns { display: flex; flex-wrap: wrap; gap: 4px; }
+/* 出兵面板：目标分组列表（己方/关隘/各敌国），块级布局让组标题独占一行；
+   position:relative 作为兵数浮层的定位基准 */
+.od-targets { display: block; position: relative; }
+.od-targets .od-btn { display: inline-flex; align-items: baseline; margin: 0 3px 4px 0; }
+.od-targets .od-btn i { margin-left: 2px; }
+.od-group {
+  font-size: 9.5px; font-weight: bold; margin: 6px 0 3px; padding-left: 5px;
+  border-left: 3px solid var(--px-gold);
+}
+.od-group:first-child { margin-top: 0; }
 .od-btn {
   padding: 3px 6px; font-size: 10px; border: 2px solid var(--px-ink); border-radius: 0;
   background: var(--px-paper); color: var(--px-ink); box-shadow: 2px 2px 0 var(--px-ink); cursor: pointer;
@@ -448,6 +458,31 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 .od-btn:hover:not(:disabled) { background: var(--px-gold); }
 .od-btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
 .od-btn:disabled { opacity: .45; cursor: default; }
+.od-btn.is-active { background: var(--px-gold); box-shadow: 1px 1px 0 var(--px-ink); }  /* 进攻面板选中的目标城 */
+/* 出兵面板：自定义兵数输入行 */
+.od-numrow { display: flex; gap: 4px; margin-top: 5px; }
+.od-num {
+  flex: 1; min-width: 0; padding: 3px 5px; font-size: 11px; font-family: inherit;
+  border: 2px solid var(--px-ink); border-radius: 0; background: var(--px-paper); color: var(--px-ink);
+  box-shadow: inset 2px 2px 0 rgba(27, 27, 41, .12);
+}
+.od-num:focus { outline: none; border-color: var(--px-red); }
+.od-num::-webkit-outer-spin-button, .od-num::-webkit-inner-spin-button { opacity: 1; }
+.od-confirm { flex: 0 0 auto; background: var(--px-red); color: var(--px-white); font-weight: bold; }
+.od-confirm:hover:not(:disabled) { background: var(--px-gold); color: var(--px-ink); }
+/* 出兵面板：目标按钮保持原有内联排布不换行；兵数选择由 positionPick() 移动到
+   被点按钮所在那一行的末尾，作为块级元素自然排到该行正下方，左对齐、宽度撑满容器；
+   同一行点第一个/第二个按钮，模块都出现在该行下方同一位置，不遮挡其他按钮、不横向溢出 */
+.od-pick {
+  width: 100%; box-sizing: border-box; clear: both;
+  margin: 3px 0 4px; padding: 5px 6px 6px;
+  border: 2px solid var(--px-ink); border-left: 3px solid var(--px-gold);
+  background: var(--px-paper); box-shadow: 2px 2px 0 rgba(27, 27, 41, .14);
+}
+.od-pick .od-title { margin-bottom: 4px; }
+.od-pick .od-title i { color: var(--px-slate); font-weight: normal; }
+.od-pick .od-numrow { margin-top: 0; }
+.od-pick .od-btns { margin-top: 5px; }
 .od-hint { margin-top: 5px; font-size: 9.5px; line-height: 1.5; color: var(--px-slate); }
 .op-empty { font-size: 10px; color: var(--px-slate); text-align: center; padding: 6px; }
 
@@ -493,6 +528,25 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
   display: block; width: 16px; height: 16px; /* 严格 1× 像素，不缩放 */
   image-rendering: pixelated; image-rendering: crisp-edges;
 }
+/* 操作栏图标一览：9 个图标 + 功能，两列网格 */
+.help-ops { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px 12px; }
+.help-op {
+  display: flex; align-items: center; gap: 7px; font-size: 11.5px; line-height: 1.4;
+  color: var(--px-ink); background: var(--px-white); border-left: 3px solid var(--px-sand); padding: 4px 7px;
+}
+.help-op b { color: var(--px-red); }
+.help-op i.help-sprite {
+  width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center;
+  flex: none; border-radius: 0; border: 2px solid var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-ink); background: var(--px-paper); overflow: hidden;
+}
+.help-tip { margin-top: 7px; }
+/* 攻城 vs 攻关对比表：紧凑像素风，与 help-line 同源配色 */
+.help-cmp { width: 100%; border-collapse: collapse; font-size: 11px; line-height: 1.5; color: var(--px-ink); }
+.help-cmp th, .help-cmp td { border: 1px solid var(--px-slate); padding: 4px 6px; text-align: left; vertical-align: middle; background: var(--px-white); }
+.help-cmp thead th { background: var(--px-sand); color: var(--px-red); text-align: center; white-space: nowrap; }
+.help-cmp thead th:first-child { color: var(--px-ink); }
+.help-cmp tbody td:first-child { color: var(--px-red); white-space: nowrap; }
 .log-list {
   max-height: 120px; overflow-y: auto; padding: 6px 8px;
   background: var(--px-ink); border: 2px solid var(--px-ink);
@@ -587,8 +641,13 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
   font-size: 11px; line-height: 1.5; padding: 4px 6px;
 }
 #stage.force-landscape .help-swatch { font-size: 11px; }
+#stage.force-landscape .help-ops { grid-template-columns: repeat(2, 1fr); gap: 4px 10px; }
+#stage.force-landscape .help-op { font-size: 11px; padding: 3px 6px; }
+#stage.force-landscape .help-op i.help-sprite { width: 14px; height: 14px; }
 #stage.force-landscape .help-sprite i.help-sprite { width: 14px; height: 14px; }
 #stage.force-landscape .help-sprite canvas.sprite-thumb { width: 14px; height: 14px; }
+#stage.force-landscape .help-cmp { font-size: 10.5px; }
+#stage.force-landscape .help-cmp th, #stage.force-landscape .help-cmp td { padding: 3px 5px; }
 #stage.force-landscape .log-list { max-height: 84px; }
 #stage.force-landscape .help-note { padding: 8px 12px; font-size: 10.5px; line-height: 1.6; }
 /* 横屏城池卡（紧凑版）：贴合点击位置弹出（placeCard 自由贴点），
@@ -604,6 +663,7 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 #stage.force-landscape .ops-bar { gap: 3px; }
 #stage.force-landscape .op-btn { padding: 4px 1px; }
 #stage.force-landscape .od-hint { font-size: 9px; }
+#stage.force-landscape .od-pick { padding: 4px 5px 5px; }
 /* 横屏逻辑宽=物理高，(max-width:560px) 的 100vw-96px 口径失真；按 stage 逻辑宽放宽（预留 48px 给逻辑右上角 ? 按钮），保证速度/城/势力全显示一行放得下 */
 #stage.force-landscape .hud { max-width: calc(100% - 48px); }
 #stage.force-landscape .float-card::-webkit-scrollbar { width: 10px; }
@@ -616,6 +676,7 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
   .ops-bar { gap: 3px; }
   .op-btn { padding: 4px 1px; }
   .od-hint { font-size: 9px; }
+  .od-pick { padding: 4px 5px 5px; }
   .float-card::-webkit-scrollbar { width: 10px; }
 }
 
@@ -696,8 +757,67 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           <div class="help-line"><b>点选详情</b> — 点城池/关隘，右侧弹出的卡片看兵力·粮钱·建筑·相邻</div>
           <div class="help-line"><b>展开详情</b> — 点左上 HUD 展开速度·城池·金粮兵；再点一次收起</div>
           <div class="help-line"><b>手机横屏</b> — 竖屏打开自动转为横屏；横握手机即为正向，方向反了点顶部「翻转」，顶部提示条可点「收起▲」让出画面</div>
-          <div class="help-line"><b>可玩闭环</b> — 内政 / 出兵 / 武将 / 外交 / 科技将在后续版本开放</div>
         </div>
+      </div>
+      <div class="help-sec">
+        <h3>操作栏 · 9 个图标各做什么</h3>
+        <div class="help-ops">
+          <div class="help-op"><i class="help-sprite" data-sprite="tax"></i><span><b>税收</b> ✅ 调税率，高税多金但降民心</span></div>
+          <div class="help-op"><i class="help-sprite" data-sprite="farm"></i><span><b>开发</b> ✅ 花钱提升商业/农业</span></div>
+          <div class="help-op"><i class="help-sprite" data-sprite="build"></i><span><b>建造</b> ✅ 建/升级 6 类建筑</span></div>
+          <div class="help-op"><i class="help-sprite" data-sprite="recruit"></i><span><b>征兵</b> ✅ 花钱粮招兵</span></div>
+          <div class="help-op"><i class="help-sprite" data-sprite="attack"></i><span><b>出兵</b> ✅ 调兵 / 攻城 / 占关</span></div>
+          <div class="help-op"><i class="help-sprite" data-sprite="defend"></i><span><b>防守</b> ⛔ 后续开放</span></div>
+          <div class="help-op"><i class="help-sprite" data-sprite="scout"></i><span><b>侦察</b> ⛔ 后续开放</span></div>
+          <div class="help-op"><i class="help-sprite" data-sprite="diplomacy"></i><span><b>外交</b> ⛔ Wave 3 开放</span></div>
+          <div class="help-op"><i class="help-sprite" data-sprite="talent"></i><span><b>招揽</b> ⛔ Wave 3 开放</span></div>
+        </div>
+        <div class="help-line help-tip">选中己方城池才亮起；点亮的图标点开会展开参数面板，灰色的点一下会告诉你原因。</div>
+      </div>
+      <div class="help-sec">
+        <h3>内政 · 点选己方城池</h3>
+        <div class="help-grid">
+          <div class="help-line"><b>税收</b> — 5%~30% 六档，高税提产但降民心；每次 1 政令点</div>
+          <div class="help-line"><b>开发</b> — 8000 金，商业/农业各 +12，提升粮钱产出</div>
+          <div class="help-line"><b>建造</b> — 6 类建筑、每城 4 槽、每类最高 3 级；城墙 +8000 城防</div>
+          <div class="help-line"><b>征兵</b> — 0.55 金 + 0.35 粮/兵，兵舍/魅力提升单次上限</div>
+        </div>
+      </div>
+      <div class="help-sec">
+        <h3>出兵 · 操作面板第 5 项</h3>
+        <div class="help-grid">
+          <div class="help-line"><b>选目标</b> — 己方城调兵进驻 / 敌城攻打 / 关隘占领；按势力分组</div>
+          <div class="help-line"><b>从关隘出兵</b> — 占领后选关隘，驻军可作出发节点；点未占关隘可反向选出发地攻打</div>
+          <div class="help-line"><b>选兵数</b> — 快捷档只填充输入框，可自定义；至少 1000 兵，出征即扣兵、扣 1 政令点</div>
+          <div class="help-line"><b>行军战斗</b> — 每段 3 日，仅经己方走廊；胜留驻 40%战力、退回 60%兵，败守军折至 75%、残部退回 50%</div>
+          <div class="help-line"><b>待开放</b> — 防守 / 侦察 / 外交 / 招揽 / 武将 / 科技将在后续版本开放</div>
+        </div>
+      </div>
+      <div class="help-sec">
+        <h3>战斗 · 双方兵力怎么算</h3>
+        <div class="help-grid">
+          <div class="help-line"><b>攻方战力</b> — 出征兵 × 45%（攻城/攻关通用）</div>
+          <div class="help-line"><b>守方战力</b> — 守军 × 50% + 城防加成</div>
+          <div class="help-line"><b>城池加成</b> — 仅建「城墙」才 +8000</div>
+          <div class="help-line"><b>关隘加成</b> — 天险恒 +8000（无需城墙）</div>
+        </div>
+        <div class="help-line help-tip"><b>判定</b> — 攻方战力 &gt; 守方战力才算胜，相等算败</div>
+        <div class="help-line help-tip"><b>胜</b> — 目标留驻 = 攻方战力 × 40%（≈出征兵 × 18%），出发地回收 60% 出征兵；城易主/关被占并染旗</div>
+        <div class="help-line help-tip"><b>败</b> — 目标守军降到 75%，出发地回收 50% 出征兵（不至于空城）</div>
+        <div class="help-line help-tip"><b>友方进驻</b> — 不战斗，兵力 100% 并入目标</div>
+        <div class="help-line help-tip"><b>例</b> — 3 万兵打中立关（驻军 6000）：攻 13,500 vs 守 11,000 → 胜，关上留 5,400，出发城回 18,000</div>
+      </div>
+      <div class="help-sec">
+        <h3>攻城 vs 攻关 · 并排对比</h3>
+        <table class="help-cmp">
+          <thead><tr><th>对比项</th><th>攻敌方城池</th><th>攻 / 占关隘</th></tr></thead>
+          <tbody>
+            <tr><td>守方加成</td><td>守军 × 50% + 城墙 8000<br>（需先建城墙）</td><td>驻军 × 50% + 天险 8000<br>（恒有）</td></tr>
+            <tr><td>胜了以后</td><td>城易主、涂色换旗</td><td>关被占、走廊打通</td></tr>
+            <tr><td>其余规则</td><td colspan="2">攻方战力、胜败结算完全相同</td></tr>
+          </tbody>
+        </table>
+        <div class="help-line help-tip"><b>记住</b> — 只有「加成来源」和「赢了之后」不同；攻关固定多 8000 门槛，要带更多兵。</div>
       </div>
       <div class="help-sec">
         <h3>事件日志</h3>
@@ -728,7 +848,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         </div>
       </div>
       <p class="help-note">18×12 瓦片大陆 · 16 城 + 2 关隘 · 每城 3 格辖区以连片色块呈现（透明度表示距城远近）。<br>
-        本原型演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；内政操作、玩家出兵、武将/外交/科技<b>尚未开放</b>。单文件自包含，无外部依赖。</p>
+        本作演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；<b>内政（税收/开发/建造/征兵）与出兵（调兵/攻城/占关）已开放</b>，武将/外交/科技/旬事件将在后续版本开放。单文件自包含，无外部依赖。</p>
     </div>
   </div>
 
@@ -906,9 +1026,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       '..KPPPPPPPPPPK..','KKKKKKKKKKKKKKKK','KPPPPPPPPPPPPPPK','KPKK11111111KKPK',
       'KPPK11111111KPPK','KPPK1dddddd1KPPK','KPPKKKKKKKKKKPPK','KKKKKKKKKKKKKKKK'
     ],
-    // 关隘：左右灰岩双峰夹一座横跨木门楼 + 栅栏门（中立，无势力色）；与城池的方墙剪影不同。
+    // 关隘：左右灰岩双峰夹一座横跨木门楼 + 栅栏门；两峰间插一面旗（P=归属势力主色，
+    // 中立时染群雄木棕）。与城池的方墙剪影不同。
     pass: [
-      '................','................','K3K..........K3K','K333K......K333K',
+      '................','................','K3K....KK....K3K','K333K.PPPP.K333K',
       'K33333K..K33333K','K333333KK333333K','KKKKKKKKKKKKKKKK','..KddddddddddK..',
       '..Kd6d6d6d6d6K..','..KdKKKKKKKKdK..',      '..KdK666666KdK..','..KdK6d6d6d6dK..',
       '..KdK6d6d6d6dK..','..KdKKKKKKKKdK..','..KddddddddddK..','..KKKKKKKKKKKK..'
@@ -1300,23 +1421,24 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     { id: 'changshan', name: '常山', province: '冀州', gx: 11, gy: 1,  owner: 'wei', big: false, farm: '真定',   market: '元氏',   troops: 30000, food: 48000, gold: 19000, buildings: ['农田', '粮仓'],       neighbors: ['yecheng', 'jinyang', 'beihai'] },
     { id: 'shangdang', name: '上党', province: '并州', gx: 9,  gy: 3,  owner: 'wei', big: false, farm: '壶关',   market: '长子',   troops: 28000, food: 41000, gold: 15000, buildings: ['兵舍', '城墙'],       neighbors: ['jinyang', 'changan', 'yecheng'] },
     { id: 'yecheng',   name: '邺城', province: '冀州', gx: 12, gy: 3,  owner: 'wei', big: true,  farm: '魏郡',   market: '邯郸',   troops: 51000, food: 66000, gold: 35000, buildings: ['城墙', '兵舍'],       neighbors: ['changshan', 'shangdang', 'guandu'] },
-    { id: 'beihai',    name: '北海', province: '青州', gx: 15, gy: 3,  owner: 'wu',  big: false, farm: '临淄',   market: '寿光',   troops: 26000, food: 47000, gold: 22000, buildings: ['粮仓', '市场'],       neighbors: ['pengcheng', 'changshan'] },
+    { id: 'beihai',    name: '北海', province: '青州', gx: 15, gy: 3,  owner: 'wu',  big: false, farm: '临淄',   market: '寿光',   troops: 26000, food: 47000, gold: 22000, buildings: ['粮仓', '市场'],       neighbors: ['pengcheng', 'changshan', 'jinan'] },
     { id: 'changan',   name: '长安', province: '司隶', gx: 3,  gy: 4,  owner: 'wei', big: true,  farm: '京兆',   market: '冯翊',   troops: 45000, food: 62000, gold: 30000, buildings: ['城墙', '粮仓', '兵舍'], neighbors: ['luoyang', 'shangdang'] },
     { id: 'jinan',     name: '济南', province: '青州', gx: 13, gy: 4,  owner: 'wu',  big: false, farm: '历城',   market: '东平陵', troops: 24000, food: 44000, gold: 20000, buildings: ['市场', '农田'],       neighbors: ['beihai', 'puyang'] },
     { id: 'luoyang',   name: '洛阳', province: '司隶', gx: 7,  gy: 5,  owner: 'wei', big: true,  farm: '河南',   market: '河内',   troops: 58000, food: 71000, gold: 42000, buildings: ['城墙', '市场', '人才府'], neighbors: ['changan', 'chenliu', 'hulao'] },
-    { id: 'puyang',    name: '濮阳', province: '兖州', gx: 10, gy: 5,  owner: 'wei', big: false, farm: '东郡',   market: '范阳',   troops: 38000, food: 52000, gold: 26000, buildings: ['兵舍', '市场'],       neighbors: ['chenliu', 'xuchang', 'pengcheng'] },
+    { id: 'puyang',    name: '濮阳', province: '兖州', gx: 10, gy: 5,  owner: 'wei', big: false, farm: '东郡',   market: '范阳',   troops: 38000, food: 52000, gold: 26000, buildings: ['兵舍', '市场'],       neighbors: ['chenliu', 'xuchang', 'pengcheng', 'jinan'] },
     { id: 'chenliu',   name: '陈留', province: '兖州', gx: 8,  gy: 6,  owner: 'wei', big: false, farm: '开封',   market: '济阴',   troops: 33000, food: 49000, gold: 28000, buildings: ['市场', '粮仓'],       neighbors: ['puyang', 'luoyang', 'hulao', 'guandu'] },
     { id: 'pengcheng', name: '彭城', province: '徐州', gx: 14, gy: 6,  owner: 'wu',  big: false, farm: '沛县',   market: '吕县',   troops: 35000, food: 56000, gold: 31000, buildings: ['兵舍', '农田'],       neighbors: ['xiapi', 'puyang', 'beihai'] },
-    { id: 'xuchang',   name: '许昌', province: '豫州', gx: 7,  gy: 8,  owner: 'shu', big: true,  farm: '颍川',   market: '长社',   troops: 42000, food: 58000, gold: 27000, buildings: ['城墙', '农田'],       neighbors: ['runan', 'puyang', 'guandu'] },
-    { id: 'runan',     name: '汝南', province: '豫州', gx: 10, gy: 9,  owner: 'shu', big: false, farm: '上蔡',   market: '新息',   troops: 31000, food: 50000, gold: 21000, buildings: ['农田', '市场'],       neighbors: ['xuchang', 'wan', 'xiapi'] },
+    { id: 'xuchang',   name: '许昌', province: '豫州', gx: 7,  gy: 8,  owner: 'shu', big: true,  farm: '颍川',   market: '长社',   troops: 42000, food: 58000, gold: 27000, buildings: ['城墙', '农田'],       neighbors: ['runan', 'puyang', 'guandu', 'wan'] },
+    { id: 'runan',     name: '汝南', province: '豫州', gx: 10, gy: 9,  owner: 'shu', big: false, farm: '上蔡',   market: '新息',   troops: 31000, food: 50000, gold: 21000, buildings: ['农田', '市场'],       neighbors: ['xuchang', 'wan', 'xiapi', 'xiangyang'] },
     { id: 'wan',       name: '宛',   province: '荆州', gx: 8,  gy: 10, owner: 'shu', big: false, farm: '南阳',   market: '新野',   troops: 34000, food: 55000, gold: 20000, buildings: ['兵舍', '农田'],       neighbors: ['xiangyang', 'runan', 'xuchang'] },
     { id: 'xiangyang', name: '襄阳', province: '荆州', gx: 6,  gy: 11, owner: 'shu', big: true,  farm: '樊城',   market: '宜城',   troops: 36000, food: 61000, gold: 23000, buildings: ['城墙', '粮仓'],       neighbors: ['wan', 'runan'] },
     { id: 'xiapi',     name: '下邳', province: '徐州', gx: 16, gy: 6,  owner: 'wu',  big: false, farm: '淮阴',   market: '广陵',   troops: 29000, food: 51000, gold: 24000, buildings: ['粮仓', '市场'],       neighbors: ['pengcheng', 'runan'] }
   ];
 
   var PASS_DEFS = [
-    { id: 'hulao',  name: '虎牢关', gx: 9,  gy: 6, connects: '洛阳 ↔ 陈留',       note: '司隶—兖州咽喉，占领后通行无阻' },
-    { id: 'guandu', name: '官渡',   gx: 10, gy: 7, connects: '许昌 ↔ 邺城 / 陈留', note: '豫州—冀州咽喉，中期争夺焦点' }
+    // link：关隘连通的城池 id（行军寻路用，与 connects 展示文案对应）
+    { id: 'hulao',  name: '虎牢关', gx: 9,  gy: 6, connects: '洛阳 ↔ 陈留',       link: ['luoyang', 'chenliu'],          note: '司隶—兖州咽喉，占领后通行无阻' },
+    { id: 'guandu', name: '官渡',   gx: 10, gy: 7, connects: '许昌 ↔ 邺城 / 陈留', link: ['xuchang', 'yecheng', 'chenliu'], note: '豫州—冀州咽喉，中期争夺焦点' }
   ];
 
   var GRID_COLS = 18, GRID_ROWS = 12, TILE_PX = 48;
@@ -1370,6 +1492,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   [[13,2],[14,2],[15,2],[16,3],[2,7],[3,8],[4,9],[12,8],[13,9],[11,10],[5,2],[2,3]].forEach(function (p) { FOREST[key(p[0], p[1])] = 1; });
 
   // 道路：连接相邻城池/关隘的直线，记录每个瓦片连向哪些相邻格（dirs），供渲染按方向画线
+  // 同时缓存每条边建路时用的有序折线到 ROAD_PATHS——Bresenham 方向不对称（A→B 与 B→A 可能走不同格），
+  // 行军必须复用建路时的同一条折线，否则会走岔到没有道路的格子上。
+  var ROAD_PATHS = {};
   function buildRoads() {
     var roads = {}, done = {}, nodes = {};
     CITY_DEFS.concat(PASS_DEFS).forEach(function (n) { nodes[n.id] = n; });
@@ -1392,15 +1517,17 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         done[pair] = 1;
         var t = nodes[nid];
         if (!t) return;
-        link(linePoints([c.gx, c.gy], [t.gx, t.gy]));
+        var cells = linePoints([c.gx, c.gy], [t.gx, t.gy]);
+        link(cells);
+        ROAD_PATHS[pair] = cells;                 // 建路折线（保持 c→t 方向），供行军复用
       });
     });
     return roads;
   }
   var ROADS = buildRoads();
 
-  var NODE_MAP = {};
-  CITY_DEFS.concat(PASS_DEFS).forEach(function (n) { NODE_MAP[key(n.gx, n.gy)] = n; });
+  var NODE_MAP = {}, NODE_BY_ID = {};
+  CITY_DEFS.concat(PASS_DEFS).forEach(function (n) { NODE_MAP[key(n.gx, n.gy)] = n; NODE_BY_ID[n.id] = n; });
 
   function terrainAt(x, y) {
     var k = key(x, y);
@@ -1417,8 +1544,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       return { sprite: 'river', anim: 'river' };
     }
     if (MOUNT_N[k] || MOUNT_W[k] || MOUNT_S[k]) return { sprite: h % 3 === 0 ? 'mountain_snow' : 'mountain' };
-    if (FOREST[k]) return { sprite: h % 4 === 0 ? 'forest_bamboo' : 'forest' };
+    // 有道路经过的格优先铺路，避免行军沿路走时个别格被树林盖住、看着「脱离道路」
     if (ROADS[k]) return { sprite: 'road', dirs: ROADS[k] };
+    if (FOREST[k]) return { sprite: h % 4 === 0 ? 'forest_bamboo' : 'forest' };
     return { sprite: h % 7 === 0 ? 'plain_farm' : 'plain' };
   }
 
@@ -1426,6 +1554,14 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     CITY_DEFS: CITY_DEFS, PASS_DEFS: PASS_DEFS,
     GRID_COLS: GRID_COLS, GRID_ROWS: GRID_ROWS, TILE_PX: TILE_PX,
     terrainAt: terrainAt,
+    linePoints: linePoints,   // 道路与行军共用的 Bresenham 折线，保证部队沿道路像素走
+    roadPath: function (idA, idB) {                 // 建路时的有序折线，返回方向始终从 idA 到 idB
+      var a = NODE_BY_ID[idA], b = NODE_BY_ID[idB];
+      if (!a || !b) return [[0, 0], [0, 0]];
+      var pts = ROAD_PATHS[[idA, idB].sort().join('|')];
+      if (!pts) return linePoints([a.gx, a.gy], [b.gx, b.gy]);  // 无直连边：直线兜底（正常寻路每段都是直连）
+      return (pts[0][0] === a.gx && pts[0][1] === a.gy) ? pts : pts.slice().reverse();
+    },
     nodeAt: function (x, y) { return NODE_MAP[key(x, y)] || null; },
     cityById: function (id) {
       for (var i = 0; i < CITY_DEFS.length; i++) if (CITY_DEFS[i].id === id) return CITY_DEFS[i];
@@ -1560,6 +1696,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       clock: { day: 1, speed: 1, paused: false, accumulator: 0 },
       factions: factions,
       cities: cities,
+      // 关隘动态状态：初始中立（owner null）+ 驻军；被占领后归属势力、打通行军走廊
+      passes: GD.PASS_DEFS.map(function (p) {
+        return { id: p.id, owner: null, troops: 6000 };   // 驻军 6000：一夫当关，需大军方可夺取
+      }),
       generals: buildGenerals(),
       armies: [],                             // 迁移自 state.marchUnits（增加 path/generalId）
       events: { pending: [], history: [] },
@@ -1581,6 +1721,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     for (var i = 0; i < state.factions.length; i++) if (state.factions[i].id === id) return state.factions[i];
     return null;
   }
+  function passById(id) {
+    if (!state.passes) return null;
+    for (var i = 0; i < state.passes.length; i++) if (state.passes[i].id === id) return state.passes[i];
+    return null;
+  }
   function playerFaction() {
     for (var i = 0; i < state.factions.length; i++) if (state.factions[i].isPlayer) return state.factions[i];
     return null;
@@ -1591,7 +1736,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     createInitialState: createInitialState,
     getState: function () { return state; },
     on: on, off: off, emit: emit,
-    cityById: cityById, factionById: factionById, playerFaction: playerFaction
+    cityById: cityById, factionById: factionById, passById: passById, playerFaction: playerFaction
   };
 })(typeof window !== 'undefined' ? window : global);
 
@@ -1880,6 +2025,240 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 })(typeof window !== 'undefined' ? window : global);
 
 /**
+ * 三国策略游戏 · 军事系统（Wave 2 · military）
+ * 依赖：game-state.js、command.js、game-data.js、pixel-art.js（势力名）
+ * 职责：attack 出兵（march）/ 每日行军推进与战斗结算（settleMarch）。
+ *      输入 (state, params, faction)，返回 { ok, msg, ... }，只改 GameState，不碰 DOM。
+ *      战报（出兵/攻下/受挫/进驻）统一由本系统写入 GS.log——AI 与玩家共用一套格式。
+ * 公式常量集中在顶部 PARAMS（迁移自 prototype.js 旧值，保持 Wave 0 数值基线）。
+ */
+(function (global) {
+  'use strict';
+
+  var GS = global.GameState;
+  var CMD = global.Command;
+  var GD = global.GameData;
+  var PA = global.PixelArt;
+  if (!GS || !CMD || !GD) throw new Error('game-state.js / command.js / game-data.js must load first');
+
+  // ---------- 可调参数（迁移自 prototype.js updateMarch，数值保持现值） ----------
+  var PARAMS = {
+    marchDays: 3,            // 行军耗时（游戏日）
+    minTroops: 1000,         // 单次出兵下限（防误操把城池搬空）
+    atkPct: 0.45,            // 攻方战力 = 出征兵力 × 此值
+    defPct: 0.5,             // 守方战力 = 守军 × 此值
+    wallBonus: 8000,         // 有城墙的守方固定加成
+    winCapturePct: 0.4,      // 胜：攻方战力 × 此值 = 进驻新占城兵力
+    winSurvivorPct: 0.6,     // 胜：出征兵力 × 此值 = 幸存返出发城（对齐旧版 src*0.6 语义）
+    loseSurvivorPct: 0.5     // 败：出征兵力 × 此值 = 残部退回（AI 全城兵出征败不至空城连锁崩盘）
+  };
+
+  var armySeq = 0;           // army id 序号：4× 快进连发多路兵防 id 碰撞
+
+  function factionName(id) {
+    return (PA && PA.FACTIONS[id] && PA.FACTIONS[id].name) || '中立';
+  }
+  function pushLog(text) {
+    var s = GS.getState();
+    s.log.push(text);
+    if (s.log.length > 12) s.log.shift();
+  }
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  // ---------- 路网图：城↔城（CITY_DEFS.neighbors，剔除关隘 id）+ 城↔关（PASS_DEFS.link） ----------
+  // 邻接按无向图规范化（数据曾出现单向边如 济南→濮阳 缺反向），缺反向边自动补齐
+  var routeCache = null;
+  function graph() {
+    if (routeCache) return routeCache;
+    var g = {};
+    GD.CITY_DEFS.forEach(function (c) { g[c.id] = []; });
+    GD.CITY_DEFS.forEach(function (c) {
+      (c.neighbors || []).forEach(function (id) {
+        if (!GD.cityById(id)) return;                      // 关隘 id 不在城图里，由 link 补
+        if (g[c.id].indexOf(id) < 0) g[c.id].push(id);
+        if (g[id] && g[id].indexOf(c.id) < 0) g[id].push(c.id);
+      });
+    });
+    GD.PASS_DEFS.forEach(function (p) {
+      g[p.id] = (p.link || []).slice();                    // 关隘自身只连 link 里的城
+      (p.link || []).forEach(function (id) {
+        if (g[id] && g[id].indexOf(p.id) < 0) g[id].push(p.id);  // 双向边
+      });
+    });
+    routeCache = g;
+    return g;
+  }
+
+  // 节点归属：城池查 GS 动态对象，关隘查 state.passes
+  function nodeOwner(state, id) {
+    var c = GS.cityById(id);
+    if (c) return c.owner;
+    var ps = state.passes;
+    if (ps) for (var i = 0; i < ps.length; i++) if (ps[i].id === id) return ps[i].owner;
+    return undefined;
+  }
+  function nodeName(id) {
+    var c = GD.cityById(id), p = GD.passById(id);
+    return (c && c.name) || (p && p.name) || id;
+  }
+
+  /**
+   * 行军寻路（BFS）：中间节点必须是己方节点（己方城池 + 已占关隘），未占关隘挡路（"占领后通行无阻"）。
+   * 目标可为任意节点：己方城=调兵；敌城/关隘=攻打（须与某个可达己方节点相邻）。
+   * 返回完整路径 [from, ...中途己方节点..., to]，不可达返回 null。
+   */
+  function routeTo(state, fromId, toId, factionId) {
+    if (fromId === toId) return null;
+    var g = graph();
+    var prev = {}; prev[fromId] = null;
+    var queue = [fromId];
+    while (queue.length) {
+      var cur = queue.shift();
+      var nbs = g[cur] || [];
+      for (var i = 0; i < nbs.length; i++) {
+        var nb = nbs[i];
+        if (nb in prev) continue;
+        prev[nb] = cur;
+        if (nb === toId) {                                 // 抵达目标：回溯整条路径
+          var path = [toId], p = cur;
+          while (p !== null) { path.unshift(p); p = prev[p]; }
+          return path;
+        }
+        if (nodeOwner(state, nb) === factionId) queue.push(nb);  // 只有己方节点可作中间节点通行
+      }
+    }
+    return null;
+  }
+
+  // ---------- 出兵（Command 'attack'）：校验 → 寻路 → 扣兵 → 造 army ----------
+  // 出发节点可为己方城池或己方关隘（驻军出关调动/出击）
+  function march(state, params, faction) {
+    var srcDef = GD.cityById(params.cityId);
+    var srcPass = GD.passById(params.cityId) ? GS.passById(params.cityId) : null;
+    var src = srcDef ? GS.cityById(params.cityId) : srcPass;
+    if (!src || src.owner !== faction.id) return { ok: false, msg: '只能从本势力城池/关隘出兵' };
+    var toId = params.toId;
+    if (!GD.cityById(toId) && !GD.passById(toId)) return { ok: false, msg: '目标不存在' };
+    if (toId === params.cityId) return { ok: false, msg: '目标与出发地相同' };
+    var troops = Math.round(params.troops);
+    if (isNaN(troops) || troops < PARAMS.minTroops) return { ok: false, msg: '出兵至少 ' + fmt(PARAMS.minTroops) + ' 兵' };
+    if (troops > src.troops) return { ok: false, msg: '兵力不足（城内现 ' + fmt(src.troops) + '）' };
+
+    var path = routeTo(state, params.cityId, toId, faction.id);
+    if (!path) return { ok: false, msg: '无可行军路线：需经己方城池连通（未占关隘挡路，可先出兵占领）' };
+    var hops = path.length - 1;
+    var days = hops * PARAMS.marchDays;
+
+    src.troops -= troops;
+    var day = state.clock.day;
+    var army = {
+      id: 'a' + day + '_' + faction.id + '_' + toId + '_' + (++armySeq),
+      owner: faction.id, fromId: params.cityId, toId: toId,
+      troops: troops, generalId: params.generalId || null,
+      progress: 0, path: path,
+      from: params.cityId, to: toId, eta: day + days       // 兼容旧字段名
+    };
+    state.armies.push(army);
+    GS.emit('army:spawn', army);
+    var tgt = GS.cityById(toId);
+    var passEntry = GD.passById(toId) ? GS.passById(toId) : null;
+    var isPassTarget = !!passEntry;                    // 关隘目标
+    var isGarrison = isPassTarget
+      ? (passEntry.owner === faction.id)               // 己方关隘 = 调兵增援驻军
+      : (tgt && tgt.owner === faction.id);             // 己方城 = 调兵进驻
+    var verbLog = isGarrison ? '调兵' : (isPassTarget ? '出兵占' : '出兵攻');
+    var verbMsg = isGarrison ? '赴 ' : (isPassTarget ? '占 ' : '攻 ');
+    pushLog('第 ' + day + ' 日 · ' + factionName(faction.id) + '·' + nodeName(params.cityId) + ' ' + verbLog + ' ' + nodeName(toId) + '（兵 ' + fmt(troops) + '，' + days + ' 日后抵达）');
+    GS.emit('city:changed', { id: params.cityId, op: 'march' });
+    return { ok: true, msg: (isGarrison ? '调兵 ' : '出兵 ') + fmt(troops) + ' ' + verbMsg + nodeName(toId) + '，' + days + ' 日后抵达', army: army };
+  }
+
+  // ---------- 每日行军推进 + 抵达结算（挂 Clock.updateMarch） ----------
+  function settleMarch(state) {
+    state = state || GS.getState();
+    var day = state.clock.day;
+    var remain = [];
+    state.armies.forEach(function (u) {
+      var hops = (u.path && u.path.length > 1) ? u.path.length - 1 : 1;
+      var span = hops * PARAMS.marchDays;
+      // 行军全程进度（视图按 path 多段插值用）
+      u.progress = Math.min(1, Math.max(0, (span - (u.eta - day)) / span));
+      if (day < u.eta) { remain.push(u); return; }
+      var srcId = u.fromId || u.from;
+      var src = GS.cityById(srcId) || GS.passById(srcId);  // 残部/幸存归出发节点（城或关隘）
+      var tgtName = nodeName(u.to);
+      if (!src) return;                                    // 出发节点数据异常：丢弃该部
+
+      // 关隘目标：己方关隘 = 调兵增援驻军；否则战守军（天险守势含固定加成），胜则占领打通走廊
+      if (GD.passById(u.to)) {
+        var pass = GS.passById(u.to);
+        if (pass && pass.owner === u.owner) {
+          pass.troops += u.troops;
+          pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + '·' + fmt(u.troops) + ' 兵进驻 ' + tgtName + '，驻军增至 ' + fmt(pass.troops));
+          return;
+        }
+        var garrison = pass ? pass.troops : 0;
+        var atkP = u.troops * PARAMS.atkPct;
+        var defP = garrison * PARAMS.defPct + PARAMS.wallBonus;   // 关隘天险 = 墙加成同级
+        if (atkP > defP) {
+          var oldPOwner = pass && pass.owner ? factionName(pass.owner) : '中立';
+          if (pass) {
+            pass.owner = u.owner;
+            pass.troops = Math.round(atkP * PARAMS.winCapturePct); // 胜方留驻关隘
+          }
+          src.troops += Math.round(u.troops * PARAMS.winSurvivorPct);
+          GS.emit('pass:changed', { id: u.to, from: oldPOwner, to: u.owner });
+          pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 攻占 ' + tgtName + '（原属 ' + oldPOwner + '），走廊打通，通行无阻！');
+        } else {
+          if (pass) pass.troops = Math.round(pass.troops * 0.75);
+          src.troops += Math.round(u.troops * PARAMS.loseSurvivorPct);
+          pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 进攻 ' + tgtName + ' 受挫，关隘天险难破，残部退回');
+        }
+        return;
+      }
+
+      // 城池目标
+      var tgt = GS.cityById(u.to);
+      if (!tgt) return;                                    // 数据异常：丢弃该部
+      // 结算前重查目标归属（Wave 2 步骤 3）：中途易主为我方 → 改为进驻
+      if (tgt.owner === u.owner) {
+        tgt.troops += u.troops;
+        pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + '·' + fmt(u.troops) + ' 兵进驻 ' + tgtName);
+        GS.emit('city:changed', { id: tgt.id, op: 'garrison' });
+        return;
+      }
+      var hasWall = tgt.buildings.some(function (b) { return (b.type || b) === '城墙'; });
+      var atk = u.troops * PARAMS.atkPct;
+      var def = tgt.troops * PARAMS.defPct + (hasWall ? PARAMS.wallBonus : 0);
+      if (atk > def) {
+        var oldF = factionName(tgt.owner);
+        tgt.owner = u.owner;                               // GS 动态归属改 → 涂色与旗帜即时反映
+        tgt.troops = Math.round(atk * PARAMS.winCapturePct);
+        src.troops += Math.round(u.troops * PARAMS.winSurvivorPct);
+        GS.emit('city:changed', { id: tgt.id, from: oldF, to: u.owner });
+        pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 攻下 ' + tgtName + '（原属 ' + oldF + '），版图变更！');
+      } else {
+        tgt.troops = Math.round(tgt.troops * 0.75);        // 守军折损（保持旧值）
+        src.troops += Math.round(u.troops * PARAMS.loseSurvivorPct);
+        pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 进攻 ' + tgtName + ' 受挫，残部退回');
+      }
+    });
+    state.armies = remain;
+  }
+
+  // ---------- 注册到 Command 统一入口 ----------
+  CMD.register('attack', march);
+
+  global.Military = {
+    PARAMS: PARAMS,
+    march: march,
+    settleMarch: settleMarch,
+    routeTo: routeTo,          // 出兵面板寻路（目标可达性/天数标注）
+    nodeName: nodeName
+  };
+})(typeof window !== 'undefined' ? window : global);
+
+/**
  * 三国策略游戏 · 时钟与日结算编排（Wave 0 从 prototype.js 抽出）
  * 依赖：game-state.js（GS.getState / emit）
  * 职责：帧循环、dt 后台限幅、accumulator 累加、暂停/倍速、settleDay 固定顺序编排。
@@ -2125,7 +2504,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     GD.CITY_DEFS.forEach(function (c) { drawCityNode(c, GS); });
     GD.PASS_DEFS.forEach(drawPassNode);
 
-    // 5. 行军部队（Wave 2 接入 GS.armies 真实绘制；march 动画见 pixel-anim.js）
+    // 4. 行军路线（Wave 2）：沿完整 path 折线画淡淡虚线，指示部队行进方向（画在部队之下）
+    drawMarchRoutes(GS);
+
+    // 5. 行军部队（Wave 2）：GS.armies 沿 path 插值绘制（势力旗 + 兵力牌）
+    (GS.armies || []).forEach(function (u) { drawMarchUnit(u); });
 
     // 6. 高亮
     if (selected) drawHighlight(selected, PA.PALETTE['f'], 3);
@@ -2278,18 +2661,127 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 
   function drawPassNode(p) {
     var px = p.gx * TILE, py = p.gy * TILE;
-    PA.draw(ctx, 'pass', px, py, 3, 'other');
+    // 关隘归属染色：中立 sand，被占领后换势力主色（GS 动态状态）
+    var ps = GS_API.passById ? GS_API.passById(p.id) : null;
+    var owner = ps ? ps.owner : null;
+    PA.draw(ctx, 'pass', px, py, 3, owner || 'other');
     ctx.fillStyle = PA.PALETTE['0'];
     ctx.fillRect(px + 2, py + 34, TILE - 4, 15);
     ctx.fillStyle = PA.PALETTE['d'];
     ctx.fillRect(px + 2, py + 34, TILE - 4, 2);
+    // 归属色条（中立不画）
+    if (owner && PA.FACTIONS[owner]) {
+      ctx.fillStyle = PA.PALETTE[PA.FACTIONS[owner].main];
+      ctx.fillRect(px + 4, py + 47, TILE - 8, 2);
+    }
     ctx.fillStyle = PA.PALETTE['e'];
     ctx.font = 'bold 10px "Courier New", monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 3; ctx.strokeStyle = PA.PALETTE['0'];
     ctx.strokeText(p.name, px + TILE / 2, py + 41);
-    ctx.fillStyle = PA.PALETTE['e'];
+    ctx.fillStyle = owner ? PA.PALETTE['f'] : PA.PALETTE['e'];
     ctx.fillText(p.name, px + TILE / 2, py + 41);
+  }
+
+  /**
+   * 行军路线虚线（Wave 2）：沿完整 path 的道路折线画「点——点」虚线，指示行进方向。
+   * 用 2px 像素方块按固定步距铺点（不用 canvas setLineDash，避免反锯齿破坏像素硬边），
+   * 势力主色半透明，画在部队之下、领土之上；出发端偏淡、目标端偏亮，暗示方向感。
+   */
+  function drawMarchRoutes(GS) {
+    var P = PA.PALETTE;
+    (GS.armies || []).forEach(function (u) {
+      var ids = (u.path && u.path.length > 1) ? u.path : [u.from, u.to];
+      var main = P[(PA.FACTIONS[u.owner] || {}).main] || P['d'];
+      // 收集整条路线的折线格点（逐段 roadPath，段间去重）
+      var cells = [], last = null;
+      for (var s = 0; s < ids.length - 1; s++) {
+        var pts = GD.roadPath(ids[s], ids[s + 1]);
+        for (var i = 0; i < pts.length; i++) {
+          var q = pts[i][0] + ',' + pts[i][1];
+          if (q === last) continue;                    // 段接缝重复点
+          cells.push(pts[i]); last = q;
+        }
+      }
+      if (cells.length < 2) return;
+      // 逐格铺点（格距 24px 本身就是虚线节奏）：墨底 + 势力色心，沙色路上才看得清；
+      // 首/尾格是城/关节点会被精灵盖住，跳过以免浪费。出发淡→目标亮暗示方向。
+      for (var k = 1; k < cells.length - 1; k++) {
+        var cx = cells[k][0] * TILE + TILE / 2;
+        var cy = cells[k][1] * TILE + TILE / 2;
+        var t = k / (cells.length - 1);
+        ctx.globalAlpha = 0.5 + 0.32 * t;
+        ctx.fillStyle = P['0'];
+        ctx.fillRect(cx - 2, cy - 2, 5, 5);        // 墨底描边
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = main;
+        ctx.fillRect(cx - 1, cy - 1, 3, 3);        // 势力主色点
+      }
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  /**
+   * 行军单位（Wave 2）：在出发城与目标城之间按进度插值定位，
+   * 画小旗（势力色）+ 兵力牌（墨底金字，千位缩写 k）。
+   * 进度用 clock.day + accumulator 平滑插值（暂停时 accumulator 不增，兵自然停住）；
+   * 数值步进仍以 settleMarch 的每日 progress 为准，此处仅为视觉平滑。
+   * 完整行军路线的虚线由 drawMarchRoutes 绘制；此处兵身后拖尾小块补足即时行进方向。
+   */
+  function drawMarchUnit(u) {
+    // 多段路径插值：path = [出发城, ...己方走廊, 目标]，按全程进度定位当前段
+    var ids = (u.path && u.path.length > 1) ? u.path : [u.from, u.to];
+    var nodes = [];
+    for (var i = 0; i < ids.length; i++) {
+      var nd = GD.cityById(ids[i]) || GD.passById(ids[i]);
+      if (!nd) return;
+      nodes.push(nd);
+    }
+    var GS = GS_API.getState();
+    var spanDay = (global.Military && global.Military.PARAMS) ? global.Military.PARAMS.marchDays : 3;
+    var hops = nodes.length - 1;
+    var span = hops * spanDay;
+    var t = (GS.clock.day + GS.clock.accumulator / 60000 - (u.eta - span)) / span;
+    t = Math.max(0, Math.min(1, t));
+    var seg = Math.min(hops - 1, Math.floor(t * hops));
+    var lt = t * hops - seg;
+    var from = nodes[seg], to = nodes[seg + 1];
+    // 沿道路折线插值：复用建路时的同一条折线（Bresenham 方向不对称，必须用 roadPath 而非现算，否则走岔路）
+    var pts = GD.roadPath(ids[seg], ids[seg + 1]);
+    var steps = pts.length - 1;                       // 本段折线经过的瓦片步数
+    var pos = Math.min(steps, Math.max(0, lt * steps));
+    var i0 = Math.min(steps - 1, Math.floor(pos)), i1 = i0 + 1;
+    var f = pos - i0;
+    var gx = pts[i0][0] + (pts[i1][0] - pts[i0][0]) * f;
+    var gy = pts[i0][1] + (pts[i1][1] - pts[i0][1]) * f;
+    var x = Math.round(gx * TILE + TILE / 2);
+    var y = Math.round(gy * TILE + TILE / 2);
+    var P = PA.PALETTE, main = PA.FACTIONS[u.owner] ? PA.FACTIONS[u.owner].main : 'd';
+    // 方向拖尾：沿当前折线小段方向（贴路），指向出发城
+    var bx = Math.sign(pts[i0][0] - pts[i1][0]), by = Math.sign(pts[i0][1] - pts[i1][1]);
+    ctx.fillStyle = P['0'];
+    ctx.fillRect(x + bx * 14 - 1, y + by * 14 - 1, 3, 3);
+    ctx.fillRect(x + bx * 18 - 1, y + by * 18 - 1, 2, 2);
+    // 影子
+    ctx.fillStyle = P['0'];
+    ctx.fillRect(x - 10, y + 13, 25, 3);
+    // 旗杆 + 旗面（势力主色，墨色包边）
+    ctx.fillStyle = P['0'];
+    ctx.fillRect(x - 7, y - 15, 3, 27);
+    ctx.fillStyle = P[main];
+    ctx.fillRect(x - 4, y - 14, 10, 6);
+    ctx.fillStyle = P['0'];
+    ctx.fillRect(x - 4, y - 9, 10, 1);
+    // 兵力牌：墨底金边金字，兵力千位缩写（32,000 → 32k）
+    ctx.fillStyle = P['0'];
+    ctx.fillRect(x - 12, y + 1, 25, 12);
+    ctx.fillStyle = P['d'];
+    ctx.fillRect(x - 12, y + 1, 25, 1);
+    ctx.font = 'bold 9px "Courier New", monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var label = u.troops >= 1000 ? (Math.round(u.troops / 100) / 10) + 'k' : String(u.troops);
+    ctx.fillStyle = P['f'];
+    ctx.fillText(label, x + 1, y + 8);
   }
 
   /** 像素角标：四角 L 形括号，底边下延包住名牌，落在整个区块的左下/右下角。 */
@@ -2327,15 +2819,15 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
  * 依赖：pixel-art.js / pixel-anim.js / game-data.js / game-state.js / clock.js / view-map.js
  * 职责：只保留交互（拖动/缩放/点选）、DOM（HUD/卡片/日志/toast）、以及把系统挂载到 Clock。
  * 动态状态一律经 GameState；时钟经 Clock；绘制经 ViewMap。对外 state 兼容导出，避免破坏装配脚本。
- * 明确不做：完整内政操作、玩家出兵指挥、武将/外交/科技（属后续 Wave）。
+ * 明确不做：武将/外交/科技（属后续 Wave）。内政操作（Wave 1）在 view-ui.js；行军结算（Wave 2）迁 systems/military.js，AI 出兵/征兵走 Command.issue。
  */
 (function (global) {
   'use strict';
 
   var PA = global.PixelArt, GD = global.GameData;
-  var GS = global.GameState, Clock = global.Clock, ViewMap = global.ViewMap;
-  if (!PA || !GD || !GS || !Clock || !ViewMap) {
-    throw new Error('pixel-art / game-data / game-state / clock / view-map must load first');
+  var GS = global.GameState, Clock = global.Clock, ViewMap = global.ViewMap, Military = global.Military;
+  if (!PA || !GD || !GS || !Clock || !ViewMap || !Military) {
+    throw new Error('pixel-art / game-data / game-state / clock / view-map / systems/military must load first');
   }
 
   var TILE = ViewMap.TILE;                      // 48
@@ -2432,7 +2924,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       settleEconomy: settleEconomy,
       settleDecree: global.Command ? global.Command.settleDecree : null,  // Wave 1 政令点恢复
       aiTick: aiTick,
-      updateMarch: updateMarch,
+      updateMarch: settleMarchHook,              // Wave 2：行军结算迁入 systems/military.js
       onFrame: onFrame
     });
   }
@@ -2474,6 +2966,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   }
 
   // AI 独立计时器：到期的势力各做一次决策（发展/扩张/决战）
+  // Wave 2：决策留本层（ai.js 抽离属 Wave 6），执行动作改走 Command.issue 与玩家同校验；
+  // 指令失败（政令点/金粮不足、兵力下限不够等）静默放弃本轮并进冷却，不重试。
   function aiTick() {
     ['shu', 'wu'].forEach(function (factionId) {
       var cd = aiCooldown[factionId];
@@ -2487,9 +2981,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       var phase = mine.length <= 2 ? '决战' : (mine.length <= 4 ? '扩张' : '发展');
       if (phase === '发展') {
         var def = mine[Math.floor(Math.random() * mine.length)];
-        var city = GS.cityById(def.id);
-        city.troops += 800 + Math.floor(Math.random() * 1200);
-        addLog('第 ' + day + ' 日 · ' + fn + '·' + def.name + ' 征兵练兵（发展期）');
+        var amount = 800 + Math.floor(Math.random() * 1200);   // 征兵量保持旧区间，走玩家公式付费
+        var r = global.Command.issue('recruit', { cityId: def.id, amount: amount }, factionId);
+        if (r.ok) addLog('第 ' + day + ' 日 · ' + fn + '·' + def.name + ' ' + r.msg);
         aiCooldown[factionId] = day + 8 + Math.floor(Math.random() * 6);
       } else if (phase === '扩张') {
         var srcDef = mine[Math.floor(Math.random() * mine.length)];
@@ -2497,16 +2991,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           .filter(function (n) { return n && GS.cityById(n.id).owner !== factionId; });
         if (!targets.length) { aiCooldown[factionId] = day + 10; return; }
         var tgt = targets[Math.floor(Math.random() * targets.length)];
-        var army = {
-          id: 'a' + day + '_' + factionId + '_' + tgt.id,
-          owner: factionId, fromId: srcDef.id, toId: tgt.id,
-          troops: GS.cityById(srcDef.id).troops,
-          generalId: null, progress: 0, path: [srcDef.id, tgt.id],
-          from: srcDef.id, to: tgt.id, eta: day + 3         // 兼容旧字段名
-        };
-        GS_STATE.armies.push(army);
-        GS.emit('army:spawn', army);
-        addLog('第 ' + day + ' 日 · ' + fn + ' 自 ' + srcDef.name + ' 出兵，3 日后抵 ' + tgt.name);
+        // 全城兵出征（旧值口径）；战报由 military.march 统一写入日志
+        global.Command.issue('attack', {
+          cityId: srcDef.id, toId: tgt.id,
+          troops: GS.cityById(srcDef.id).troops
+        }, factionId);
         aiCooldown[factionId] = day + 12 + Math.floor(Math.random() * 8);
       } else {
         addLog('第 ' + day + ' 日 · ' + fn + ' 集中兵力，伺机决战（' + mine.length + ' 城）');
@@ -2516,31 +3005,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     });
   }
 
-  // 行军部队抵达时结算：简化战力对比，胜则城池易主（涂色/旗帜随之变化）
-  function updateMarch() {
-    var day = GS_STATE.clock.day;
-    var remain = [];
-    GS_STATE.armies.forEach(function (u) {
-      if (day < u.eta) { remain.push(u); return; }
-      var src = GS.cityById(u.from), tgt = GS.cityById(u.to);
-      if (!src || !tgt) return;
-      var hasWall = tgt.buildings.some(function (b) { return (b.type || b) === '城墙'; });
-      var atk = src.troops * 0.45, def = tgt.troops * 0.5 + (hasWall ? 8000 : 0);
-      var fn = PA.FACTIONS[u.owner].name;
-      if (atk > def) {
-        var oldF = PA.FACTIONS[tgt.owner] ? PA.FACTIONS[tgt.owner].name : '中立';
-        tgt.owner = u.owner;                      // GS 动态归属改 → 涂色与旗帜即时反映
-        src.troops = Math.round(src.troops * 0.6);
-        tgt.troops = Math.round(atk * 0.4);
-        GS.emit('city:changed', { id: tgt.id, from: oldF, to: u.owner });
-        addLog('第 ' + day + ' 日 · ' + fn + ' 攻下 ' + tgt.name + '（原属 ' + oldF + '），版图变更！');
-      } else {
-        tgt.troops = Math.round(tgt.troops * 0.75);
-        addLog('第 ' + day + ' 日 · ' + fn + ' 进攻 ' + tgt.name + ' 受挫，守军损耗');
-      }
-      renderLog();
-    });
-    GS_STATE.armies = remain;
+  // 行军部队抵达结算迁入 systems/military.js（settleMarch）；本层只刷日志 DOM
+  function settleMarchHook() {
+    Military.settleMarch();
+    renderLog();
   }
 
   function onPauseToggle() {
@@ -2770,10 +3238,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       return;
     }
     var isPass = !!n.connects;
-    var dyn = isPass ? null : GS.cityById(n.id);
-    var owner = dyn ? dyn.owner : 'other';
-    var ownerName = isPass ? '中立' : PA.FACTIONS[owner].name;
-    var ownerColor = isPass ? PA.PALETTE['d'] : PA.PALETTE[PA.FACTIONS[owner].main];
+    var dyn = isPass ? GS.passById(n.id) : GS.cityById(n.id);   // 关隘查动态状态（归属/驻军）
+    var owner = isPass ? (dyn ? dyn.owner : null) : (dyn ? dyn.owner : null);
+    var ownerName = owner ? PA.FACTIONS[owner].name : '中立';
+    var ownerColor = owner ? PA.PALETTE[PA.FACTIONS[owner].main] : PA.PALETTE['d'];
     // 城池名行放在滚动容器直接子级 #cardHead（position: sticky 吸顶，滚动不随动）
     if (headEl) {
       headEl.innerHTML = '<span class="ic-name">' + n.name + '</span>' +
@@ -2793,8 +3261,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         }).join('') + '</div>' +
         '<div class="ic-note">辖区：' + n.farm + '（农）· ' + n.market + '（商）· ' + n.name + '（城）</div>';
     } else {
-      html += '<div class="ic-sub">连接</div><div class="ic-note">' + n.connects + '</div>' +
-        '<div class="ic-sub">说明</div><div class="ic-note">' + n.note + '</div>';
+      html += '<div class="ic-stats">' +
+        stat('驻军', dyn ? fmt(dyn.troops) : '?') + '</div>' +
+        '<div class="ic-sub">连接</div><div class="ic-note">' + n.connects + '</div>' +
+        '<div class="ic-sub">说明</div><div class="ic-note">' + n.note + '</div>' +
+        '<div class="ic-note">占领前：从相邻己方城选中 → 出兵 → 选关隘即可攻打；占领后走廊打通、通行无阻，选中关隘可直接调驻军出关（出击/调动）。</div>';
     }
     cardEl.innerHTML = html;
   }
@@ -2838,25 +3309,36 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   var CMD = global.Command;
   var ECO = global.Economy;
   var PA = global.PixelArt;
-  if (!GS || !CMD || !ECO || !PA) throw new Error('game-state/command/economy/pixel-art must load first');
+  var GD = global.GameData;
+  var MIL = global.Military;
+  if (!GS || !CMD || !ECO || !PA || !GD || !MIL) throw new Error('game-state/command/economy/pixel-art/game-data/military must load first');
 
   // 操作定义：sprite 图标 + 内政可用 + 后续波次说明
+  // Wave 2：进攻启用（从己方城出兵）；防守/侦察留后续，用 hint 给准确文案
   var OPS = [
     { type: 'tax',        sprite: 'tax',        label: '税收', enable: true },
     { type: 'develop',   sprite: 'farm',        label: '开发', enable: true },
     { type: 'build',      sprite: 'build',      label: '建造', enable: true },
     { type: 'recruit',   sprite: 'recruit',   label: '征兵', enable: true },
-    { type: 'attack',   sprite: 'attack',    label: '进攻', wave: 2 },
-    { type: 'defend',   sprite: 'defend',    label: '防守', wave: 2 },
-    { type: 'scout',    sprite: 'scout',    label: '侦察', wave: 2 },
+    { type: 'attack',   sprite: 'attack',    label: '出兵', enable: true },
+    { type: 'defend',   sprite: 'defend',    label: '防守', hint: '防守指令后续开放' },
+    { type: 'scout',    sprite: 'scout',    label: '侦察', hint: '侦察指令后续开放' },
     { type: 'diplomacy',sprite: 'diplomacy', label: '外交', wave: 3 },
     { type: 'talent',   sprite: 'talent',    label: '招揽', wave: 3 }
   ];
-  var WAVE_TEXT = { 2: '出兵与战斗', 3: '人才与外交' };
+  var WAVE_TEXT = { 3: '人才与外交' };
 
   var hostEl = null;
   var activeOp = null;      // 当前展开参数面板的操作 type
+  var attackTarget = null;  // 进攻面板当前选中的目标城 id
+  var attackSrc = null;     // 敌关反向出兵：当前选中的己方出发节点 id
   var toastTimer = null;
+
+  // 玩家势力 id 跟随 GS.isPlayer 标记（为 Wave 4 开局选势力铺路，不写死 wei）
+  function playerId() {
+    var f = GS.playerFaction();
+    return f ? f.id : 'wei';
+  }
 
   // 当前选中的城池动态对象（视图选区经 Prototype.state.selected 代理）
   function currentCity() {
@@ -2866,16 +3348,39 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     return GS.cityById(sel.id);
   }
 
+  // 关隘选区：返回伪城对象（驻军当兵力，仅 attack 可用）
+  // 己方关隘 = 以此为出发节点出兵；敌关/中立关 = 反向选出发节点攻打本关
+  function currentPass() {
+    if (!global.Prototype || !global.Prototype.state) return null;
+    var sel = global.Prototype.state.selected;
+    if (!sel || !sel.connects) return null;
+    var ps = GS.passById(sel.id);
+    if (!ps) return null;
+    var pd = GD.passById(sel.id);
+    return { id: ps.id, name: pd ? pd.name : ps.id, troops: ps.troops, owner: ps.owner, isPass: true, buildings: [] };
+  }
+
+  // 当前可选中的出兵节点（城池优先，其次己方/敌方关隘）
+  function currentSource() {
+    return currentCity() || currentPass();
+  }
+
   function opButton(op, city) {
-    var isPlayer = city && city.owner === 'wei';
+    // 关隘只开放出兵：己方关隘=驻军调动/出击；敌关/中立关=发起攻打（反向选出发节点）
+    var isPlayer = false;
+    if (city) {
+      if (city.owner === playerId()) isPlayer = !city.isPass || op.type === 'attack';
+      else isPlayer = city.isPass && op.type === 'attack';
+    }
     var enabled = op.enable && isPlayer;
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'op-btn' + (enabled ? '' : ' is-disabled') + (activeOp === op.type ? ' is-active' : '');
     b.setAttribute('data-op', op.type);
     if (!enabled) {
-      b.setAttribute('data-future', op.enable ? '需选中己方城池' : ('Wave ' + op.wave + ' ' + (WAVE_TEXT[op.wave] || '')));
-      b.title = op.label + '（' + (op.enable ? '需选中己方城池' : '后续开放') + '）';
+      var why = op.hint || (op.enable ? (city && city.isPass ? '关隘不可内政' : '需选中己方城池') : ('Wave ' + op.wave + ' ' + (WAVE_TEXT[op.wave] || '')));
+      b.setAttribute('data-future', why);
+      b.title = op.label + '（' + why + '）';
     } else {
       b.title = op.label;
     }
@@ -2890,7 +3395,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   function renderOpsPanel() {
     if (!hostEl) return;
     hostEl.innerHTML = '';
-    var city = currentCity();
+    var city = currentSource();
 
     var bar = document.createElement('div');
     bar.className = 'ops-bar';
@@ -2905,12 +3410,53 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       (f.decreePoints < CMD.DECREE_MAX ? ' · 距恢复 ' + CMD.daysToRecover(f) + ' 日' : ' · 已满');
     hostEl.appendChild(p);
 
-    if (activeOp && city && city.owner === 'wei') {
+    if (activeOp && city && (city.owner === playerId() || (activeOp === 'attack' && city.isPass))) {
       var detail = document.createElement('div');
       detail.className = 'op-detail';
       detail.innerHTML = buildDetail(activeOp, city, f);
       hostEl.appendChild(detail);
+      positionPick();
     }
+  }
+
+  // 把兵数模块移动到被点按钮所在那一行的末尾，使其作为块级元素自然排在该行正下方：
+  // 横向左对齐、宽度撑满容器（点同一行第一个/第二个按钮位置一致），且不遮挡后续按钮。
+  function positionPick() {
+    if (!hostEl) return;
+    var pick = hostEl.querySelector('.od-pick');
+    if (!pick) return;
+    var targets = pick.parentNode;
+    var active = targets ? targets.querySelector('.od-btn.is-active') : null;
+    if (!active) return;
+    var rowTop = active.offsetTop;
+    // 只取列表容器的直接子按钮（排除兵数浮层内部的快捷档/确认按钮）
+    var btns = targets.children;
+    var lastInRow = active;
+    for (var i = 0; i < btns.length; i++) {
+      var el = btns[i];
+      // 同处一行的目标按钮 offsetTop 相同；取该行最后一个，把浮层插到它后面
+      if (el !== pick && el.nodeName === 'BUTTON' && el.offsetTop === rowTop) lastInRow = el;
+    }
+    var anchor = lastInRow.nextSibling;
+    if (anchor !== pick) targets.insertBefore(pick, anchor);
+  }
+
+  // 兵数选择片段：输入框 + 快捷档 + 提示。作为列表容器的绝对定位子元素，
+  // 位置由 positionPick() 对齐到被点按钮所在行下方，左对齐、宽度撑满容器。
+  function troopPicker(maxTroops, half, confirmLabel, modeAttr, hintHtml, selectedName) {
+    return '<div class="od-pick">' +
+      (selectedName ? '<div class="od-title">已选：<i>' + selectedName + '</i></div>' : '') +
+      '<div class="od-numrow">' +
+        '<input id="odTroops" class="od-num" type="number" inputmode="numeric" min="1000" max="' + maxTroops + '" step="500" value="' + half + '">' +
+        '<button class="od-btn od-confirm" data-act="attack" ' + modeAttr + '>' + confirmLabel + '</button>' +
+      '</div>' +
+      '<div class="od-btns">' + [0.25, 0.5, 1].map(function (pct) {
+        var n = pct === 1 ? maxTroops : Math.round(maxTroops * pct);
+        return '<button class="od-btn" data-fill="' + n + '">' +
+          (pct === 1 ? '全部' : (pct * 100) + '%') + '（' + n + '）</button>';
+      }).join('') + '</div>' +
+      '<div class="od-hint">' + hintHtml + '</div>' +
+    '</div>';
   }
 
   function buildDetail(op, city, f) {
@@ -2943,6 +3489,107 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           return '<button class="od-btn" data-act="recruit" data-amount="' + n + '">+' + n + ' 兵</button>';
         }).join('') + '</div><div class="od-hint">耗金 0.55/兵、粮 0.35/兵；建兵舍 / 任命高魅力太守可提升单次上限。</div>';
     }
+    if (op === 'attack') {
+      // 敌关/中立关：反向出兵——目标锁定本关，列出所有可达的己方出发节点（城池/己方关隘）
+      if (city.isPass && city.owner !== playerId()) {
+        var sources = [];
+        GD.CITY_DEFS.concat(GD.PASS_DEFS).forEach(function (n) {
+          if (n.id === city.id) return;
+          var dynSrc = n.connects ? GS.passById(n.id) : GS.cityById(n.id);
+          if (!dynSrc || dynSrc.owner !== playerId()) return;    // 只能从己方节点出征
+          var path = MIL.routeTo(GS.getState(), n.id, city.id, playerId());
+          if (!path) return;
+          sources.push({
+            id: n.id, name: n.name, troops: dynSrc.troops,
+            days: (path.length - 1) * 3, isPass: !!n.connects
+          });
+        });
+        sources.sort(function (a, b) { return a.days - b.days; });
+        if (!sources.length) return '<div class="od-title">攻打 ' + city.name + '</div><div class="od-hint">暂无可达的己方出发节点：需先占领关隘周边城池或打通走廊。</div>';
+        var selSrc = null;
+        sources.forEach(function (s) { if (s.id === attackSrc) selSrc = s; });
+        var sHtml = sources.map(function (s) {
+          return '<button class="od-btn' + (attackSrc === s.id ? ' is-active' : '') + '" data-src="' + s.id + '">' +
+            s.name + '<i> ' + (s.isPass ? '驻军 ' : '城内 ') + s.troops + ' · ' + s.days + '日</i></button>';
+        }).join('');
+        var pickHtml = '';
+        if (selSrc) {
+          var hint = '从 ' + selSrc.name + ' 行军 ' + selSrc.days + ' 日攻关（天险守势强：驻军战力 50% + 8000）；占领后走廊打通，可通行调兵。单次至少 1,000 兵。';
+          pickHtml = troopPicker(selSrc.troops, Math.round(selSrc.troops / 2), '出兵', 'data-srcmode="1"', hint, selSrc.name);
+        }
+        var outP = '<div class="od-title">攻打 ' + city.name + '（守军 ' + city.troops + ' · 政令点 ' + CMD.costOf('attack') + '）</div>' +
+          '<div class="od-btns od-targets">' + sHtml + pickHtml + '</div>';
+        if (!selSrc) {
+          outP += '<div class="od-hint">先点选一个己方出发节点（城池/己方关隘），再选兵力攻关。远征经己方走廊行军，每段 3 日。</div>';
+        }
+        return outP;
+      }
+
+      // 全图可达目标：经己方城池/已占关隘寻路（关隘未占挡路，可先出兵占领打通走廊）
+      // 分组：己方（调兵）→ 关隘（占领通行）→ 各敌国（攻打），组内按行军天数升序
+      var targets = [];
+      GD.CITY_DEFS.concat(GD.PASS_DEFS).forEach(function (n) {
+        if (n.id === city.id) return;
+        var path = MIL.routeTo(GS.getState(), city.id, n.id, playerId());
+        if (!path) return;                                 // 不可达（被未占关隘阻断）不列出
+        var dyn = GS.cityById(n.id);
+        var isPass = !!n.connects;
+        var ps = isPass ? GS.passById(n.id) : null;
+        var mine = isPass ? (ps && ps.owner === playerId()) : (dyn && dyn.owner === playerId());
+        var fac = mine ? 'own' : (isPass ? 'pass' : (dyn && dyn.owner ? dyn.owner : 'other'));
+        targets.push({
+          id: n.id,
+          name: n.name,
+          btn: n.name + '<i> ' + (isPass ? (mine ? '关隘 · 调兵进驻' : '关隘 · 占领')
+            : (mine ? '调兵进驻' : '兵' + (dyn ? dyn.troops : '?')))
+            + ' · ' + ((path.length - 1) * 3) + '日</i>',
+          days: (path.length - 1) * 3,
+          mine: mine, isPass: isPass, fac: fac
+        });
+      });
+      targets.sort(function (a, b) { return a.days - b.days; });   // 组内近的在前
+      if (!targets.length) return '<div class="od-title">出兵</div><div class="od-hint">无可行军路线（全部要道被未占领的关隘阻断）。</div>';
+
+      // 分组渲染：标签染势力主色，空组跳过
+      var GROUPS = [
+        { fac: 'own',  label: '己方 · 调兵进驻', color: PA.PALETTE[PA.FACTIONS[playerId()].main] },
+        { fac: 'pass', label: '关隘 · 占领通行', color: null },
+        { fac: 'shu',  label: PA.FACTIONS.shu.name + ' · 攻打', color: PA.PALETTE[PA.FACTIONS.shu.main] },
+        { fac: 'wu',   label: PA.FACTIONS.wu.name + ' · 攻打',  color: PA.PALETTE[PA.FACTIONS.wu.main] },
+        { fac: 'other', label: '其他 · 攻打',   color: null }
+      ];
+      var sel = null;
+      targets.forEach(function (t) { if (t.id === attackTarget) sel = t; });
+      var tHtml = '';
+      GROUPS.forEach(function (g) {
+        var items = targets.filter(function (t) { return t.fac === g.fac; });
+        if (!items.length) return;
+        tHtml += '<div class="od-group"' + (g.color ? ' style="color:' + g.color + '"' : '') + '>' + g.label + '</div>';
+        items.forEach(function (t) {
+          tHtml += '<button class="od-btn' + (attackTarget === t.id ? ' is-active' : '') + '" data-target="' + t.id + '">' + t.btn + '</button>';
+        });
+      });
+      var pickHtml = '';
+      if (sel) {
+        var isGarrison = sel.mine;
+        var isPassTgt = sel.isPass;
+        var hint = isPassTgt
+          ? (isGarrison
+            ? '行军 ' + sel.days + ' 日进驻关隘，抵达后并入守军驻防。单次至少 1,000 兵。'
+            : '行军 ' + sel.days + ' 日攻关隘（天险守势强：驻军战力 50% + 8000）；占领后走廊打通，可通行调兵。单次至少 1,000 兵。')
+          : isGarrison
+            ? '行军 ' + sel.days + ' 日进驻目标城，抵达后并入守军。单次至少 1,000 兵。'
+            : '行军 ' + (sel ? sel.days : 3) + ' 日抵达；守军有城墙则守势 +8000。出征即扣兵，败退残部约半数归城。单次至少 1,000 兵。';
+        var label = isPassTgt ? '占关' : (isGarrison ? '调兵' : '出兵');
+        pickHtml = troopPicker(city.troops, Math.round(city.troops / 2), label, 'data-custom="1"', hint, sel.name);
+      }
+      var out = '<div class="od-title">出兵（' + (city.isPass ? '驻军 ' : '城内 ') + city.troops + ' 兵 · 政令点 ' + CMD.costOf('attack') + '）</div>' +
+        '<div class="od-btns od-targets">' + tHtml + pickHtml + '</div>';
+      if (!sel) {
+        out += '<div class="od-hint">点选目标城（敌城攻打 / 己方城调兵 / 关隘占领），再选兵力出征。远征经己方走廊行军，每段 3 日。</div>';
+      }
+      return out;
+    }
     return '';
   }
 
@@ -2955,20 +3602,59 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     var op = btn.getAttribute('data-op');
     if (op) {
       activeOp = (activeOp === op) ? null : op;
+      if (op !== 'attack') { attackTarget = null; attackSrc = null; }  // 换操作面板时清目标；进攻面板保留便于反复出兵
       renderOpsPanel();
+      return;
+    }
+    // 进攻面板：点选目标城（两步交互的第一步，不出兵只选中）
+    var target = btn.getAttribute('data-target');
+    if (target) {
+      attackTarget = (attackTarget === target) ? null : target;
+      renderOpsPanel();
+      return;
+    }
+    // 敌关反向出兵：点选己方出发节点（不出兵只选中）
+    var src = btn.getAttribute('data-src');
+    if (src) {
+      attackSrc = (attackSrc === src) ? null : src;
+      renderOpsPanel();
+      return;
+    }
+    // 快捷档：只填充输入框，不直接出兵
+    var fill = btn.getAttribute('data-fill');
+    if (fill) {
+      var inp = hostEl.querySelector('#odTroops');
+      if (inp) inp.value = fill;
       return;
     }
     var act = btn.getAttribute('data-act');
     if (!act) return;
-    var city = currentCity();
+    var city = currentSource();
     if (!city) return;
     var params = { cityId: city.id };
     if (btn.hasAttribute('data-rate')) params.rate = +btn.getAttribute('data-rate');
     if (btn.hasAttribute('data-type')) params.type = btn.getAttribute('data-type');
     if (btn.hasAttribute('data-amount')) params.amount = +btn.getAttribute('data-amount');
+    if (act === 'attack') {
+      var cur = currentSource();
+      var rev = cur && cur.isPass && cur.owner !== playerId();
+      if (rev) {
+        if (!attackSrc) { toast('先点选一个己方出发节点'); return; }
+        params.cityId = attackSrc;
+        params.toId = cur.id;
+      } else {
+        if (!attackTarget) { toast('先点选一个目标'); return; }
+        params.toId = attackTarget;
+      }
+      var numInp = hostEl.querySelector('#odTroops');
+      var n = Math.floor(+numInp.value || 0);
+      if (isNaN(n) || n <= 0) { toast('请输入出兵数量'); return; }
+      params.troops = n;
+    }
     var r = CMD.issue(act, params);
     toast(r.msg || (r.ok ? '指令已下达' : '指令未生效'));
     if (r.ok) {
+      if (act === 'attack') { attackTarget = null; attackSrc = null; }  // 出兵成功清目标，避免误连发
       global.Prototype.renderTopbar();
       renderOpsPanel();
     }
@@ -2989,8 +3675,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     hostEl.addEventListener('click', onOpsClick);
     GS.on('city:changed', renderOpsPanel);
     GS.on('faction:changed', renderOpsPanel);
-    // 点选城池后刷新操作面板（含政令点）
-    global.Prototype.setSelectHook(function () { activeOp = null; renderOpsPanel(); });
+    // 点选城池后刷新操作面板（含政令点）；换城清进攻目标与反向出发节点
+    global.Prototype.setSelectHook(function () { activeOp = null; attackTarget = null; attackSrc = null; renderOpsPanel(); });
     renderOpsPanel();
   }
 

@@ -3,15 +3,15 @@
  * 依赖：pixel-art.js / pixel-anim.js / game-data.js / game-state.js / clock.js / view-map.js
  * 职责：只保留交互（拖动/缩放/点选）、DOM（HUD/卡片/日志/toast）、以及把系统挂载到 Clock。
  * 动态状态一律经 GameState；时钟经 Clock；绘制经 ViewMap。对外 state 兼容导出，避免破坏装配脚本。
- * 明确不做：完整内政操作、玩家出兵指挥、武将/外交/科技（属后续 Wave）。
+ * 明确不做：武将/外交/科技（属后续 Wave）。内政操作（Wave 1）在 view-ui.js；行军结算（Wave 2）迁 systems/military.js，AI 出兵/征兵走 Command.issue。
  */
 (function (global) {
   'use strict';
 
   var PA = global.PixelArt, GD = global.GameData;
-  var GS = global.GameState, Clock = global.Clock, ViewMap = global.ViewMap;
-  if (!PA || !GD || !GS || !Clock || !ViewMap) {
-    throw new Error('pixel-art / game-data / game-state / clock / view-map must load first');
+  var GS = global.GameState, Clock = global.Clock, ViewMap = global.ViewMap, Military = global.Military;
+  if (!PA || !GD || !GS || !Clock || !ViewMap || !Military) {
+    throw new Error('pixel-art / game-data / game-state / clock / view-map / systems/military must load first');
   }
 
   var TILE = ViewMap.TILE;                      // 48
@@ -108,7 +108,7 @@
       settleEconomy: settleEconomy,
       settleDecree: global.Command ? global.Command.settleDecree : null,  // Wave 1 政令点恢复
       aiTick: aiTick,
-      updateMarch: updateMarch,
+      updateMarch: settleMarchHook,              // Wave 2：行军结算迁入 systems/military.js
       onFrame: onFrame
     });
   }
@@ -150,6 +150,8 @@
   }
 
   // AI 独立计时器：到期的势力各做一次决策（发展/扩张/决战）
+  // Wave 2：决策留本层（ai.js 抽离属 Wave 6），执行动作改走 Command.issue 与玩家同校验；
+  // 指令失败（政令点/金粮不足、兵力下限不够等）静默放弃本轮并进冷却，不重试。
   function aiTick() {
     ['shu', 'wu'].forEach(function (factionId) {
       var cd = aiCooldown[factionId];
@@ -163,9 +165,9 @@
       var phase = mine.length <= 2 ? '决战' : (mine.length <= 4 ? '扩张' : '发展');
       if (phase === '发展') {
         var def = mine[Math.floor(Math.random() * mine.length)];
-        var city = GS.cityById(def.id);
-        city.troops += 800 + Math.floor(Math.random() * 1200);
-        addLog('第 ' + day + ' 日 · ' + fn + '·' + def.name + ' 征兵练兵（发展期）');
+        var amount = 800 + Math.floor(Math.random() * 1200);   // 征兵量保持旧区间，走玩家公式付费
+        var r = global.Command.issue('recruit', { cityId: def.id, amount: amount }, factionId);
+        if (r.ok) addLog('第 ' + day + ' 日 · ' + fn + '·' + def.name + ' ' + r.msg);
         aiCooldown[factionId] = day + 8 + Math.floor(Math.random() * 6);
       } else if (phase === '扩张') {
         var srcDef = mine[Math.floor(Math.random() * mine.length)];
@@ -173,16 +175,11 @@
           .filter(function (n) { return n && GS.cityById(n.id).owner !== factionId; });
         if (!targets.length) { aiCooldown[factionId] = day + 10; return; }
         var tgt = targets[Math.floor(Math.random() * targets.length)];
-        var army = {
-          id: 'a' + day + '_' + factionId + '_' + tgt.id,
-          owner: factionId, fromId: srcDef.id, toId: tgt.id,
-          troops: GS.cityById(srcDef.id).troops,
-          generalId: null, progress: 0, path: [srcDef.id, tgt.id],
-          from: srcDef.id, to: tgt.id, eta: day + 3         // 兼容旧字段名
-        };
-        GS_STATE.armies.push(army);
-        GS.emit('army:spawn', army);
-        addLog('第 ' + day + ' 日 · ' + fn + ' 自 ' + srcDef.name + ' 出兵，3 日后抵 ' + tgt.name);
+        // 全城兵出征（旧值口径）；战报由 military.march 统一写入日志
+        global.Command.issue('attack', {
+          cityId: srcDef.id, toId: tgt.id,
+          troops: GS.cityById(srcDef.id).troops
+        }, factionId);
         aiCooldown[factionId] = day + 12 + Math.floor(Math.random() * 8);
       } else {
         addLog('第 ' + day + ' 日 · ' + fn + ' 集中兵力，伺机决战（' + mine.length + ' 城）');
@@ -192,31 +189,10 @@
     });
   }
 
-  // 行军部队抵达时结算：简化战力对比，胜则城池易主（涂色/旗帜随之变化）
-  function updateMarch() {
-    var day = GS_STATE.clock.day;
-    var remain = [];
-    GS_STATE.armies.forEach(function (u) {
-      if (day < u.eta) { remain.push(u); return; }
-      var src = GS.cityById(u.from), tgt = GS.cityById(u.to);
-      if (!src || !tgt) return;
-      var hasWall = tgt.buildings.some(function (b) { return (b.type || b) === '城墙'; });
-      var atk = src.troops * 0.45, def = tgt.troops * 0.5 + (hasWall ? 8000 : 0);
-      var fn = PA.FACTIONS[u.owner].name;
-      if (atk > def) {
-        var oldF = PA.FACTIONS[tgt.owner] ? PA.FACTIONS[tgt.owner].name : '中立';
-        tgt.owner = u.owner;                      // GS 动态归属改 → 涂色与旗帜即时反映
-        src.troops = Math.round(src.troops * 0.6);
-        tgt.troops = Math.round(atk * 0.4);
-        GS.emit('city:changed', { id: tgt.id, from: oldF, to: u.owner });
-        addLog('第 ' + day + ' 日 · ' + fn + ' 攻下 ' + tgt.name + '（原属 ' + oldF + '），版图变更！');
-      } else {
-        tgt.troops = Math.round(tgt.troops * 0.75);
-        addLog('第 ' + day + ' 日 · ' + fn + ' 进攻 ' + tgt.name + ' 受挫，守军损耗');
-      }
-      renderLog();
-    });
-    GS_STATE.armies = remain;
+  // 行军部队抵达结算迁入 systems/military.js（settleMarch）；本层只刷日志 DOM
+  function settleMarchHook() {
+    Military.settleMarch();
+    renderLog();
   }
 
   function onPauseToggle() {
@@ -446,10 +422,10 @@
       return;
     }
     var isPass = !!n.connects;
-    var dyn = isPass ? null : GS.cityById(n.id);
-    var owner = dyn ? dyn.owner : 'other';
-    var ownerName = isPass ? '中立' : PA.FACTIONS[owner].name;
-    var ownerColor = isPass ? PA.PALETTE['d'] : PA.PALETTE[PA.FACTIONS[owner].main];
+    var dyn = isPass ? GS.passById(n.id) : GS.cityById(n.id);   // 关隘查动态状态（归属/驻军）
+    var owner = isPass ? (dyn ? dyn.owner : null) : (dyn ? dyn.owner : null);
+    var ownerName = owner ? PA.FACTIONS[owner].name : '中立';
+    var ownerColor = owner ? PA.PALETTE[PA.FACTIONS[owner].main] : PA.PALETTE['d'];
     // 城池名行放在滚动容器直接子级 #cardHead（position: sticky 吸顶，滚动不随动）
     if (headEl) {
       headEl.innerHTML = '<span class="ic-name">' + n.name + '</span>' +
@@ -469,8 +445,11 @@
         }).join('') + '</div>' +
         '<div class="ic-note">辖区：' + n.farm + '（农）· ' + n.market + '（商）· ' + n.name + '（城）</div>';
     } else {
-      html += '<div class="ic-sub">连接</div><div class="ic-note">' + n.connects + '</div>' +
-        '<div class="ic-sub">说明</div><div class="ic-note">' + n.note + '</div>';
+      html += '<div class="ic-stats">' +
+        stat('驻军', dyn ? fmt(dyn.troops) : '?') + '</div>' +
+        '<div class="ic-sub">连接</div><div class="ic-note">' + n.connects + '</div>' +
+        '<div class="ic-sub">说明</div><div class="ic-note">' + n.note + '</div>' +
+        '<div class="ic-note">占领前：从相邻己方城选中 → 出兵 → 选关隘即可攻打；占领后走廊打通、通行无阻，选中关隘可直接调驻军出关（出击/调动）。</div>';
     }
     cardEl.innerHTML = html;
   }

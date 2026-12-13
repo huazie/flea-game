@@ -13,23 +13,24 @@
     { id: 'changshan', name: '常山', province: '冀州', gx: 11, gy: 1,  owner: 'wei', big: false, farm: '真定',   market: '元氏',   troops: 30000, food: 48000, gold: 19000, buildings: ['农田', '粮仓'],       neighbors: ['yecheng', 'jinyang', 'beihai'] },
     { id: 'shangdang', name: '上党', province: '并州', gx: 9,  gy: 3,  owner: 'wei', big: false, farm: '壶关',   market: '长子',   troops: 28000, food: 41000, gold: 15000, buildings: ['兵舍', '城墙'],       neighbors: ['jinyang', 'changan', 'yecheng'] },
     { id: 'yecheng',   name: '邺城', province: '冀州', gx: 12, gy: 3,  owner: 'wei', big: true,  farm: '魏郡',   market: '邯郸',   troops: 51000, food: 66000, gold: 35000, buildings: ['城墙', '兵舍'],       neighbors: ['changshan', 'shangdang', 'guandu'] },
-    { id: 'beihai',    name: '北海', province: '青州', gx: 15, gy: 3,  owner: 'wu',  big: false, farm: '临淄',   market: '寿光',   troops: 26000, food: 47000, gold: 22000, buildings: ['粮仓', '市场'],       neighbors: ['pengcheng', 'changshan'] },
+    { id: 'beihai',    name: '北海', province: '青州', gx: 15, gy: 3,  owner: 'wu',  big: false, farm: '临淄',   market: '寿光',   troops: 26000, food: 47000, gold: 22000, buildings: ['粮仓', '市场'],       neighbors: ['pengcheng', 'changshan', 'jinan'] },
     { id: 'changan',   name: '长安', province: '司隶', gx: 3,  gy: 4,  owner: 'wei', big: true,  farm: '京兆',   market: '冯翊',   troops: 45000, food: 62000, gold: 30000, buildings: ['城墙', '粮仓', '兵舍'], neighbors: ['luoyang', 'shangdang'] },
     { id: 'jinan',     name: '济南', province: '青州', gx: 13, gy: 4,  owner: 'wu',  big: false, farm: '历城',   market: '东平陵', troops: 24000, food: 44000, gold: 20000, buildings: ['市场', '农田'],       neighbors: ['beihai', 'puyang'] },
     { id: 'luoyang',   name: '洛阳', province: '司隶', gx: 7,  gy: 5,  owner: 'wei', big: true,  farm: '河南',   market: '河内',   troops: 58000, food: 71000, gold: 42000, buildings: ['城墙', '市场', '人才府'], neighbors: ['changan', 'chenliu', 'hulao'] },
-    { id: 'puyang',    name: '濮阳', province: '兖州', gx: 10, gy: 5,  owner: 'wei', big: false, farm: '东郡',   market: '范阳',   troops: 38000, food: 52000, gold: 26000, buildings: ['兵舍', '市场'],       neighbors: ['chenliu', 'xuchang', 'pengcheng'] },
+    { id: 'puyang',    name: '濮阳', province: '兖州', gx: 10, gy: 5,  owner: 'wei', big: false, farm: '东郡',   market: '范阳',   troops: 38000, food: 52000, gold: 26000, buildings: ['兵舍', '市场'],       neighbors: ['chenliu', 'xuchang', 'pengcheng', 'jinan'] },
     { id: 'chenliu',   name: '陈留', province: '兖州', gx: 8,  gy: 6,  owner: 'wei', big: false, farm: '开封',   market: '济阴',   troops: 33000, food: 49000, gold: 28000, buildings: ['市场', '粮仓'],       neighbors: ['puyang', 'luoyang', 'hulao', 'guandu'] },
     { id: 'pengcheng', name: '彭城', province: '徐州', gx: 14, gy: 6,  owner: 'wu',  big: false, farm: '沛县',   market: '吕县',   troops: 35000, food: 56000, gold: 31000, buildings: ['兵舍', '农田'],       neighbors: ['xiapi', 'puyang', 'beihai'] },
-    { id: 'xuchang',   name: '许昌', province: '豫州', gx: 7,  gy: 8,  owner: 'shu', big: true,  farm: '颍川',   market: '长社',   troops: 42000, food: 58000, gold: 27000, buildings: ['城墙', '农田'],       neighbors: ['runan', 'puyang', 'guandu'] },
-    { id: 'runan',     name: '汝南', province: '豫州', gx: 10, gy: 9,  owner: 'shu', big: false, farm: '上蔡',   market: '新息',   troops: 31000, food: 50000, gold: 21000, buildings: ['农田', '市场'],       neighbors: ['xuchang', 'wan', 'xiapi'] },
+    { id: 'xuchang',   name: '许昌', province: '豫州', gx: 7,  gy: 8,  owner: 'shu', big: true,  farm: '颍川',   market: '长社',   troops: 42000, food: 58000, gold: 27000, buildings: ['城墙', '农田'],       neighbors: ['runan', 'puyang', 'guandu', 'wan'] },
+    { id: 'runan',     name: '汝南', province: '豫州', gx: 10, gy: 9,  owner: 'shu', big: false, farm: '上蔡',   market: '新息',   troops: 31000, food: 50000, gold: 21000, buildings: ['农田', '市场'],       neighbors: ['xuchang', 'wan', 'xiapi', 'xiangyang'] },
     { id: 'wan',       name: '宛',   province: '荆州', gx: 8,  gy: 10, owner: 'shu', big: false, farm: '南阳',   market: '新野',   troops: 34000, food: 55000, gold: 20000, buildings: ['兵舍', '农田'],       neighbors: ['xiangyang', 'runan', 'xuchang'] },
     { id: 'xiangyang', name: '襄阳', province: '荆州', gx: 6,  gy: 11, owner: 'shu', big: true,  farm: '樊城',   market: '宜城',   troops: 36000, food: 61000, gold: 23000, buildings: ['城墙', '粮仓'],       neighbors: ['wan', 'runan'] },
     { id: 'xiapi',     name: '下邳', province: '徐州', gx: 16, gy: 6,  owner: 'wu',  big: false, farm: '淮阴',   market: '广陵',   troops: 29000, food: 51000, gold: 24000, buildings: ['粮仓', '市场'],       neighbors: ['pengcheng', 'runan'] }
   ];
 
   var PASS_DEFS = [
-    { id: 'hulao',  name: '虎牢关', gx: 9,  gy: 6, connects: '洛阳 ↔ 陈留',       note: '司隶—兖州咽喉，占领后通行无阻' },
-    { id: 'guandu', name: '官渡',   gx: 10, gy: 7, connects: '许昌 ↔ 邺城 / 陈留', note: '豫州—冀州咽喉，中期争夺焦点' }
+    // link：关隘连通的城池 id（行军寻路用，与 connects 展示文案对应）
+    { id: 'hulao',  name: '虎牢关', gx: 9,  gy: 6, connects: '洛阳 ↔ 陈留',       link: ['luoyang', 'chenliu'],          note: '司隶—兖州咽喉，占领后通行无阻' },
+    { id: 'guandu', name: '官渡',   gx: 10, gy: 7, connects: '许昌 ↔ 邺城 / 陈留', link: ['xuchang', 'yecheng', 'chenliu'], note: '豫州—冀州咽喉，中期争夺焦点' }
   ];
 
   var GRID_COLS = 18, GRID_ROWS = 12, TILE_PX = 48;
@@ -83,6 +84,9 @@
   [[13,2],[14,2],[15,2],[16,3],[2,7],[3,8],[4,9],[12,8],[13,9],[11,10],[5,2],[2,3]].forEach(function (p) { FOREST[key(p[0], p[1])] = 1; });
 
   // 道路：连接相邻城池/关隘的直线，记录每个瓦片连向哪些相邻格（dirs），供渲染按方向画线
+  // 同时缓存每条边建路时用的有序折线到 ROAD_PATHS——Bresenham 方向不对称（A→B 与 B→A 可能走不同格），
+  // 行军必须复用建路时的同一条折线，否则会走岔到没有道路的格子上。
+  var ROAD_PATHS = {};
   function buildRoads() {
     var roads = {}, done = {}, nodes = {};
     CITY_DEFS.concat(PASS_DEFS).forEach(function (n) { nodes[n.id] = n; });
@@ -105,15 +109,17 @@
         done[pair] = 1;
         var t = nodes[nid];
         if (!t) return;
-        link(linePoints([c.gx, c.gy], [t.gx, t.gy]));
+        var cells = linePoints([c.gx, c.gy], [t.gx, t.gy]);
+        link(cells);
+        ROAD_PATHS[pair] = cells;                 // 建路折线（保持 c→t 方向），供行军复用
       });
     });
     return roads;
   }
   var ROADS = buildRoads();
 
-  var NODE_MAP = {};
-  CITY_DEFS.concat(PASS_DEFS).forEach(function (n) { NODE_MAP[key(n.gx, n.gy)] = n; });
+  var NODE_MAP = {}, NODE_BY_ID = {};
+  CITY_DEFS.concat(PASS_DEFS).forEach(function (n) { NODE_MAP[key(n.gx, n.gy)] = n; NODE_BY_ID[n.id] = n; });
 
   function terrainAt(x, y) {
     var k = key(x, y);
@@ -130,8 +136,9 @@
       return { sprite: 'river', anim: 'river' };
     }
     if (MOUNT_N[k] || MOUNT_W[k] || MOUNT_S[k]) return { sprite: h % 3 === 0 ? 'mountain_snow' : 'mountain' };
-    if (FOREST[k]) return { sprite: h % 4 === 0 ? 'forest_bamboo' : 'forest' };
+    // 有道路经过的格优先铺路，避免行军沿路走时个别格被树林盖住、看着「脱离道路」
     if (ROADS[k]) return { sprite: 'road', dirs: ROADS[k] };
+    if (FOREST[k]) return { sprite: h % 4 === 0 ? 'forest_bamboo' : 'forest' };
     return { sprite: h % 7 === 0 ? 'plain_farm' : 'plain' };
   }
 
@@ -139,6 +146,14 @@
     CITY_DEFS: CITY_DEFS, PASS_DEFS: PASS_DEFS,
     GRID_COLS: GRID_COLS, GRID_ROWS: GRID_ROWS, TILE_PX: TILE_PX,
     terrainAt: terrainAt,
+    linePoints: linePoints,   // 道路与行军共用的 Bresenham 折线，保证部队沿道路像素走
+    roadPath: function (idA, idB) {                 // 建路时的有序折线，返回方向始终从 idA 到 idB
+      var a = NODE_BY_ID[idA], b = NODE_BY_ID[idB];
+      if (!a || !b) return [[0, 0], [0, 0]];
+      var pts = ROAD_PATHS[[idA, idB].sort().join('|')];
+      if (!pts) return linePoints([a.gx, a.gy], [b.gx, b.gy]);  // 无直连边：直线兜底（正常寻路每段都是直连）
+      return (pts[0][0] === a.gx && pts[0][1] === a.gy) ? pts : pts.slice().reverse();
+    },
     nodeAt: function (x, y) { return NODE_MAP[key(x, y)] || null; },
     cityById: function (id) {
       for (var i = 0; i < CITY_DEFS.length; i++) if (CITY_DEFS[i].id === id) return CITY_DEFS[i];

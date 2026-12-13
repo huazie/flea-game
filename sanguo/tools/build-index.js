@@ -3,7 +3,7 @@
  * 目的：任何预览/双击都能运行，不依赖跨目录相对路径（解决"交互不行"的加载问题）。
  * 模块内联顺序（依赖优先，见 DEVELOPMENT-PLAN.md §1.2）：
  *   pixel-art → pixel-anim → game-data → game-state → command → systems/economy
- *   → clock → view-map → prototype → view-ui
+ *   → systems/military → clock → view-map → prototype → view-ui
  * 用法：node tools/build-index.js  （在 sanguo/ 目录下执行）
  */
 'use strict';
@@ -18,6 +18,7 @@ var jsGameData  = read('js/game-data.js');
 var jsGameState = read('js/game-state.js');
 var jsCommand   = read('js/command.js');
 var jsEconomy   = read('js/systems/economy.js');
+var jsMilitary  = read('js/systems/military.js');
 var jsClock     = read('js/clock.js');
 var jsViewMap   = read('js/view-map.js');
 var jsPrototype = read('js/prototype.js');
@@ -117,8 +118,67 @@ var body = [
   '          <div class="help-line"><b>点选详情</b> — 点城池/关隘，右侧弹出的卡片看兵力·粮钱·建筑·相邻</div>',
   '          <div class="help-line"><b>展开详情</b> — 点左上 HUD 展开速度·城池·金粮兵；再点一次收起</div>',
   '          <div class="help-line"><b>手机横屏</b> — 竖屏打开自动转为横屏；横握手机即为正向，方向反了点顶部「翻转」，顶部提示条可点「收起▲」让出画面</div>',
-  '          <div class="help-line"><b>可玩闭环</b> — 内政 / 出兵 / 武将 / 外交 / 科技将在后续版本开放</div>',
   '        </div>',
+  '      </div>',
+  '      <div class="help-sec">',
+  '        <h3>操作栏 · 9 个图标各做什么</h3>',
+  '        <div class="help-ops">',
+  '          <div class="help-op"><i class="help-sprite" data-sprite="tax"></i><span><b>税收</b> ✅ 调税率，高税多金但降民心</span></div>',
+  '          <div class="help-op"><i class="help-sprite" data-sprite="farm"></i><span><b>开发</b> ✅ 花钱提升商业/农业</span></div>',
+  '          <div class="help-op"><i class="help-sprite" data-sprite="build"></i><span><b>建造</b> ✅ 建/升级 6 类建筑</span></div>',
+  '          <div class="help-op"><i class="help-sprite" data-sprite="recruit"></i><span><b>征兵</b> ✅ 花钱粮招兵</span></div>',
+  '          <div class="help-op"><i class="help-sprite" data-sprite="attack"></i><span><b>出兵</b> ✅ 调兵 / 攻城 / 占关</span></div>',
+  '          <div class="help-op"><i class="help-sprite" data-sprite="defend"></i><span><b>防守</b> ⛔ 后续开放</span></div>',
+  '          <div class="help-op"><i class="help-sprite" data-sprite="scout"></i><span><b>侦察</b> ⛔ 后续开放</span></div>',
+  '          <div class="help-op"><i class="help-sprite" data-sprite="diplomacy"></i><span><b>外交</b> ⛔ Wave 3 开放</span></div>',
+  '          <div class="help-op"><i class="help-sprite" data-sprite="talent"></i><span><b>招揽</b> ⛔ Wave 3 开放</span></div>',
+  '        </div>',
+  '        <div class="help-line help-tip">选中己方城池才亮起；点亮的图标点开会展开参数面板，灰色的点一下会告诉你原因。</div>',
+  '      </div>',
+  '      <div class="help-sec">',
+  '        <h3>内政 · 点选己方城池</h3>',
+  '        <div class="help-grid">',
+  '          <div class="help-line"><b>税收</b> — 5%~30% 六档，高税提产但降民心；每次 1 政令点</div>',
+  '          <div class="help-line"><b>开发</b> — 8000 金，商业/农业各 +12，提升粮钱产出</div>',
+  '          <div class="help-line"><b>建造</b> — 6 类建筑、每城 4 槽、每类最高 3 级；城墙 +8000 城防</div>',
+  '          <div class="help-line"><b>征兵</b> — 0.55 金 + 0.35 粮/兵，兵舍/魅力提升单次上限</div>',
+  '        </div>',
+  '      </div>',
+  '      <div class="help-sec">',
+  '        <h3>出兵 · 操作面板第 5 项</h3>',
+  '        <div class="help-grid">',
+  '          <div class="help-line"><b>选目标</b> — 己方城调兵进驻 / 敌城攻打 / 关隘占领；按势力分组</div>',
+  '          <div class="help-line"><b>从关隘出兵</b> — 占领后选关隘，驻军可作出发节点；点未占关隘可反向选出发地攻打</div>',
+  '          <div class="help-line"><b>选兵数</b> — 快捷档只填充输入框，可自定义；至少 1000 兵，出征即扣兵、扣 1 政令点</div>',
+  '          <div class="help-line"><b>行军战斗</b> — 每段 3 日，仅经己方走廊；胜留驻 40%战力、退回 60%兵，败守军折至 75%、残部退回 50%</div>',
+  '          <div class="help-line"><b>待开放</b> — 防守 / 侦察 / 外交 / 招揽 / 武将 / 科技将在后续版本开放</div>',
+  '        </div>',
+  '      </div>',
+  '      <div class="help-sec">',
+  '        <h3>战斗 · 双方兵力怎么算</h3>',
+  '        <div class="help-grid">',
+  '          <div class="help-line"><b>攻方战力</b> — 出征兵 × 45%（攻城/攻关通用）</div>',
+  '          <div class="help-line"><b>守方战力</b> — 守军 × 50% + 城防加成</div>',
+  '          <div class="help-line"><b>城池加成</b> — 仅建「城墙」才 +8000</div>',
+  '          <div class="help-line"><b>关隘加成</b> — 天险恒 +8000（无需城墙）</div>',
+  '        </div>',
+  '        <div class="help-line help-tip"><b>判定</b> — 攻方战力 &gt; 守方战力才算胜，相等算败</div>',
+  '        <div class="help-line help-tip"><b>胜</b> — 目标留驻 = 攻方战力 × 40%（≈出征兵 × 18%），出发地回收 60% 出征兵；城易主/关被占并染旗</div>',
+  '        <div class="help-line help-tip"><b>败</b> — 目标守军降到 75%，出发地回收 50% 出征兵（不至于空城）</div>',
+  '        <div class="help-line help-tip"><b>友方进驻</b> — 不战斗，兵力 100% 并入目标</div>',
+  '        <div class="help-line help-tip"><b>例</b> — 3 万兵打中立关（驻军 6000）：攻 13,500 vs 守 11,000 → 胜，关上留 5,400，出发城回 18,000</div>',
+  '      </div>',
+  '      <div class="help-sec">',
+  '        <h3>攻城 vs 攻关 · 并排对比</h3>',
+  '        <table class="help-cmp">',
+  '          <thead><tr><th>对比项</th><th>攻敌方城池</th><th>攻 / 占关隘</th></tr></thead>',
+  '          <tbody>',
+  '            <tr><td>守方加成</td><td>守军 × 50% + 城墙 8000<br>（需先建城墙）</td><td>驻军 × 50% + 天险 8000<br>（恒有）</td></tr>',
+  '            <tr><td>胜了以后</td><td>城易主、涂色换旗</td><td>关被占、走廊打通</td></tr>',
+  '            <tr><td>其余规则</td><td colspan="2">攻方战力、胜败结算完全相同</td></tr>',
+  '          </tbody>',
+  '        </table>',
+  '        <div class="help-line help-tip"><b>记住</b> — 只有「加成来源」和「赢了之后」不同；攻关固定多 8000 门槛，要带更多兵。</div>',
   '      </div>',
   '      <div class="help-sec">',
   '        <h3>事件日志</h3>',
@@ -149,7 +209,7 @@ var body = [
   '        </div>',
   '      </div>',
   '      <p class="help-note">18×12 瓦片大陆 · 16 城 + 2 关隘 · 每城 3 格辖区以连片色块呈现（透明度表示距城远近）。<br>',
-  '        本原型演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；内政操作、玩家出兵、武将/外交/科技<b>尚未开放</b>。单文件自包含，无外部依赖。</p>',
+  '        本作演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；<b>内政（税收/开发/建造/征兵）与出兵（调兵/攻城/占关）已开放</b>，武将/外交/科技/旬事件将在后续版本开放。单文件自包含，无外部依赖。</p>',
   '    </div>',
   '  </div>',
   '',
@@ -292,7 +352,7 @@ var html = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">
   '<title>三分天下 · 像素三国策略</title>\n' +
   '<style>\n' + themeCSS + '\nbody{margin:0;background:var(--background-color);color:var(--text-color)}\n' +
   cssPixel + '\n' + cssProto + '\n' + siteCSS + '\n</style>\n</head>\n<body>\n' + body + '\n' +
-  '<script>\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsCommand + '\n' + jsEconomy + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsPrototype + '\n' + jsViewUI + '\n' +
+  '<script>\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsCommand + '\n' + jsEconomy + '\n' + jsMilitary + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsPrototype + '\n' + jsViewUI + '\n' +
   'window.addEventListener("DOMContentLoaded",function(){initHud();initHelp();initSwatches();window.Prototype.init();initFloat();window.ViewUI.init();initOrientation();});\n' +
   initHud + '\n' + initHelp + '\n' + initSwatches + '\n' + initFloat + '\n' + initOrientation + '\n</script>\n' +
   // ===== 站点公共能力（返回由 common.js 接管，主题仅应用已保存值、无切换入口；评论/分享增强，均不阻塞游戏首屏） =====

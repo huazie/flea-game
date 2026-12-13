@@ -175,7 +175,11 @@
     GD.CITY_DEFS.forEach(function (c) { drawCityNode(c, GS); });
     GD.PASS_DEFS.forEach(drawPassNode);
 
-    // 5. 行军部队（Wave 2 接入 GS.armies 真实绘制；march 动画见 pixel-anim.js）
+    // 4. 行军路线（Wave 2）：沿完整 path 折线画淡淡虚线，指示部队行进方向（画在部队之下）
+    drawMarchRoutes(GS);
+
+    // 5. 行军部队（Wave 2）：GS.armies 沿 path 插值绘制（势力旗 + 兵力牌）
+    (GS.armies || []).forEach(function (u) { drawMarchUnit(u); });
 
     // 6. 高亮
     if (selected) drawHighlight(selected, PA.PALETTE['f'], 3);
@@ -328,18 +332,127 @@
 
   function drawPassNode(p) {
     var px = p.gx * TILE, py = p.gy * TILE;
-    PA.draw(ctx, 'pass', px, py, 3, 'other');
+    // 关隘归属染色：中立 sand，被占领后换势力主色（GS 动态状态）
+    var ps = GS_API.passById ? GS_API.passById(p.id) : null;
+    var owner = ps ? ps.owner : null;
+    PA.draw(ctx, 'pass', px, py, 3, owner || 'other');
     ctx.fillStyle = PA.PALETTE['0'];
     ctx.fillRect(px + 2, py + 34, TILE - 4, 15);
     ctx.fillStyle = PA.PALETTE['d'];
     ctx.fillRect(px + 2, py + 34, TILE - 4, 2);
+    // 归属色条（中立不画）
+    if (owner && PA.FACTIONS[owner]) {
+      ctx.fillStyle = PA.PALETTE[PA.FACTIONS[owner].main];
+      ctx.fillRect(px + 4, py + 47, TILE - 8, 2);
+    }
     ctx.fillStyle = PA.PALETTE['e'];
     ctx.font = 'bold 10px "Courier New", monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 3; ctx.strokeStyle = PA.PALETTE['0'];
     ctx.strokeText(p.name, px + TILE / 2, py + 41);
-    ctx.fillStyle = PA.PALETTE['e'];
+    ctx.fillStyle = owner ? PA.PALETTE['f'] : PA.PALETTE['e'];
     ctx.fillText(p.name, px + TILE / 2, py + 41);
+  }
+
+  /**
+   * 行军路线虚线（Wave 2）：沿完整 path 的道路折线画「点——点」虚线，指示行进方向。
+   * 用 2px 像素方块按固定步距铺点（不用 canvas setLineDash，避免反锯齿破坏像素硬边），
+   * 势力主色半透明，画在部队之下、领土之上；出发端偏淡、目标端偏亮，暗示方向感。
+   */
+  function drawMarchRoutes(GS) {
+    var P = PA.PALETTE;
+    (GS.armies || []).forEach(function (u) {
+      var ids = (u.path && u.path.length > 1) ? u.path : [u.from, u.to];
+      var main = P[(PA.FACTIONS[u.owner] || {}).main] || P['d'];
+      // 收集整条路线的折线格点（逐段 roadPath，段间去重）
+      var cells = [], last = null;
+      for (var s = 0; s < ids.length - 1; s++) {
+        var pts = GD.roadPath(ids[s], ids[s + 1]);
+        for (var i = 0; i < pts.length; i++) {
+          var q = pts[i][0] + ',' + pts[i][1];
+          if (q === last) continue;                    // 段接缝重复点
+          cells.push(pts[i]); last = q;
+        }
+      }
+      if (cells.length < 2) return;
+      // 逐格铺点（格距 24px 本身就是虚线节奏）：墨底 + 势力色心，沙色路上才看得清；
+      // 首/尾格是城/关节点会被精灵盖住，跳过以免浪费。出发淡→目标亮暗示方向。
+      for (var k = 1; k < cells.length - 1; k++) {
+        var cx = cells[k][0] * TILE + TILE / 2;
+        var cy = cells[k][1] * TILE + TILE / 2;
+        var t = k / (cells.length - 1);
+        ctx.globalAlpha = 0.5 + 0.32 * t;
+        ctx.fillStyle = P['0'];
+        ctx.fillRect(cx - 2, cy - 2, 5, 5);        // 墨底描边
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = main;
+        ctx.fillRect(cx - 1, cy - 1, 3, 3);        // 势力主色点
+      }
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  /**
+   * 行军单位（Wave 2）：在出发城与目标城之间按进度插值定位，
+   * 画小旗（势力色）+ 兵力牌（墨底金字，千位缩写 k）。
+   * 进度用 clock.day + accumulator 平滑插值（暂停时 accumulator 不增，兵自然停住）；
+   * 数值步进仍以 settleMarch 的每日 progress 为准，此处仅为视觉平滑。
+   * 完整行军路线的虚线由 drawMarchRoutes 绘制；此处兵身后拖尾小块补足即时行进方向。
+   */
+  function drawMarchUnit(u) {
+    // 多段路径插值：path = [出发城, ...己方走廊, 目标]，按全程进度定位当前段
+    var ids = (u.path && u.path.length > 1) ? u.path : [u.from, u.to];
+    var nodes = [];
+    for (var i = 0; i < ids.length; i++) {
+      var nd = GD.cityById(ids[i]) || GD.passById(ids[i]);
+      if (!nd) return;
+      nodes.push(nd);
+    }
+    var GS = GS_API.getState();
+    var spanDay = (global.Military && global.Military.PARAMS) ? global.Military.PARAMS.marchDays : 3;
+    var hops = nodes.length - 1;
+    var span = hops * spanDay;
+    var t = (GS.clock.day + GS.clock.accumulator / 60000 - (u.eta - span)) / span;
+    t = Math.max(0, Math.min(1, t));
+    var seg = Math.min(hops - 1, Math.floor(t * hops));
+    var lt = t * hops - seg;
+    var from = nodes[seg], to = nodes[seg + 1];
+    // 沿道路折线插值：复用建路时的同一条折线（Bresenham 方向不对称，必须用 roadPath 而非现算，否则走岔路）
+    var pts = GD.roadPath(ids[seg], ids[seg + 1]);
+    var steps = pts.length - 1;                       // 本段折线经过的瓦片步数
+    var pos = Math.min(steps, Math.max(0, lt * steps));
+    var i0 = Math.min(steps - 1, Math.floor(pos)), i1 = i0 + 1;
+    var f = pos - i0;
+    var gx = pts[i0][0] + (pts[i1][0] - pts[i0][0]) * f;
+    var gy = pts[i0][1] + (pts[i1][1] - pts[i0][1]) * f;
+    var x = Math.round(gx * TILE + TILE / 2);
+    var y = Math.round(gy * TILE + TILE / 2);
+    var P = PA.PALETTE, main = PA.FACTIONS[u.owner] ? PA.FACTIONS[u.owner].main : 'd';
+    // 方向拖尾：沿当前折线小段方向（贴路），指向出发城
+    var bx = Math.sign(pts[i0][0] - pts[i1][0]), by = Math.sign(pts[i0][1] - pts[i1][1]);
+    ctx.fillStyle = P['0'];
+    ctx.fillRect(x + bx * 14 - 1, y + by * 14 - 1, 3, 3);
+    ctx.fillRect(x + bx * 18 - 1, y + by * 18 - 1, 2, 2);
+    // 影子
+    ctx.fillStyle = P['0'];
+    ctx.fillRect(x - 10, y + 13, 25, 3);
+    // 旗杆 + 旗面（势力主色，墨色包边）
+    ctx.fillStyle = P['0'];
+    ctx.fillRect(x - 7, y - 15, 3, 27);
+    ctx.fillStyle = P[main];
+    ctx.fillRect(x - 4, y - 14, 10, 6);
+    ctx.fillStyle = P['0'];
+    ctx.fillRect(x - 4, y - 9, 10, 1);
+    // 兵力牌：墨底金边金字，兵力千位缩写（32,000 → 32k）
+    ctx.fillStyle = P['0'];
+    ctx.fillRect(x - 12, y + 1, 25, 12);
+    ctx.fillStyle = P['d'];
+    ctx.fillRect(x - 12, y + 1, 25, 1);
+    ctx.font = 'bold 9px "Courier New", monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var label = u.troops >= 1000 ? (Math.round(u.troops / 100) / 10) + 'k' : String(u.troops);
+    ctx.fillStyle = P['f'];
+    ctx.fillText(label, x + 1, y + 8);
   }
 
   /** 像素角标：四角 L 形括号，底边下延包住名牌，落在整个区块的左下/右下角。 */

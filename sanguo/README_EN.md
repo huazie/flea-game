@@ -8,7 +8,7 @@ A zero-dependency browser pixel strategy game built around a **real-time, free-d
 
 [中文说明/Chinese Documentation](README.md)
 
-> This build is a **real-time grand-map demo prototype** (Wave 0): the map, factions, clock and AI are fully running; the complete gameplay loop (internal affairs / deployment / officers / diplomacy / technology) arrives in later versions.
+> This build already includes the **real-time grand map, internal affairs and deployment** (Wave 0–2): the map, factions, clock, AI, tax/develop/build/recruit, and attacking cities & passes are all playable; officers, diplomacy, technology and seasonal events arrive in later versions. See the full [operations guide](spec/OPERATIONS.md).
 
 ## 🎮 About the Game
 
@@ -33,7 +33,7 @@ Every visual is drawn from 16×16 pixel sprites: terrain variants, tiered city g
 1. **Read the map**: pan around, click a city to see its owner, troops, gold/food and buildings
 2. **Control the pace**: use pause / 1× / 2× / 4× at bottom-right to watch AI growth and sieges; 1 minute = 1 game-day
 3. **Check info**: expand the top-left HUD for faction totals; open Help for faction/terrain legends and the event log
-4. **Coming later**: tax, recruit, build, recruit officers, diplomacy and deployment are placeholders, opening in the complete-gameplay build
+4. **Internal affairs & deployment**: click one of your cities for tax/develop/build/recruit; click "Deploy" to pick a target and troop count — garrison, attack cities, capture passes. Officers/diplomacy/technology come later; see [spec/OPERATIONS.md](spec/OPERATIONS.md)
 
 ## 🔧 Technical Implementation
 
