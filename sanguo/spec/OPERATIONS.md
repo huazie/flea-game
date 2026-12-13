@@ -1,7 +1,7 @@
 # 三分天下 · 现有操作详细说明 v1.0
 
-> 面向玩家与验收的**当前可玩操作**说明书，对应 Wave 0–2 已落地功能（截至 2026-12-13）。
-> 所有数值、公式、文案均取自实际代码（`js/systems/economy.js`、`js/systems/military.js`、`js/command.js`、`js/view-ui.js`、`js/prototype.js`），非规划稿。
+> 面向玩家与验收的**当前可玩操作**说明书，对应 Wave 0–2 已落地功能（截至 2026-12-14）。
+> 所有数值、公式、文案均取自实际代码，非规划稿；可调数值集中在 `js/game-config.js`（`ECONOMY`/`MILITARY`/`DECREE`/`CLOCK`/`AI`/`PRODUCTION` 分区），本文档展示的是当前默认值——若调参，以配置为准并同步更新本文档。
 > 开发路线与后续波次见 `DEVELOPMENT-PLAN.md`；像素资产见 `PIXEL-SPEC.md`。
 
 ---

@@ -1,31 +1,23 @@
 /**
  * 三国策略游戏 · 军事系统（Wave 2 · military）
- * 依赖：game-state.js、command.js、game-data.js、pixel-art.js（势力名）
+ * 依赖：game-config.js（军事参数）、game-state.js、command.js、game-data.js、pixel-art.js（势力名）
  * 职责：attack 出兵（march）/ 每日行军推进与战斗结算（settleMarch）。
  *      输入 (state, params, faction)，返回 { ok, msg, ... }，只改 GameState，不碰 DOM。
  *      战报（出兵/攻下/受挫/进驻）统一由本系统写入 GS.log——AI 与玩家共用一套格式。
- * 公式常量集中在顶部 PARAMS（迁移自 prototype.js 旧值，保持 Wave 0 数值基线）。
+ * 公式常量集中在 game-config.js 的 MILITARY，便于一处调参。
  */
 (function (global) {
   'use strict';
 
+  var CFG = global.GameConfig;
   var GS = global.GameState;
   var CMD = global.Command;
   var GD = global.GameData;
   var PA = global.PixelArt;
-  if (!GS || !CMD || !GD) throw new Error('game-state.js / command.js / game-data.js must load first');
+  if (!CFG || !GS || !CMD || !GD) throw new Error('game-config.js / game-state.js / command.js / game-data.js must load first');
 
-  // ---------- 可调参数（迁移自 prototype.js updateMarch，数值保持现值） ----------
-  var PARAMS = {
-    marchDays: 3,            // 行军耗时（游戏日）
-    minTroops: 1000,         // 单次出兵下限（防误操把城池搬空）
-    atkPct: 0.45,            // 攻方战力 = 出征兵力 × 此值
-    defPct: 0.5,             // 守方战力 = 守军 × 此值
-    wallBonus: 8000,         // 有城墙的守方固定加成
-    winCapturePct: 0.4,      // 胜：攻方战力 × 此值 = 进驻新占城兵力
-    winSurvivorPct: 0.6,     // 胜：出征兵力 × 此值 = 幸存返出发城（对齐旧版 src*0.6 语义）
-    loseSurvivorPct: 0.5     // 败：出征兵力 × 此值 = 残部退回（AI 全城兵出征败不至空城连锁崩盘）
-  };
+  // ---------- 可调参数（来自统一配置中心，PARAMS 别名保持对外 API） ----------
+  var PARAMS = CFG.MILITARY;
 
   var armySeq = 0;           // army id 序号：4× 快进连发多路兵防 id 碰撞
 
@@ -184,7 +176,7 @@
           GS.emit('pass:changed', { id: u.to, from: oldPOwner, to: u.owner });
           pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 攻占 ' + tgtName + '（原属 ' + oldPOwner + '），走廊打通，通行无阻！');
         } else {
-          if (pass) pass.troops = Math.round(pass.troops * 0.75);
+          if (pass) pass.troops = Math.round(pass.troops * PARAMS.passGarrisonFactor);
           src.troops += Math.round(u.troops * PARAMS.loseSurvivorPct);
           pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 进攻 ' + tgtName + ' 受挫，关隘天险难破，残部退回');
         }
@@ -212,7 +204,7 @@
         GS.emit('city:changed', { id: tgt.id, from: oldF, to: u.owner });
         pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 攻下 ' + tgtName + '（原属 ' + oldF + '），版图变更！');
       } else {
-        tgt.troops = Math.round(tgt.troops * 0.75);        // 守军折损（保持旧值）
+        tgt.troops = Math.round(tgt.troops * PARAMS.loseDefenderPct);  // 守军折损
         src.troops += Math.round(u.troops * PARAMS.loseSurvivorPct);
         pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 进攻 ' + tgtName + ' 受挫，残部退回');
       }

@@ -16,6 +16,7 @@
 | 3 | **增量可运行** | 一次性大重构风险极高，无法定位回归 | 每个 Wave 结束 `node tools/build-index.js` + 浏览器实测通过 |
 | 4 | **像素资产零改动** | 46 sprite + 12 帧已按 v2 规范定版并通过校验 | 本流程不修改 `pixel-art.js` / `pixel-anim.js` / `assets/atlas.*` |
 | 5 | **单一装配入口** | 单文件构建靠字符串拼接，漏登记模块会导致静默失效 | 新增 JS 文件必须同步加入 `build-index.js` 的读取与内联顺序 |
+| 6 | **基础数据配置化** | 数值散落在各模块导致调参要翻代码、易漏改、难对照 | 所有基础数据与可调参数集中在 `game-config.js`（须最先加载）；各模块只读配置、对外 API 保持不变；像素 sprite/色板仍在 `pixel-art.js`（原则 4 冻结） |
 
 **过渡策略（贯穿全局）**：采用"影子状态 + 渐进抽离"。Wave 0 先建立 `GameState`，让 `prototype.js` 的读写代理到它，视图层暂时不动；确认无回归后，再逐 Wave 把时钟、AI、渲染抽成独立模块。**不做一次性推倒重写。**
 
@@ -26,6 +27,8 @@
 ### 1.1 分层与数据流
 
 ```
+[配置层]      game-config.js  ← 唯一基础数据源（城池/关隘/地形/势力/武将/里程碑/各系统参数）
+       ↓ 读取（只读）
 [静态定义层]  game-data.js / generals-data.js   ← 只读，永不改写 owner/资源
        ↓ 初始化
 [状态层]      game-state.js  (GameState 单一对象 + 发布订阅)
@@ -46,14 +49,15 @@
 
 | 文件 | 状态 | 职责 |
 | --- | --- | --- |
+| `js/game-config.js` | 新增·唯一数据源 | 所有基础数据与可调参数集中处：世界尺寸/16 城/2 关隘/地形控制点/势力/开局常量/里程碑/12 武将/经济/军事/政令点/时钟/AI/每日产出/操作定义；须最先加载 |
 | `js/pixel-art.js` / `js/pixel-anim.js` | 已有·冻结 | 像素素材与动画，本流程不动 |
 | `js/game-data.js` | 已有·改造 | 静态定义；把动态字段从 `CITY_DEFS` 移到初始状态工厂 |
-| `js/generals-data.js` | 新增 | 12 武将（对应已有立绘）→ 后续扩到 40–60，五维/特技/相性 |
+| `js/generals-data.js` | 新增 | 40+ 武将静态图鉴（五维/特技/相性/初始归属/spriteKey）；12 位用已有专属立绘，其余复用通用 `general` sprite 按势力换色，像素资产零改动 |
 | `js/game-state.js` | 新增 | `GameState` 结构、`createInitialState()`、`emit/on` |
 | `js/clock.js` | 新增（从 prototype 抽） | 帧循环、日推进、暂停、倍速、后台限幅 |
 | `js/command.js` | 新增 | 政令点校验、指令队列、延时生效、冷却 |
 | `js/systems/economy.js` | 新增 | 税收/开发/建造/征兵 |
-| `js/systems/military.js` | 新增 | 出兵/行军/战斗/占领（迁移 `updateMarch`） |
+| `js/systems/military.js` | 新增 | 出兵/行军/战斗/占领（迁移 `updateMarch`）+ Wave 5 防守指令与防御姿态结算 |
 | `js/systems/talent.js` | 新增 | 登用/任命/五维特技生效 |
 | `js/systems/diplomacy.js` | 新增 | 关系值/宣战/停战/同盟/请求攻击 |
 | `js/systems/tech.js` | 新增 | 2 系 2 级方策 |
@@ -88,12 +92,14 @@ GameState = {
   cities: [{
     id, owner, population, commerce, agriculture, morale,
     troops, food, defense, buildings: [{ type, level }],
-    governorId
+    governorId,
+    defend: { until: 0, bonus: 0, sentries: 0 }   // Wave 5 防守指令：until=姿态到期游戏日(0=未设防)，bonus=守军战力加成，sentries=已投入修筑的兵力
   }],
-  generals: [{
-    id, name, spriteKey, factionId | null,  // null = 在野
-    force, command, intelligence, politics, charm,
-    skill, loyalty, age
+  generals: [{                              // 由 generals-data.js 静态模板实例化
+    id, name, spriteKey, role, factionId | null,  // null = 在野；role=霸主/谋臣/猛将/名将/都督/群雄
+    force, command, intelligence, politics, charm, // 五维（静态，读模板）
+    skill, compat, loyalty, age,                   // 特技/相性(势力id)/忠诚/年龄
+    cityId | null, post | null              // 任命：所在城 + 职位(governor/advisor/commander)
   }],
   armies: [{
     id, owner, fromId, toId, troops, generalId,
@@ -177,6 +183,67 @@ function frame(now) {
 - 内容：`{ version, savedAt, state }`；读档校验 `version`，不匹配提示不兼容。
 - 读档后默认暂停，由玩家决定何时继续。
 
+### 3.6 防守指令（Wave 5，玩家主动守城）
+- **定位**：补齐灰显的 `defend` 图标，让玩家能主动降低城池被攻破风险；与 Wave 5 里程碑"守住一次进攻"配套，也是 Wave 6 AI"防守阶段"的前置（AI 届时走同一指令入口）。
+- **入口**：点己方城 → 防守图标（`data-op="defend"`）→ 参数面板（三档投入 + 确认）→ `Command.issue('defend', { cityId, level })`。`COSTS.defend = 1` 已在 `command.js` 预留，无需改政令点表。
+- **投入与加成**（常量集中在 `military.js` 顶部 `PARAMS.defend`，便于调参）：
+
+  | 档位 | 投入兵力 | 金币消耗 | 守军战力加成 | 持续 |
+  | --- | --- | --- | --- | --- |
+  | 警戒 | 城内 10% | 200 | `defPct +0.10` | 10 日 |
+  | 固守 | 城内 20% | 500 | `defPct +0.20` | 10 日 |
+  | 死守 | 城内 30% | 1000 | `defPct +0.30` | 10 日 |
+
+- **效果**：下令即扣兵扣金并置 `city.defend = { until: day + 10, bonus, sentries }`；在 `settleMarch()` 结算攻城时，若 `day <= city.defend.until` 则守方战力用 `(defPct + city.defend.bonus)`，否则退回基础 `defPct`（城墙 `wallBonus` 照常叠加）。到期清零 `defend`，不退还投入兵力（修筑/布防消耗）。
+- **约束**：仅己方城可设防；投兵后城内至少留 1 兵（防搬空）；重复下令允许（刷新档位与到期日，兵力差额多退少补）；关隘暂不支持（沿用天险固定加成，避免双加成）。
+- ** milestones 联动**：设防期间（未到期）成功击退一次进攻 → 解锁 Wave 5"守住一次进攻"里程碑。
+- **AI 侧边界**：本波次只做玩家指令；Wave 6 的 AI"防守阶段"再复用同一 `defend` 处理器（AI 选薄弱城设防），不在本波次实现。
+
+### 3.7 人才与外交（Wave 3）
+- **定位**：把"招揽人才"从灰显变成可玩闭环，并让外交关系进入 AI 决策；不把武将池锁死在 12 位已定版立绘上。
+- **武将池扩展方案（像素资产零改动前提下的扩容）**：
+  - `generals-data.js` 一期建 **40+ 位**（魏/蜀/吴各约 12、在野群雄约 8），数据结构预留到 60+，新增武将只加数据行、不改系统。
+  - **立绘映射三级**：① 12 位已有专属立绘者 `spriteKey` 用其 key（`caocao`/`guanyu`…）；② 其余武将用通用 `general` sprite，按 `factionId` 走势力换色（复用现有 `FACTIONS` 配色），用 `role` 区分文臣/武将的色调；③ 展示层若需 16×16 头像，统一从同一 sprite 取图，不新增像素资产（遵守原则 4）。
+  - 五维范围统一 30–100；相性 `compat` 取势力 id（同相性登用/加成更优），在野者相性为自身或 null。
+- **登用公式**（`talent.recruitGeneral`，常量集中 `PARAMS.talent`）：
+  - 成功率 `p = clamp(base + 魅力差×k1 + 相性匹配×k2 + 特技修正 − 忠诚/100×k3, 5%, 95%)`；`base≈0.35`，魅力取玩家势力最高魅力武将（含军师加成）。
+  - 在野将忠诚低、易登用；敌势力在任将忠诚高且需外交关系允许（敌对势力拒绝，见外交）。失败后该将进入冷却（如 15 日），期间不可重复登用，防刷。
+  - 登用消耗政令点 1 + 金币（按五维总和分档），走 `Command.issue('talent')`；成功后写入 `GS.generals[].factionId`。
+- **任命**（`talent.appoint`）：每个己方城可任命 1 名太守（governor）+ 1 名军师（advisor）+ 1 名指挥（commander）；被任命者 `cityId`/`post` 写入，离任/城池易主时清空。政令点 1。
+- **五维生效映射**（数值加成接入现有 system，不新开公式链）：
+
+  | 维度 | 作用系统 | 效果（示例系数，集中常量） |
+  | --- | --- | --- |
+  | 武力 force | military | 指挥官武力 → 出兵战力 `atk` 加成 `+(force/100)×0.3` |
+  | 统御 command | military | 指挥官统御 → 守军/进攻双向系数 + 带兵上限 |
+  | 智力 intelligence | tech/events | 科技研发速度、旬事件有利结果概率 |
+  | 政治 politics | economy | 太守政治 → 税收/开发产出 `+(politics/100)×0.3` |
+  | 魅力 charm | economy/talent | 征兵量加成 + 登用成功率（见上） |
+
+- **特技 skill**：少量标记（如"神算/勇将/治政"），命中对应维度时额外加成，配置在数据里，系统按 tag 读取。
+- **外交关系**（`diplomacy.js`，写回 `GS.factions[].relations`，−100~+100）：
+  - 指令：宣战（关系→敌对，AI 攻击权重上升）、停战（关系回升至中立）、同盟（关系≥阈值方可，互不攻击）、请求攻击（同盟时对共同敌人出兵，复用 Wave 2 `attack`）。均走 `Command.issue('diplomacy')`，政令点 1。
+  - 关系初值按势力配对设定；同势力内部无关系项。
+- **AI 权重接入**（本波次先做关系项，完整评分机在 Wave 6）：AI 选攻击目标时，对同盟/高关系势力降低或剔除攻击概率，对宣战/低关系势力提高；登用在野名将也纳入 AI 发展期决策（可选，简单版先只让玩家用）。
+
+### 3.8 基础数据配置中心（已实施，2026-12-14）
+- **目标**：所有基础数据与可调参数集中一处，方便管理与调参；消除"改一个数值要翻多个文件、易漏改"的问题。
+- **落点**：新增 `js/game-config.js`（`global.GameConfig`，无依赖、须最先加载），分区如下：
+
+  | 分区 | 内容 |
+  | --- | --- |
+  | `WORLD` | 地图尺寸（cols/rows/tilePx） |
+  | `CITY_DEFS` / `PASS_DEFS` | 16 城 + 2 关隘静态定义（坐标/归属/初始资源/建筑/邻接/link） |
+  | `TERRAIN` | 河道/山脉/森林控制点 + 地形哈希盐 |
+  | `FACTIONS` / `STARTING` | 势力初始元数据、开局常量（政令点/民心/关隘驻军/日/版本） |
+  | `MILESTONES` / `GENERALS` | 里程碑链、武将数据（12 位；Wave 3 扩 40+） |
+  | `ECONOMY` / `MILITARY` / `DECREE` / `CLOCK` | 内政、军事、政令点、时钟参数 |
+  | `AI` / `PRODUCTION` / `OPS` | AI 冷却与征兵区间、每日产出系数、操作栏 9 图标定义 |
+
+- **接入方式**：`game-data.js`（城池/关隘/地形/尺寸）、`game-state.js`（势力/城池初值/武将/里程碑）、`command.js`、`systems/economy.js`、`systems/military.js`、`clock.js`、`prototype.js`（产出/AI）、`view-ui.js`（操作定义）一律从 `GameConfig` 读；各模块原有导出 API（`GD.CITY_DEFS`、`ECO.PARAMS`、`MIL.PARAMS`、`CMD.COSTS/DECREE_MAX` 等）保留为配置引用，外部调用方零改动。
+- **像素资产边界**：sprite / 色板仍在 `pixel-art.js`（原则 4 冻结）；`PixelArt.GENERAL_INFO` 保留供展示页用，游戏逻辑武将改从 `GameConfig.GENERALS` 实例化，两者 name/faction 保持一致。
+- **构建与验证**：`build-index.js` 将 `game-config.js` 登记为首个内联模块；`verify-military.js` 同步在 require 链首行加载。改造前后逐项数值比对（城池/关隘/势力/资源/政令点/地形采样/原 PARAMS 各字段）全部一致，仅新增了原本内联的 0.75 折损、税率基准等字段；回归 68/68 通过；浏览器实测地图/城池面板/9 操作图标/HUD 数值（金 195,000/粮 389,000/兵 283,000）与改造前一致。
+
 ---
 
 ## 4. 开发波次（Wave 0–6）
@@ -254,17 +321,18 @@ function frame(now) {
 - **风险**：行军中途目标易主 → 结算前重查 `army.toId` 归属，失效则原路返回并记日志；玩家 4× 快进连发多路兵 → army id 加序号防碰撞；`view-ui` 面板打开期间城池易主 → 渲染时以 `GS` 实时归属为准。
 
 ### Wave 3 · 人才与外交（M3）
-- **目标**："招揽人才"落地，关系值进入 AI 权重。
-- **依赖**：Wave 0、2（战斗需要武将加成）。
-- **文件**：新增 `generals-data.js`、`systems/talent.js`、`systems/diplomacy.js`；改造 `view-ui.js`、`ai.js`。
+- **目标**："招揽人才"落地为可玩闭环（40+ 武将池），关系值进入 AI 权重；不局限现有 12 立绘。
+- **依赖**：Wave 0、2（战斗/经济需要武将加成接入）。
+- **文件**：新增 `generals-data.js`、`systems/talent.js`、`systems/diplomacy.js`；改造 `game-state.js`（ generals 实例化）、`view-ui.js`（武将/外交面板）、`ai.js`；`build-index.js` 登记 3 模块。
 - **步骤**：
-  1. `generals-data.js`：先建 12 名（对应已有 12 个立绘 sprite），五维/特技/相性/初始归属；预留扩到 40–60 的结构。
-  2. `talent.js`：`recruitGeneral`（综合忠诚/魅力/相性算成功率，失败有冷却）、`appoint`（任命太守/指挥）。
-  3. 五维生效：智力→科技速度、政治→建造速度、魅力→征兵量/登用率、武力统御→战斗系数。
-  4. `diplomacy.js`：关系矩阵 + 宣战/停战/同盟/请求攻击；写回 `GS.factions[].relations`。
-  5. `ai.js`：关系值进入"打谁"评分权重，同盟降低被攻击概率。
-- **验收**：登用成功率随魅力变化；任命后对应城池产出/战斗数值变化；结盟后 AI 不再攻击该势力。
-- **风险**：12 武将不足支撑"招揽"乐趣 → 至少配置 3–4 名在野名将 + 相性差异，让登用有取舍。
+  1. `generals-data.js`：建 40+ 武将静态图鉴（名单见 3.7 扩展方案）——12 位专属立绘 key 照旧，其余用 `general` + 势力换色；每位含五维/特技/相性/初始归属/role；`GameState.createInitialState()` 按模板实例化 `GS.generals`（填 `factionId`/`loyalty`/`age`，`cityId`/`post` 初始 null）。**校验脚本**：武将数 ≥40、五维在 30–100、`spriteKey` 都能解析。
+  2. `talent.js`（规则见 3.7）：`recruitGeneral`（登用成功率按魅力/相性/忠诚/特技算，失败冷却 15 日，敌对势力在任将拒绝）、`appoint`（太守/军师/指挥，城池易主自动离任）；`CMD.register('talent', …)`，政令点 1。
+  3. 五维接入：指挥官武力→`military.js` 出兵 `atk` 加成、统御→攻守系数；太守政治→`economy.js` 税收/开发；军师智力→科技/事件；魅力→征兵与登用率；特技按 tag 叠加。加成系数集中 `PARAMS.talent`，保证无武将时数值与当前基线一致（加成默认 0）。
+  4. `diplomacy.js`：关系矩阵 + 宣战/停战/同盟/请求攻击，写回 `GS.factions[].relations`；同盟需关系达阈值，请求攻击复用 Wave 2 `attack` 走同一入口；`CMD.register('diplomacy', …)`。
+  5. `view-ui.js`：城池面板加"武将"页（在野/在任列表、五维、登用与任命按钮，头像按 3.7 三级映射取 sprite）；加外交面板（关系一览、宣战/停战/同盟操作）；`build-index.js` 帮助面板去掉"招揽人才 ⛔ 后续开放"。
+  6. `ai.js`（轻量接入）：AI 选攻击目标时对同盟/高关系势力降权或剔除、对宣战势力加权；本波次只接关系项，完整加权状态机留 Wave 6。
+- **验收**：武将池 ≥40 且 12 专属立绘 + 其余通用换色均能正常显示；登用成功率随魅力/相性/忠诚变化、失败有冷却、敌对拒绝；任命后城池产出/出兵战力数值按五维变化、离任/易主自动清空；宣战/停战/同盟改变关系值与图标、结盟后 AI 不再攻击该势力；所有指令走 `Command.issue`、政令点不足拒绝；无武将任命时数值与 Wave 2 基线逐项一致。
+- **风险**：40+ 武将数据量大易出错 → 校验脚本兜底（数量/五维范围/sprite 可解析）；通用立绘换色辨识度不足 → 用 role 色调 + 名牌区分，保证能分辨文臣武将；加成叠加致数值失衡 → 系数集中 `PARAMS.talent`，跑 30 日对照确认无任命时不偏离基线。
 
 ### Wave 4 · 存档与胜负（M7）
 - **目标**：能存能读、能通关；有开局主菜单，玩家可选势力。
@@ -279,16 +347,19 @@ function frame(now) {
 - **验收**：进页面先见主菜单，选势力开局后该势力为玩家可操作、另两家 AI 正常征兵攻城；刷新页面恢复日期/速度/资源/版图/武将/玩家势力；通关一局有明确结算界面且"再来一局"能换势力重开；旧版本存档被拒绝且有提示。
 - **风险**：存档体积 → 只序列化 `GameState`，不含视图与动画状态；主菜单层遮挡交互 → 用独立 mask 层（复用 help-mask 模式），开启时暂停时钟。
 
-### Wave 5 · 玩法增强：旬事件 + 里程碑（立项第十章①③）
-- **目标**：解决"自由发展退化为挂机"，给时间与目标以张力。
-- **依赖**：Wave 0、4（需要状态与存档承载事件队列）。
-- **文件**：新增 `systems/events.js`；改造 `clock.js`（旬判定）、`view-ui.js`（事件弹窗 + 里程碑）。
+### Wave 5 · 玩法增强：防守指令 + 旬事件 + 里程碑（立项第十章①③）
+- **目标**：解决"自由发展退化为挂机"，给时间与目标以张力；并补齐玩家防守指令，让被进攻不再是纯被动挨打。
+- **依赖**：Wave 0、2（战斗结算需读防御加成）、4（存档承载事件队列与防御姿态）。
+- **文件**：新增 `systems/events.js`；改造 `systems/military.js`（防守指令 + 结算读加成）、`game-state.js`（`city.defend` 字段）、`clock.js`（旬判定 + 防御到期）、`view-ui.js`（防守面板 + 事件弹窗 + 里程碑）、`build-index.js`（登记 events.js）。
 - **步骤**：
-  1. `EVENT_DEFS` 配置表：流民投奔/商队过境/疫病/黄巾余党/名将求见/天灾减产，每旬按权重与条件 roll。
-  2. 命中写 `GS.events.pending` + `emit('event:pending')`，视图弹窗给选项；效果改产出系数。
-  3. 里程碑链：夺虎牢关/招揽第一名将/守住一次进攻/控制 5 城，完成入日志并给小额奖励。
-- **验收**：挂 4× 倍速不操作时，每旬仍有事件弹出并需处置；里程碑按条件解锁；事件随暂停一起停。
-- **风险**：事件打断过快 → 同旬最多 1 件，且提供"全部忽略"托管开关。
+  1. **防守指令**（规则见 3.6）：`military.js` 顶部加 `PARAMS.defend` 三档常量，写 `defend(state, {cityId, level}, faction)`——校验仅己方城/投兵后留 ≥1 兵/金币足 → 扣兵扣金 → 置 `city.defend = {until: day+10, bonus, sentries}` → `pushLog` → `emit('city:changed')`；`CMD.register('defend', defend)`（`COSTS.defend=1` 已预留）。
+  2. **结算读加成**：`settleMarch()` 攻城分支把 `def = tgt.troops * defPct + wallBonus` 改为 `defPct + (day <= tgt.defend.until ? tgt.defend.bonus : 0)`；关隘分支不动。`clock.js` 每日结算加防御过期检查（`day > until` 则清零 `defend` 并记日志）；`storage.js` 存档已含 `city.defend`，读档后按当前日判定是否仍有效。
+  3. **防守面板**：`view-ui.js` 启用 `defend` 图标（去灰显），点己方城展开三档面板（显示各档投兵/金币/加成/持续 + 当前防御状态与到期日），确认走 `Command.issue('defend')`，toast 反馈成功/拒绝原因；`build-index.js` 帮助面板同步去掉"防守 ⛔ 后续开放"。
+  4. `EVENT_DEFS` 配置表：流民投奔/商队过境/疫病/黄巾余党/名将求见/天灾减产，每旬按权重与条件 roll。
+  5. 命中写 `GS.events.pending` + `emit('event:pending')`，视图弹窗给选项；效果改产出系数。
+  6. 里程碑链：夺虎牢关/招揽第一名将/守住一次进攻/控制 5 城，完成入日志并给小额奖励；"守住一次进攻"判定挂在 `settleMarch()` 攻城失败分支且 `day <= city.defend.until`（设防期间击退），或按计划放宽为任意成功防守。
+- **验收**：点己方城 → 防守图标可点 → 选档确认后扣兵扣金、城池进入防御姿态 → AI/玩家来攻时守军战力按加成后数值结算（日志体现）→ 10 日后姿态自动失效、数值回落；重复下令/留兵下限/非己方城/政令点不足均正确拒绝且不扣点；存档读档后防御姿态与到期日保留。挂 4× 倍速不操作时，每旬仍有事件弹出并需处置；里程碑按条件解锁（含设防击退）；事件与防御到期均随暂停一起停。
+- **风险**：防守过强导致 AI 永远打不下玩家城 → 加成上限 0.30 + 持续 10 日 + 投兵扣金三重成本，跑 30 日对照确认攻守平衡；事件打断过快 → 同旬最多 1 件，且提供"全部忽略"托管开关。
 
 ### Wave 6 · 深度后置：AI 加权 + 难度 + 科技（M6/M5）
 - **目标**：AI 从"硬编码两家 + 随机"升级为可调参状态机；科技补齐。
@@ -322,7 +393,7 @@ function frame(now) {
 ```text
 Wave 0 (地基)
   ├─→ Wave 1 (内政) ─→ Wave 2 (出兵) ─┬─→ Wave 3 (人才外交) ─┐
-  │                                    └─→ Wave 4 (存档胜负) ─┼─→ Wave 5 (事件里程碑)
+  │                                    └─→ Wave 4 (存档胜负) ─┼─→ Wave 5 (防守/事件/里程碑)
   └──────────────────────────────────────────────────────────┘        ↑
                                                                    Wave 6 (AI/科技)
 ```
@@ -340,6 +411,7 @@ Wave 0 (地基)
 | 政令点恢复体感过慢 | Wave 1 | 按游戏日恢复并与倍速联动（3.3）；实测 1×/4× 下恢复体感 |
 | 数值通胀 | Wave 1/6 | 公式集中在 system 顶部常量；跑模拟对局校验 |
 | 单文件构建漏登记模块 | 每 Wave | `build-index.js` 清单化；构建后 grep 新模块关键符号 |
+| 防守过强致 AI 攻不下城 | Wave 5 | 加成上限 0.30 + 持续 10 日 + 投兵扣金三重成本；30 日对照校验攻守平衡 |
 | 事件打断节奏 | Wave 5 | 同旬上限 1 件 + "全部忽略"开关 |
 | AI 滚雪球 | Wave 6 | 难度档 + 弱者发展加成 |
 
@@ -350,13 +422,18 @@ Wave 0 (地基)
 - [ ] **Wave 0**：`GameState` 单一状态源；地图/装裱/交互/时钟/AI 攻城与改造前一致
 - [ ] **Wave 1**：8 操作生效；政令点耗尽可拒；4× 恢复加快
 - [ ] **Wave 2**：玩家出兵可见行军、抵达结算、易主涂色；与 AI 共用逻辑
-- [ ] **Wave 3**：12 武将可登用/任命；五维影响数值；结盟改变 AI
+- [ ] **Wave 3**：40+ 武将池（12 专属立绘+通用换色）可登用/任命；五维影响数值；结盟改变 AI
 - [ ] **Wave 4**：主菜单可选势力开局；存档可读且恢复玩家势力；胜负可判；版本校验有效
-- [ ] **Wave 5**：旬事件按权触发需处置；里程碑解锁；随暂停停
+- [ ] **Wave 5**：防守指令扣兵扣金/加成结算/到期失效/存档保留；旬事件按权触发需处置；里程碑（含设防击退）解锁；随暂停停
 - [ ] **Wave 6**：AI 加权/难度可辨；科技加成生效
 
 ---
 
 ## 9. 下一步
 
-Wave 0、Wave 1 均已完成（见各自实施记录）。当前应从 **Wave 2 · 玩家出兵与战斗占领（M4）** 开始：新增 `systems/military.js`，从 `prototype.js` 迁出 `updateMarch()` 战斗结算，新增 `march(fromId,toId,troops,generalId)`，玩家出兵写入 `GS.armies`（含 path），`view-map.js` 绘制行军动画，`view-ui.js` 城池面板加"出兵"入口（启用此前灰显的进攻图标）。依赖 Wave 0、1 均已就绪。
+Wave 0、1、2 均已完成（见各自实施记录），玩家出兵与战斗占领已交付。**当前应从 Wave 3（人才与外交）或 Wave 4（存档与胜负，含主菜单选势力）开始**——二者都只依赖已完成的波次，可按"先交付完整一局"优先 Wave 4。
+
+- **Wave 3**：新增 `generals-data.js`、`systems/talent.js`、`systems/diplomacy.js`，落地 40+ 武将池（12 专属立绘 + 通用换色，不局限现有 12 将）、登用/任命、五维加成与外交关系（详见 §3.7）。
+- **Wave 4**：新增 `storage.js`，实现存读档、胜负判定与主菜单选势力（此前用户反馈的"没有首页/选势力途径"归此波次）。
+
+**防守指令**已排入 Wave 5（见 §3.6 与 Wave 5 步骤），与"守住一次进攻"里程碑同波次交付；Wave 6 的 AI"防守阶段"复用同一 `defend` 指令。波次验收清单（§8）尚未勾选，待实际交付各波次后补齐。

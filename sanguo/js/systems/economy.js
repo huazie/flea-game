@@ -1,52 +1,20 @@
 /**
  * 三国策略游戏 · 内政系统（Wave 1 · economy）
- * 依赖：game-state.js、command.js、game-data.js（建筑槽位常量）
+ * 依赖：game-config.js（内政参数）、game-state.js、command.js
  * 职责：tax 税收 / develop 开发 / build 建造升级 / recruit 征兵。
  *      输入 (state, params, faction)，返回 { ok, msg, ... }，只改 GameState，不碰 DOM。
- * 公式常量集中在顶部 PARAMS，便于调参（DEVELOPMENT-PLAN §Wave1 风险应对）。
+ * 公式常量集中在 game-config.js 的 ECONOMY，便于一处调参。
  */
 (function (global) {
   'use strict';
 
+  var CFG = global.GameConfig;
   var GS = global.GameState;
   var CMD = global.Command;
-  var GD = global.GameData;
-  if (!GS || !CMD) throw new Error('game-state.js / command.js must load first');
+  if (!CFG || !GS || !CMD) throw new Error('game-config.js / game-state.js / command.js must load first');
 
-  // ---------- 可调参数 ----------
-  var PARAMS = {
-    tax: {
-      maxRate: 30, minRate: 5,
-      moralePerPoint: 2,           // 税率每高于 10 的 1 点，民心 -2；低于则 +1
-      goldPerRate: 220             // 每 1% 税率每天基础金币系数（用于衡量，实际产出在 settleEconomy 按 rate 放缩）
-    },
-    develop: {
-      cost: 8000,                  // 每次开发基础花费
-      gain: 12,                    // 每次商业+农业提升点数
-      cap: 200                     // 开发度上限
-    },
-    build: {
-      cost: 6000,                  // 建造/升级基础花费
-      costPerLevel: 1.6,           // 每级成本倍率
-      maxLevel: 3,
-      maxSlots: 4,
-      catalog: [
-        { type: '农田', effect: '粮草产出 +18%' },
-        { type: '市场', effect: '金币产出 +18%' },
-        { type: '兵舍', effect: '征兵上限 +8000' },
-        { type: '粮仓', effect: '粮草产出 +12%' },
-        { type: '城墙', effect: '城防 +1' },
-        { type: '人才府', effect: '政令点恢复 +1 / 金币 +20' }
-      ]
-    },
-    recruit: {
-      goldPerTroop: 0.55,          // 每兵耗金
-      foodPerTroop: 0.35,          // 每兵耗粮
-      baseMax: 12000,              // 每次征兵基础上限（兵舍/魅力加成）
-      charmBonusPer10: 0.06,       // 魅力每 10 点 +6% 征兵量
-      barracksBonus: 8000          // 每座兵舍提升上限
-    }
-  };
+  // ---------- 可调参数（来自统一配置中心，PARAMS 别名保持对外 API） ----------
+  var PARAMS = CFG.ECONOMY;
 
   function cityOf(state, cityId) {
     return GS.cityById(cityId);
@@ -72,10 +40,10 @@
     if (isNaN(rate) || rate < PARAMS.tax.minRate || rate > PARAMS.tax.maxRate) {
       return { ok: false, msg: '税率须在 ' + PARAMS.tax.minRate + '%–' + PARAMS.tax.maxRate + '%' };
     }
-    var old = city.taxRate == null ? 10 : city.taxRate;
+    var old = city.taxRate == null ? CFG.STARTING.taxBaseRate : city.taxRate;
     var delta = rate - old;
-    // 高于基准 10% 的部分每点降民心 2，低于则每点升民心 1
-    var moraleDelta = delta > 0 ? -(delta * PARAMS.tax.moralePerPoint) : (-delta * 1);
+    // 高于基准税率的部分每点降民心，低于则每点升民心（系数来自配置）
+    var moraleDelta = delta > 0 ? -(delta * PARAMS.tax.moralePerPoint) : (-delta * PARAMS.tax.lowMoraleDelta);
     city.taxRate = rate;
     city.morale = Math.max(0, Math.min(100, (city.morale || 70) + moraleDelta));
     GS.emit('city:changed', { id: city.id, op: 'tax' });
@@ -160,9 +128,10 @@
     // 未主动征税的城池保持 Wave 0 基线产出（factor=1），避免数值回归
     if (city.taxRate == null) return 1;
     var rate = city.taxRate;
-    var morale = city.morale == null ? 70 : city.morale;
-    // 税率 10% 为基准 1.0；高税率提产但民心低会打折
-    return (rate / 10) * (0.7 + morale / 100 * 0.3);
+    var morale = city.morale == null ? CFG.STARTING.morale : city.morale;
+    // 基准税率为 1.0；高税率提产但民心低会打折（系数来自配置）
+    var prod = CFG.PRODUCTION;
+    return (rate / CFG.STARTING.taxBaseRate) * (prod.taxFactorMoraleFloor + morale / 100 * prod.taxFactorMoraleWeight);
   }
 
   // ---------- 注册到 Command 统一入口 ----------

@@ -14,22 +14,12 @@
   var PA = global.PixelArt;
   var GD = global.GameData;
   var MIL = global.Military;
-  if (!GS || !CMD || !ECO || !PA || !GD || !MIL) throw new Error('game-state/command/economy/pixel-art/game-data/military must load first');
+  var CFG = global.GameConfig;
+  if (!GS || !CMD || !ECO || !PA || !GD || !MIL || !CFG) throw new Error('game-config/game-state/command/economy/pixel-art/game-data/military must load first');
 
-  // 操作定义：sprite 图标 + 内政可用 + 后续波次说明
-  // Wave 2：进攻启用（从己方城出兵）；防守/侦察留后续，用 hint 给准确文案
-  var OPS = [
-    { type: 'tax',        sprite: 'tax',        label: '税收', enable: true },
-    { type: 'develop',   sprite: 'farm',        label: '开发', enable: true },
-    { type: 'build',      sprite: 'build',      label: '建造', enable: true },
-    { type: 'recruit',   sprite: 'recruit',   label: '征兵', enable: true },
-    { type: 'attack',   sprite: 'attack',    label: '出兵', enable: true },
-    { type: 'defend',   sprite: 'defend',    label: '防守', hint: '防守指令后续开放' },
-    { type: 'scout',    sprite: 'scout',    label: '侦察', hint: '侦察指令后续开放' },
-    { type: 'diplomacy',sprite: 'diplomacy', label: '外交', wave: 3 },
-    { type: 'talent',   sprite: 'talent',    label: '招揽', wave: 3 }
-  ];
-  var WAVE_TEXT = { 3: '人才与外交' };
+  // 操作定义与波次文案来自统一配置中心（sprite 图标 + 内政可用 + 后续波次说明）
+  var OPS = CFG.OPS;
+  var WAVE_TEXT = CFG.WAVE_TEXT;
 
   var hostEl = null;
   var activeOp = null;      // 当前展开参数面板的操作 type

@@ -4,6 +4,7 @@
  * 覆盖：数据/路网 → routeTo 寻路 → march 校验 → settleMarch 全分支 → Command 统一入口 → 多段行军
  */
 'use strict';
+require('../js/game-config.js');
 require('../js/pixel-art.js');
 require('../js/game-data.js');
 require('../js/game-state.js');

@@ -1,6 +1,6 @@
 /**
  * 三国策略游戏 · 政令点指令层（Wave 1）
- * 依赖：game-state.js（GS.getState / emit / playerFaction / factionById）
+ * 依赖：game-config.js（政令点参数）、game-state.js（GS.getState / emit / playerFaction / factionById）
  * 职责：所有指令（玩家与 AI）的统一入口 issue()——校验政令点、扣点、调度 system、emit；
  *       政令点按游戏日恢复（每 3 日 +1，上限 10，暂停不恢复）。
  * 原则（DEVELOPMENT-PLAN §3.3）：任何系统不得绕过本层直接改状态；AI 走同一入口。
@@ -9,17 +9,14 @@
 (function (global) {
   'use strict';
 
+  var CFG = global.GameConfig;
   var GS = global.GameState;
-  if (!GS) throw new Error('game-state.js must load first');
+  if (!CFG || !GS) throw new Error('game-config.js / game-state.js must load first');
 
-  // ---------- 可调参数（集中顶部，便于调参） ----------
-  var DECREE_MAX = 10;          // 政令点上限
-  var RECOVER_EVERY_DAYS = 3;   // 每 3 游戏日 +1
-  // 各指令政令点消耗；未登记的默认 1
-  var COSTS = {
-    tax: 1, develop: 1, build: 2, recruit: 1,
-    diplomacy: 1, talent: 1, attack: 1, defend: 1, scout: 1
-  };
+  // ---------- 可调参数（来自统一配置中心，便于调参） ----------
+  var DECREE_MAX = CFG.DECREE.max;              // 政令点上限
+  var RECOVER_EVERY_DAYS = CFG.DECREE.recoverEveryDays;  // 每 N 游戏日 +1
+  var COSTS = CFG.DECREE.costs;                 // 各指令消耗；未登记的默认 1
 
   var systems = {};             // type -> function(state, params, faction) -> {ok, msg}
 

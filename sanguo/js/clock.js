@@ -1,6 +1,6 @@
 /**
  * 三国策略游戏 · 时钟与日结算编排（Wave 0 从 prototype.js 抽出）
- * 依赖：game-state.js（GS.getState / emit）
+ * 依赖：game-config.js（时钟参数）、game-state.js（GS.getState / emit）
  * 职责：帧循环、dt 后台限幅、accumulator 累加、暂停/倍速、settleDay 固定顺序编排。
  * 原则：时钟层只做时间推进与结算顺序编排；具体经济/AI/行军逻辑由 hooks 注入，
  *       本模块不碰 DOM（对应 DEVELOPMENT-PLAN §3.2）。系统在 Wave 0 以 hook 形式挂入，
@@ -9,10 +9,11 @@
 (function (global) {
   'use strict';
 
+  var CFG = global.GameConfig;
   var GS = global.GameState;
-  if (!GS) throw new Error('game-state.js must load first');
+  if (!CFG || !GS) throw new Error('game-config.js / game-state.js must load first');
 
-  var DAY_MS = 60000;                          // 1× 下 1 游戏日 = 60 秒（2× 减半、4× 再减半）
+  var DAY_MS = CFG.CLOCK.dayMs;                // 1× 下 1 游戏日毫秒（2× 减半、4× 再减半）
   var lastFrame = 0;
   var running = false;
   var hooks = {};                              // 由装配层注入：settleEconomy/aiTick/updateMarch/checkVictory/onFrame
@@ -35,7 +36,7 @@
 
   function frame(now) {
     if (!running) return;
-    var dt = Math.min(100, now - lastFrame);          // 后台限幅：防止切回来时间暴涨
+    var dt = Math.min(CFG.CLOCK.frameDtCap, now - lastFrame);  // 后台限幅：防止切回来时间暴涨
     lastFrame = now;
     var s = GS.getState();
     if (!s.clock.paused) {

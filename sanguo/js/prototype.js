@@ -8,10 +8,10 @@
 (function (global) {
   'use strict';
 
-  var PA = global.PixelArt, GD = global.GameData;
+  var PA = global.PixelArt, GD = global.GameData, CFG = global.GameConfig;
   var GS = global.GameState, Clock = global.Clock, ViewMap = global.ViewMap, Military = global.Military;
-  if (!PA || !GD || !GS || !Clock || !ViewMap || !Military) {
-    throw new Error('pixel-art / game-data / game-state / clock / view-map / systems/military must load first');
+  if (!PA || !GD || !CFG || !GS || !Clock || !ViewMap || !Military) {
+    throw new Error('game-config / pixel-art / game-data / game-state / clock / view-map / systems/military must load first');
   }
 
   var TILE = ViewMap.TILE;                      // 48
@@ -91,9 +91,9 @@
     document.getElementById('fitBtn').addEventListener('click', fitView);
     // Wave 1：原 data-op 占位 toast 已移除，内政指令由 view-ui.js 的城池操作面板接管。
 
-    // AI 独立决策计时器：初始错峰，避免同时行动
+    // AI 独立决策计时器：初始错峰，避免同时行动（参数来自配置）
     GS_STATE.factions.forEach(function (f) {
-      if (!f.isPlayer) aiCooldown[f.id] = 6 + Math.floor(Math.random() * 8);
+      if (!f.isPlayer) aiCooldown[f.id] = CFG.AI.initCooldownMin + Math.floor(Math.random() * CFG.AI.initCooldownSpan);
     });
 
     // Wave 0 严格对齐原版：城池 sprite/名牌/领土取 GS 动态归属即时换色；
@@ -123,22 +123,21 @@
   // 持续产出：每城按建筑给所属势力（演示用固定系数），从 GS 取动态归属/建筑
   function settleEconomy() {
     var day = GS_STATE.clock.day;
+    var prod = CFG.PRODUCTION;
     GD.CITY_DEFS.forEach(function (def) {
       var city = GS.cityById(def.id);
-      var g = 60, f = 50;                         // 基础产出
+      var g = prod.baseGold, f = prod.baseFood;    // 基础产出（来自配置）
       city.buildings.forEach(function (b) {
         var t = b.type || b;                      // 兼容旧字符串/新 {type,level}
-        if (t === '市场') g += 90;
-        if (t === '农田') f += 100;
-        if (t === '粮仓') f += 30;
-        if (t === '人才府') g += 20;
+        if (prod.buildingGold[t]) g += prod.buildingGold[t];
+        if (prod.buildingFood[t]) f += prod.buildingFood[t];
       });
-      if (def.big) { g = Math.round(g * 1.3); f = Math.round(f * 1.3); }
+      if (def.big) { g = Math.round(g * prod.bigCityMult); f = Math.round(f * prod.bigCityMult); }
       // Wave 1：税额系数 + 开发度加成（未设置则保持 1.0 基线，兼容 Wave 0 数值）
       if (window.Economy) {
         g = Math.round(g * window.Economy.taxFactor(city));
-        g = Math.round(g * (1 + (city.commerce || 0) / 400));
-        f = Math.round(f * (1 + (city.agriculture || 0) / 400));
+        g = Math.round(g * (1 + (city.commerce || 0) / prod.commerceDivisor));
+        f = Math.round(f * (1 + (city.agriculture || 0) / prod.agricultureDivisor));
       }
       city.food += f;
       var fac = GS.factionById(city.owner);
@@ -153,7 +152,8 @@
   // Wave 2：决策留本层（ai.js 抽离属 Wave 6），执行动作改走 Command.issue 与玩家同校验；
   // 指令失败（政令点/金粮不足、兵力下限不够等）静默放弃本轮并进冷却，不重试。
   function aiTick() {
-    ['shu', 'wu'].forEach(function (factionId) {
+    var ai = CFG.AI;
+    ai.factions.forEach(function (factionId) {
       var cd = aiCooldown[factionId];
       var day = GS_STATE.clock.day;
       if (day < (cd || 9999)) return;
@@ -161,29 +161,29 @@
       var mine = GD.CITY_DEFS.filter(function (def) {
         return GS.cityById(def.id).owner === factionId;
       });
-      if (!mine.length) { aiCooldown[factionId] = day + 20; return; }
-      var phase = mine.length <= 2 ? '决战' : (mine.length <= 4 ? '扩张' : '发展');
+      if (!mine.length) { aiCooldown[factionId] = day + ai.noCityCooldown; return; }
+      var phase = mine.length <= ai.phaseDecisiveMax ? '决战' : (mine.length <= ai.phaseExpandMax ? '扩张' : '发展');
       if (phase === '发展') {
         var def = mine[Math.floor(Math.random() * mine.length)];
-        var amount = 800 + Math.floor(Math.random() * 1200);   // 征兵量保持旧区间，走玩家公式付费
+        var amount = ai.recruitMin + Math.floor(Math.random() * ai.recruitSpan);
         var r = global.Command.issue('recruit', { cityId: def.id, amount: amount }, factionId);
         if (r.ok) addLog('第 ' + day + ' 日 · ' + fn + '·' + def.name + ' ' + r.msg);
-        aiCooldown[factionId] = day + 8 + Math.floor(Math.random() * 6);
+        aiCooldown[factionId] = day + ai.recruitCooldownMin + Math.floor(Math.random() * ai.recruitCooldownSpan);
       } else if (phase === '扩张') {
         var srcDef = mine[Math.floor(Math.random() * mine.length)];
         var targets = srcDef.neighbors.map(function (id) { return GD.cityById(id); })
           .filter(function (n) { return n && GS.cityById(n.id).owner !== factionId; });
-        if (!targets.length) { aiCooldown[factionId] = day + 10; return; }
+        if (!targets.length) { aiCooldown[factionId] = day + ai.noTargetCooldown; return; }
         var tgt = targets[Math.floor(Math.random() * targets.length)];
         // 全城兵出征（旧值口径）；战报由 military.march 统一写入日志
         global.Command.issue('attack', {
           cityId: srcDef.id, toId: tgt.id,
           troops: GS.cityById(srcDef.id).troops
         }, factionId);
-        aiCooldown[factionId] = day + 12 + Math.floor(Math.random() * 8);
+        aiCooldown[factionId] = day + ai.attackCooldownMin + Math.floor(Math.random() * ai.attackCooldownSpan);
       } else {
         addLog('第 ' + day + ' 日 · ' + fn + ' 集中兵力，伺机决战（' + mine.length + ' 城）');
-        aiCooldown[factionId] = day + 10;
+        aiCooldown[factionId] = day + ai.decisiveCooldown;
       }
       renderLog();
     });
