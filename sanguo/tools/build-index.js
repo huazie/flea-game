@@ -1,10 +1,10 @@
 /**
- * 构建单文件自包含原型：把主题变量 + 两个 CSS + 7 个 JS 内联进 index.html。
+ * 构建单文件自包含原型：把主题变量 + 两个 CSS + 14 个 JS 内联进 index.html。
  * 目的：任何预览/双击都能运行，不依赖跨目录相对路径（解决"交互不行"的加载问题）。
  * 模块内联顺序（依赖优先，见 DEVELOPMENT-PLAN.md §1.2）：
  *   game-config（基础数据配置中心，须最先）→ pixel-art → pixel-anim → game-data
- *   → game-state → command → systems/economy → systems/military → clock
- *   → view-map → prototype → view-ui
+ *   → game-state → storage → command → systems/economy → systems/military
+ *   → systems/victory → clock → view-map → prototype → view-ui
  * 用法：node tools/build-index.js  （在 sanguo/ 目录下执行）
  */
 'use strict';
@@ -14,13 +14,19 @@ var root = path.resolve(__dirname, '..');
 function read(p) { return fs.readFileSync(path.join(root, p), 'utf8'); }
 
 var jsGameConfig = read('js/game-config.js');
+require(path.join(root, 'js/game-config.js'));   // 取真实时钟参数，帮助文案不与配置漂移
+var DAY_SECONDS = Math.round(global.GameConfig.CLOCK.dayMs / 1000);
+var MARCH_TILES_PER_DAY = global.GameConfig.MILITARY.marchTilesPerDay;   // 行军节奏：天数按道路格数派生
+var SAVE_EVERY_DAYS = global.GameConfig.STORAGE.saveEveryDays;           // 存档节奏：文案随配置走
 var jsPixelArt  = read('js/pixel-art.js');
 var jsPixelAnim = read('js/pixel-anim.js');
 var jsGameData  = read('js/game-data.js');
 var jsGameState = read('js/game-state.js');
+var jsStorage   = read('js/storage.js');
 var jsCommand   = read('js/command.js');
 var jsEconomy   = read('js/systems/economy.js');
 var jsMilitary  = read('js/systems/military.js');
+var jsVictory   = read('js/systems/victory.js');
 var jsClock     = read('js/clock.js');
 var jsViewMap   = read('js/view-map.js');
 var jsPrototype = read('js/prototype.js');
@@ -64,9 +70,10 @@ var body = [
   '    </div>',
   '  </div>',
   '',
-  // 右上：返回站点 / 帮助（接入 flea-game 公共能力；主题切换按钮已移除）
+  // 右上：返回主菜单 / 帮助（「←」由 view-ui 接管：对局中回三分天下标题画面，
+  // 站点首页只从标题画面的「游戏中心」离开；主题切换按钮已移除）
   '  <div class="float-tr">',
-  '    <button id="back-button" class="float-btn px-btn" title="返回游戏中心"><i class="fas fa-arrow-left"></i></button>',
+  '    <button id="back-button" class="float-btn px-btn" title="返回主菜单"><i class="fas fa-arrow-left"></i></button>',
   '    <button id="helpBtn" class="float-btn px-btn" title="操作说明">?</button>',
   '  </div>',
   '',
@@ -100,23 +107,29 @@ var body = [
   '',
   '  <div id="toast"></div>',
   '',
+  // Wave 4 · 主菜单（像素标题画面，进页面先盖住对局；内容由 ViewUI.renderMenu 渲染：择势力开局 / 继续 / 操作说明 / 删除存档 / 游戏中心）
+  '  <div id="mainMenu" class="main-mask" role="dialog" aria-label="主菜单"></div>',
+  '',
+  // Wave 4 · 终局结算（胜负判定后由 ViewUI.showResult 填充并展开）
+  '  <div id="resultMask" class="result-mask" role="dialog" aria-label="本局结算"></div>',
+  '',
   '  <div id="helpMask" class="help-mask" role="dialog" aria-label="操作说明">',
   '    <div class="help-box px-frame">',
   '      <h2>操作说明 <button id="helpClose" class="help-close px-btn" aria-label="关闭">×</button></h2>',
   '      <div class="help-sec">',
   '        <h3>实时发展 · 时间控制</h3>',
   '        <div class="help-grid">',
-  '          <div class="help-line"><b>时间自动流动</b> — 无回合、无「结束回合」；每 1 日约 60 秒，资源随城池持续产出</div>',
-  '          <div class="help-line"><b>暂停 / 继续</b> — 右下 ⏸/▶ 按钮，暂停后时间停止但指令仍可下达</div>',
+  '          <div class="help-line"><b>时间自动流动</b> — 无回合、无「结束回合」；<b>点「开局」即以 1× 流动</b>，每 1 日约 ' + DAY_SECONDS + ' 秒，资源随城池持续产出</div>',
+  '          <div class="help-line"><b>暂停 / 继续</b> — 右下 ⏸/▶ 按钮，暂停后时间停止但指令仍可下达；点任一速度档（1×/2×/4×）立即恢复流动</div>',
   '          <div class="help-line"><b>调速</b> — 右下 1× / 2× / 4× 快进，观察 AI 发展与攻城</div>',
-  '          <div class="help-line"><b>AI 自主行动</b> — 蜀、吴按时独立征兵/出兵，攻下城池会即时易主涂色</div>',
+  '          <div class="help-line"><b>AI 自主行动</b> — 未选中的两家势力按时独立征兵/出兵，攻下城池会即时易主涂色</div>',
   '        </div>',
   '      </div>',
   '      <div class="help-sec">',
   '        <h3>地图操作</h3>',
   '        <div class="help-grid">',
-  '          <div class="help-line"><b>拖动 / 滑动平移</b> — 按住地图拖动查看，手机端用手指滑动；地图铺满屏幕，超出部分拖出来看</div>',
-  '          <div class="help-line"><b>缩放</b> — 滚轮，或点 +/− 按钮；「铺满」回到初始铺满视图</div>',
+  '          <div class="help-line"><b>拖动 / 滑动平移</b> — 按住地图拖动查看，手机端单指滑动；双指捏合时由两指中点带动地图；「铺满」下地图**横向铺满画面**（左右不留底纹、也不横向拖），上下方向拖拉看北南两端；放大后拖到边缘，那一侧的木框会贴住画面边</div>',
+  '          <div class="help-line"><b>缩放</b> — 滚轮、手机双指捏合/张开，或点 +/− 按钮（捏合以两指中点为锚，地图跟着手指走）；「铺满」回到横向铺满视角（缩小到该倍率以下可看整幅地图），转屏/进出全屏会自动重排（手动缩放过则保留倍率）</div>',
   '          <div class="help-line"><b>点选详情</b> — 点城池/关隘，右侧弹出的卡片看兵力·粮钱·建筑·相邻</div>',
   '          <div class="help-line"><b>展开详情</b> — 点左上 HUD 展开速度·城池·金粮兵；再点一次收起</div>',
   '          <div class="help-line"><b>手机横屏</b> — 竖屏打开自动转为横屏；横握手机即为正向，方向反了点顶部「翻转」，顶部提示条可点「收起▲」让出画面</div>',
@@ -149,11 +162,23 @@ var body = [
   '      <div class="help-sec">',
   '        <h3>出兵 · 操作面板第 5 项</h3>',
   '        <div class="help-grid">',
-  '          <div class="help-line"><b>选目标</b> — 己方城调兵进驻 / 敌城攻打 / 关隘占领；按势力分组</div>',
-  '          <div class="help-line"><b>从关隘出兵</b> — 占领后选关隘，驻军可作出发节点；点未占关隘可反向选出发地攻打</div>',
+  '          <div class="help-line"><b>选目标</b> — 己方城调兵进驻 / 敌城攻打 / 关隘占领；按势力分组、组内近者在前；被未占关隘阻断的目标仍列出但置灰划线，写明「需先占领某关」或「沿途还有他方城池」</div>',
+  '          <div class="help-line"><b>从关隘出兵</b> — 占领后选关隘，驻军可作出发节点；点未占关隘可反向选出发地攻打（无可达出发节点时出兵置灰，原因取该关的连通城）</div>',
   '          <div class="help-line"><b>选兵数</b> — 快捷档只填充输入框，可自定义；至少 1000 兵，出征即扣兵、扣 1 政令点</div>',
-  '          <div class="help-line"><b>行军战斗</b> — 每段 3 日，仅经己方走廊；胜留驻 40%战力、退回 60%兵，败守军折至 75%、残部退回 50%</div>',
+  '          <div class="help-line"><b>行军战斗</b> — 走道路最短路线，按格数计日（' + MARCH_TILES_PER_DAY + ' 格/日），仅经己方走廊；胜留驻 40%战力、退回 60%兵，败守军折至 75%、残部退回 50%</div>',
   '          <div class="help-line"><b>待开放</b> — 防守 / 侦察 / 外交 / 招揽 / 武将 / 科技将在后续版本开放</div>',
+  '        </div>',
+  '      </div>',
+  '      <div class="help-sec">',
+  '        <h3>主菜单 · 存档与胜负</h3>',
+  '        <div class="help-grid">',
+  '          <div class="help-line"><b>选势力开局</b> — 标题画面点魏/蜀/吴择一，再按「开局」进入对局并<b>立即按 1× 流动</b>；选定即为玩家，其余两家交给 AI</div>',
+  '          <div class="help-line"><b>自动存档</b> — 每 ' + SAVE_EVERY_DAYS + ' 游戏日、以及城池易主/势力覆灭/终局时自动写入浏览器本地</div>',
+  '          <div class="help-line"><b>返回主菜单</b> — 对局中点右上「←」回到标题画面：时间暂停并即时存档，之后可「继续作战」接回，或换势力重开；要回站点游戏中心，在标题画面点「游戏中心」</div>',
+  '          <div class="help-line"><b>继续 / 删除</b> — 标题画面「继续作战」读取存档（读档后默认暂停），可随时删除存档</div>',
+  '          <div class="help-line"><b>胜负判定</b> — 占满 18 城即胜；领地尽失判负；第 365 日仍未分胜负按城池数定胜</div>',
+  '          <div class="help-line"><b>版本校验</b> — 存档版本与当前不一致会拒绝读取并提示，不会污染本局</div>',
+  '          <div class="help-line"><b>结算界面</b> — 终局弹出三家版图统计，可「再来一局」或回标题画面换势力</div>',
   '        </div>',
   '      </div>',
   '      <div class="help-sec">',
@@ -210,8 +235,8 @@ var body = [
   '          <span class="help-swatch"><i class="help-sprite" data-sprite="bridge_wood"></i>桥（河上渡口，路从桥面过）</span>',
   '        </div>',
   '      </div>',
-  '      <p class="help-note">18×12 瓦片大陆 · 16 城 + 2 关隘 · 每城 3 格辖区以连片色块呈现（透明度表示距城远近）。<br>',
-  '        本作演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；<b>内政（税收/开发/建造/征兵）与出兵（调兵/攻城/占关）已开放</b>，武将/外交/科技/旬事件将在后续版本开放。单文件自包含，无外部依赖。</p>',
+  '      <p class="help-note">18×12 瓦片大陆 · 18 城 + 4 关隘 · 魏据北方中原、蜀守益州、吴有荆扬江东；每城 3 格辖区以连片色块呈现（透明度表示距城远近）。<br>',
+  '        本作演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；<b>主菜单选势力开局、内政（税收/开发/建造/征兵）、出兵（调兵/攻城/占关）、自动存档与胜负判定已开放</b>，武将/外交/科技/旬事件将在后续版本开放。单文件自包含，无外部依赖。</p>',
   '    </div>',
   '  </div>',
   '',
@@ -340,6 +365,11 @@ var initOrientation = [
   '  document.addEventListener("click",tryFull,{once:true});',
   '  window.addEventListener("orientationchange",sync);',
   '  window.addEventListener("resize",sync);',
+  // 手机地址栏/导航条收放（含进全屏）在部分内核只触发 visualViewport.resize，
+  // 不触发 window.resize → 舞台尺寸变了但画布没跟上，底部与边缘被切
+  '  if(window.visualViewport&&window.visualViewport.addEventListener){',
+  '    window.visualViewport.addEventListener("resize",function(){ sync(); relayout(); });',
+  '  }',
   '  document.addEventListener("fullscreenchange",sync);',
   '  sync();',
   '}'
@@ -354,8 +384,9 @@ var html = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">
   '<title>三分天下 · 像素三国策略</title>\n' +
   '<style>\n' + themeCSS + '\nbody{margin:0;background:var(--background-color);color:var(--text-color)}\n' +
   cssPixel + '\n' + cssProto + '\n' + siteCSS + '\n</style>\n</head>\n<body>\n' + body + '\n' +
-  '<script>\n' + jsGameConfig + '\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsCommand + '\n' + jsEconomy + '\n' + jsMilitary + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsPrototype + '\n' + jsViewUI + '\n' +
-  'window.addEventListener("DOMContentLoaded",function(){initHud();initHelp();initSwatches();window.Prototype.init();initFloat();window.ViewUI.init();initOrientation();});\n' +
+  '<script>\n' + jsGameConfig + '\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsStorage + '\n' + jsCommand + '\n' + jsEconomy + '\n' + jsMilitary + '\n' + jsVictory + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsPrototype + '\n' + jsViewUI + '\n' +
+  // Wave 4：装配（地图/时钟/操作面板）改由主菜单开局触发，页面加载只铺菜单
+  'window.addEventListener("DOMContentLoaded",function(){initHud();initHelp();initSwatches();window.ViewUI.init();window.ViewUI.renderMenu();initFloat();initOrientation();});\n' +
   initHud + '\n' + initHelp + '\n' + initSwatches + '\n' + initFloat + '\n' + initOrientation + '\n</script>\n' +
   // ===== 站点公共能力（返回由 common.js 接管，主题仅应用已保存值、无切换入口；评论/分享增强，均不阻塞游戏首屏） =====
   '<script src="../assets/js/common.js"></script>\n' +
