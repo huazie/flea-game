@@ -6,8 +6,8 @@
  *
  * 分区：
  *   WORLD      地图尺寸
- *   CITY_DEFS  16 城静态定义（坐标/归属/初始资源/建筑/邻接）
- *   PASS_DEFS  2 关隘静态定义
+ *   CITY_DEFS  18 城静态定义（坐标/归属/初始资源/建筑/邻接，按汉末地理分布）
+ *   PASS_DEFS  4 关隘静态定义（阳平关·濡须口·西陵为三方国境咽喉，虎牢关为中原要冲）
  *   TERRAIN    河道/山脉/森林控制点（地形确定性生成）
  *   FACTIONS   势力初始元数据（id/名/色板 key/玩家标记）
  *   STARTING   开局状态常量（政令点/民心/关隘驻军/初始日/状态版本）
@@ -19,6 +19,8 @@
  *   CLOCK      时钟参数（每游戏日毫秒）
  *   AI         AI 参数（参与势力/阶段阈值/冷却/征兵量）
  *   PRODUCTION 每日产出系数
+ *   STORAGE    存档参数（localStorage key / 定时间隔 / 日志上限）
+ *   VICTORY    胜负判定参数（城池总数 / 判定日上限）
  *   OPS        操作栏 9 图标定义
  *
  * 设计约束（DEVELOPMENT-PLAN §0）：
@@ -34,46 +36,70 @@
   // ---------- WORLD ----------
   var WORLD = { cols: 18, rows: 12, tilePx: 48 };
 
-  // ---------- CITY_DEFS（16 城）----------
-  // gx/gy 大地图瓦片坐标；owner 为演示用静态归属；troops/food/gold 为开局初值
+  // ---------- CITY_DEFS（18 城，按汉末地理分布）----------
+  // 坐标口径：col 自西向东、row 自北向南，18×12 格即「关中—中原—河北 / 巴蜀—江汉—江东」三段。
+  // 归属口径：魏据司隶·雍·豫·兖·徐·青·冀·并与荆州北部（襄阳），蜀据益州全境（汉中·蜀郡·巴郡·巴东），
+  //          吴据南郡·江夏·豫章·丹杨·会稽（长江以南与江东）。三方边界由关隘/汉水走廊构成。
+  // owner 为演示用静态归属；troops/food/gold 为开局初值
   var CITY_DEFS = [
-    { id: 'jinyang',   name: '晋阳', province: '并州', gx: 8,  gy: 1,  owner: 'wu',  big: false, farm: '太原',   market: '祁县',   troops: 32000, food: 54000, gold: 18000, buildings: ['兵舍', '粮仓'],       neighbors: ['shangdang', 'changshan'] },
-    { id: 'changshan', name: '常山', province: '冀州', gx: 11, gy: 1,  owner: 'wei', big: false, farm: '真定',   market: '元氏',   troops: 30000, food: 48000, gold: 19000, buildings: ['农田', '粮仓'],       neighbors: ['yecheng', 'jinyang', 'beihai'] },
-    { id: 'shangdang', name: '上党', province: '并州', gx: 9,  gy: 3,  owner: 'wei', big: false, farm: '壶关',   market: '长子',   troops: 28000, food: 41000, gold: 15000, buildings: ['兵舍', '城墙'],       neighbors: ['jinyang', 'changan', 'yecheng'] },
-    { id: 'yecheng',   name: '邺城', province: '冀州', gx: 12, gy: 3,  owner: 'wei', big: true,  farm: '魏郡',   market: '邯郸',   troops: 51000, food: 66000, gold: 35000, buildings: ['城墙', '兵舍'],       neighbors: ['changshan', 'shangdang', 'guandu'] },
-    { id: 'beihai',    name: '北海', province: '青州', gx: 15, gy: 3,  owner: 'wu',  big: false, farm: '临淄',   market: '寿光',   troops: 26000, food: 47000, gold: 22000, buildings: ['粮仓', '市场'],       neighbors: ['pengcheng', 'changshan', 'jinan'] },
-    { id: 'changan',   name: '长安', province: '司隶', gx: 3,  gy: 4,  owner: 'wei', big: true,  farm: '京兆',   market: '冯翊',   troops: 45000, food: 62000, gold: 30000, buildings: ['城墙', '粮仓', '兵舍'], neighbors: ['luoyang', 'shangdang'] },
-    { id: 'jinan',     name: '济南', province: '青州', gx: 13, gy: 4,  owner: 'wu',  big: false, farm: '历城',   market: '东平陵', troops: 24000, food: 44000, gold: 20000, buildings: ['市场', '农田'],       neighbors: ['beihai', 'puyang'] },
-    { id: 'luoyang',   name: '洛阳', province: '司隶', gx: 7,  gy: 5,  owner: 'wei', big: true,  farm: '河南',   market: '河内',   troops: 58000, food: 71000, gold: 42000, buildings: ['城墙', '市场', '人才府'], neighbors: ['changan', 'chenliu', 'hulao'] },
-    { id: 'puyang',    name: '濮阳', province: '兖州', gx: 10, gy: 5,  owner: 'wei', big: false, farm: '东郡',   market: '范阳',   troops: 38000, food: 52000, gold: 26000, buildings: ['兵舍', '市场'],       neighbors: ['chenliu', 'xuchang', 'pengcheng', 'jinan'] },
-    { id: 'chenliu',   name: '陈留', province: '兖州', gx: 8,  gy: 6,  owner: 'wei', big: false, farm: '开封',   market: '济阴',   troops: 33000, food: 49000, gold: 28000, buildings: ['市场', '粮仓'],       neighbors: ['puyang', 'luoyang', 'hulao', 'guandu'] },
-    { id: 'pengcheng', name: '彭城', province: '徐州', gx: 14, gy: 6,  owner: 'wu',  big: false, farm: '沛县',   market: '吕县',   troops: 35000, food: 56000, gold: 31000, buildings: ['兵舍', '农田'],       neighbors: ['xiapi', 'puyang', 'beihai'] },
-    { id: 'xuchang',   name: '许昌', province: '豫州', gx: 7,  gy: 8,  owner: 'shu', big: true,  farm: '颍川',   market: '长社',   troops: 42000, food: 58000, gold: 27000, buildings: ['城墙', '农田'],       neighbors: ['runan', 'puyang', 'guandu', 'wan'] },
-    { id: 'runan',     name: '汝南', province: '豫州', gx: 10, gy: 9,  owner: 'shu', big: false, farm: '上蔡',   market: '新息',   troops: 31000, food: 50000, gold: 21000, buildings: ['农田', '市场'],       neighbors: ['xuchang', 'wan', 'xiapi', 'xiangyang'] },
-    { id: 'wan',       name: '宛',   province: '荆州', gx: 8,  gy: 10, owner: 'shu', big: false, farm: '南阳',   market: '新野',   troops: 34000, food: 55000, gold: 20000, buildings: ['兵舍', '农田'],       neighbors: ['xiangyang', 'runan', 'xuchang'] },
-    { id: 'xiangyang', name: '襄阳', province: '荆州', gx: 6,  gy: 11, owner: 'shu', big: true,  farm: '樊城',   market: '宜城',   troops: 36000, food: 61000, gold: 23000, buildings: ['城墙', '粮仓'],       neighbors: ['wan', 'runan'] },
-    { id: 'xiapi',     name: '下邳', province: '徐州', gx: 16, gy: 6,  owner: 'wu',  big: false, farm: '淮阴',   market: '广陵',   troops: 29000, food: 51000, gold: 24000, buildings: ['粮仓', '市场'],       neighbors: ['pengcheng', 'runan'] }
+    // 魏 9 城（北方中原）
+    { id: 'jinyang',   name: '晋阳', province: '并州', gx: 5,  gy: 1,  owner: 'wei', big: false, farm: '太原',   market: '祁县',   troops: 34000, food: 50000, gold: 22000, buildings: ['兵舍', '粮仓'],       neighbors: ['yecheng', 'changan'] },
+    { id: 'yecheng',   name: '邺城', province: '冀州', gx: 10, gy: 2,  owner: 'wei', big: true,  farm: '魏郡',   market: '邯郸',   troops: 48000, food: 62000, gold: 33000, buildings: ['城墙', '兵舍'],       neighbors: ['jinyang', 'jinan', 'chenliu'] },
+    { id: 'jinan',     name: '济南', province: '青州', gx: 15, gy: 3,  owner: 'wei', big: false, farm: '历城',   market: '东平陵', troops: 30000, food: 48000, gold: 24000, buildings: ['市场', '农田'],       neighbors: ['yecheng', 'xiapi'] },
+    { id: 'changan',   name: '长安', province: '司隶', gx: 2,  gy: 4,  owner: 'wei', big: true,  farm: '京兆',   market: '冯翊',   troops: 50000, food: 66000, gold: 36000, buildings: ['城墙', '粮仓', '兵舍'], neighbors: ['luoyang', 'jinyang', 'yangping'] },
+    { id: 'luoyang',   name: '洛阳', province: '司隶', gx: 6,  gy: 4,  owner: 'wei', big: true,  farm: '河南',   market: '河内',   troops: 58000, food: 71000, gold: 42000, buildings: ['城墙', '市场', '人才府'], neighbors: ['changan', 'hulao', 'xuchang'] },
+    { id: 'chenliu',   name: '陈留', province: '兖州', gx: 9,  gy: 4,  owner: 'wei', big: false, farm: '开封',   market: '济阴',   troops: 36000, food: 52000, gold: 26000, buildings: ['市场', '粮仓'],       neighbors: ['hulao', 'yecheng', 'xuchang', 'xiapi'] },
+    { id: 'xiapi',     name: '下邳', province: '徐州', gx: 16, gy: 5,  owner: 'wei', big: false, farm: '睢陵',   market: '淮阴',   troops: 32000, food: 50000, gold: 25000, buildings: ['粮仓', '市场'],       neighbors: ['jinan', 'chenliu', 'ruxu'] },
+    { id: 'xuchang',   name: '许昌', province: '豫州', gx: 8,  gy: 6,  owner: 'wei', big: true,  farm: '颍阳',   market: '长社',   troops: 42000, food: 58000, gold: 27000, buildings: ['城墙', '农田'],       neighbors: ['luoyang', 'chenliu', 'xiangyang'] },
+    { id: 'xiangyang', name: '襄阳', province: '荆州', gx: 7,  gy: 8,  owner: 'wei', big: true,  farm: '樊城',   market: '宜城',   troops: 40000, food: 56000, gold: 26000, buildings: ['城墙', '粮仓'],       neighbors: ['xuchang', 'jiangling'] },
+    // 蜀 4 城（益州：秦岭以南、三峡以西）
+    { id: 'hanzhong',  name: '汉中', province: '益州', gx: 3,  gy: 6,  owner: 'shu', big: false, farm: '南郑',   market: '成固',   troops: 36000, food: 48000, gold: 20000, buildings: ['兵舍', '城墙'],       neighbors: ['yangping', 'chengdu'] },
+    { id: 'chengdu',   name: '成都', province: '益州', gx: 1,  gy: 9,  owner: 'shu', big: true,  farm: '郫县',   market: '广都',   troops: 44000, food: 64000, gold: 30000, buildings: ['城墙', '兵舍', '粮仓'], neighbors: ['hanzhong', 'jiangzhou'] },
+    { id: 'jiangzhou', name: '江州', province: '益州', gx: 3,  gy: 10, owner: 'shu', big: false, farm: '垫江',   market: '枳县',   troops: 26000, food: 46000, gold: 20000, buildings: ['兵舍', '农田'],       neighbors: ['chengdu', 'yongan'] },
+    { id: 'yongan',    name: '永安', province: '益州', gx: 5,  gy: 9,  owner: 'shu', big: false, farm: '鱼复',   market: '南浦',   troops: 28000, food: 44000, gold: 18000, buildings: ['兵舍', '城墙'],       neighbors: ['jiangzhou', 'xiling'] },
+    // 吴 5 城（南郡·江夏·豫章·丹杨·会稽：长江中下游以南）
+    { id: 'jiangling', name: '江陵', province: '荆州', gx: 8,  gy: 9,  owner: 'wu',  big: true,  farm: '华容',   market: '当阳',   troops: 34000, food: 52000, gold: 24000, buildings: ['城墙', '粮仓'],       neighbors: ['xiling', 'xiangyang', 'jiangxia'] },
+    { id: 'jiangxia',  name: '江夏', province: '荆州', gx: 10, gy: 10, owner: 'wu',  big: false, farm: '鄂县',   market: '沙羡',   troops: 32000, food: 50000, gold: 22000, buildings: ['兵舍', '市场'],       neighbors: ['jiangling', 'chaisang'] },
+    { id: 'chaisang',  name: '柴桑', province: '扬州', gx: 12, gy: 10, owner: 'wu',  big: false, farm: '彭泽',   market: '历陵',   troops: 28000, food: 46000, gold: 20000, buildings: ['农田', '市场'],       neighbors: ['jiangxia', 'jianye'] },
+    { id: 'jianye',    name: '建业', province: '扬州', gx: 16, gy: 8,  owner: 'wu',  big: true,  farm: '秣陵',   market: '湖熟',   troops: 46000, food: 60000, gold: 34000, buildings: ['城墙', '市场', '人才府'], neighbors: ['ruxu', 'chaisang', 'kuaiji'] },
+    { id: 'kuaiji',    name: '会稽', province: '扬州', gx: 16, gy: 10, owner: 'wu',  big: false, farm: '山阴',   market: '永兴',   troops: 24000, food: 44000, gold: 22000, buildings: ['农田', '市场'],       neighbors: ['jianye'] }
   ];
 
-  // ---------- PASS_DEFS（2 关隘）----------
+  // ---------- PASS_DEFS（4 关隘，按历史战场分布）----------
+  // link 是「关隘走廊」的唯一权威：关隘只与 link 里的城直接连通，未占领则这些走廊不通。
+  // 城侧 neighbors 必须同时列出该关 id，道路才会铺到关口（tools/verify-routes.js 逐条断言，防止两侧漂移）。
+  // 三方交界各置一关，任何两家之间都有可争夺的咽喉：阳平关=魏蜀、濡须口=魏吴、西陵=蜀吴；
+  // 虎牢关是中原内部要冲（洛阳↔陈留 的司隶东大门），保留作魏地腹心战场，玩家为魏时最先能打到。
+  // 官渡不再作独立节点：陈留↔许昌 直接连通，黄河/长江渡口由道路自动架桥呈现。
   var PASS_DEFS = [
-    { id: 'hulao',  name: '虎牢关', gx: 9,  gy: 6, connects: '洛阳 ↔ 陈留',       link: ['luoyang', 'chenliu'],          note: '司隶—兖州咽喉，占领后通行无阻' },
-    { id: 'guandu', name: '官渡',   gx: 10, gy: 7, connects: '许昌 ↔ 邺城 / 陈留', link: ['xuchang', 'yecheng', 'chenliu'], note: '豫州—冀州咽喉，中期争夺焦点' }
+    { id: 'hulao',    name: '虎牢关', gx: 7,  gy: 4,  link: ['luoyang', 'chenliu'], note: '司隶—兖州中原要冲：洛阳出虎牢即抵陈留，比绕行许昌快一日；三家共存的腹心战场' },
+    { id: 'yangping', name: '阳平关', gx: 3,  gy: 5,  link: ['changan', 'hanzhong'], note: '关中—汉中咽喉：长安循陈仓·金牛道出阳平才入汉中，未占领则魏蜀完全不通' },
+    { id: 'ruxu',     name: '濡须口', gx: 15, gy: 7,  link: ['xiapi', 'jianye'], note: '徐州—扬州淮南咽喉：下邳循淮水出濡须口才抵建业，未占领则魏吴东线被阻断' },
+    { id: 'xiling',   name: '西陵',   gx: 6,  gy: 9,  link: ['yongan', 'jiangling'], note: '巴东—南郡三峡咽喉：永安出三峡即西陵，未占领则蜀吴中线不通' }
   ];
+  // 「连接」界面文案一律由 link 派生（§3.8 配置化原则：不另写字符串，免得与 link 漂移）
+  var CITY_NAME = {};
+  CITY_DEFS.forEach(function (c) { CITY_NAME[c.id] = c.name; });
+  PASS_DEFS.forEach(function (p) {
+    p.connects = p.link.map(function (id) { return CITY_NAME[id] || id; }).join(' / ');
+  });
 
-  // ---------- TERRAIN 控制点（河道已绕开城池节点）----------
+  // ---------- TERRAIN 控制点（黄河/长江/秦岭/太行，节点格由 terrainAt 强制落陆）----------
+  // riverN=黄河（西起陇右，经洛阳·陈留北岸，东北经济北入海）；riverS=长江（出三峡，经南郡·江夏·豫章，东北过建业入海）。
+  // mountN=燕山·雁门北屏，mountW=秦岭（阳平关正处其山口），mountS=巫山与会稽山；河道与城池节点不重叠。
   var TERRAIN = {
-    riverN:  [[1,5],[2,5],[3,5],[4,5],[5,6],[6,6],[7,6],[8,7],[9,7],[11,6],[12,5],[13,5],[14,5],[15,5],[16,5],[17,6]],
-    riverS:  [[2,10],[3,10],[4,10],[5,11],[6,10],[7,11],[8,11],[9,11],[10,10],[11,10],[12,10],[13,10],[14,10],[15,10],[16,11],[17,11]],
-    mountN:  [[2,1],[3,1],[4,0],[5,0],[6,1],[9,0],[10,0],[11,1],[12,0],[13,1]],
-    mountW:  [[0,2],[1,2],[0,3],[1,4],[0,5],[1,6],[0,7],[1,8]],
-    mountS:  [[2,11],[3,11],[4,11],[5,11]],
-    forest:  [[13,2],[14,2],[15,2],[16,3],[2,7],[3,8],[4,9],[12,8],[13,9],[11,10],[5,2],[2,3]],
+    riverN:  [[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[7,3],[8,3],[9,3],[10,3],[11,3],[12,3],[13,3],[14,2],[15,2],[16,2],[17,2]],
+    riverS:  [[2,11],[3,11],[4,10],[5,10],[6,10],[7,10],[8,10],[9,10],[10,11],[11,11],[12,11],[13,11],[14,10],[15,9],[16,9],[17,9]],
+    mountN:  [[6,0],[7,0],[8,0],[9,0],[10,0],[11,0],[12,0],[13,0],[14,1]],
+    mountW:  [[0,1],[1,1],[1,3],[1,5],[2,5],[4,5],[5,5],[6,5]],
+    mountS:  [[4,8],[5,8],[6,8]],
+    forest:  [[7,6],[8,7],[11,6],[12,7],[13,6],[9,8],[11,8],[14,6],[16,9],[2,7],[4,2],[12,1],[3,7],[10,6],[13,11],[14,11],[15,11],[16,11],[17,11]],
     hashA: 73856093, hashB: 19349663   // 地形变体固定哈希盐（同一格永远同一变体）
   };
 
   // ---------- FACTIONS（势力初始元数据）----------
-  // color 为色板 key（与 pixel-art.js FACTIONS.main 一致）；isPlayer 为开局玩家
+  // color 为色板 key（与 pixel-art.js FACTIONS.main 一致）；
+  // isPlayer 为默认开局玩家势力，Wave 4 起可被 createInitialState(playerFactionId) 覆盖
   var FACTIONS = [
     { id: 'wei', name: '魏', color: 'b', isPlayer: true },
     { id: 'shu', name: '蜀', color: 'a', isPlayer: false },
@@ -139,7 +165,7 @@
 
   // ---------- MILITARY（军事参数，原 military.js PARAMS）----------
   var MILITARY = {
-    marchDays: 3,
+    marchTilesPerDay: 1,       // 每日行军格数：行军天数 = 道路格数 ÷ 本值（寻路代价与 ETA 同源）
     minTroops: 1000,
     atkPct: 0.45,
     defPct: 0.5,
@@ -162,15 +188,15 @@
   };
 
   // ---------- CLOCK（时钟参数）----------
-  var CLOCK = { dayMs: 60000, frameDtCap: 100 };   // 1× 下 1 日 60 秒；后台帧 dt 限幅
+  var CLOCK = { dayMs: 30000, frameDtCap: 250 };   // 1× 下 1 日 30 秒；帧 dt 限幅 250ms（手机低帧率下时间不被拖慢，切回后台仍防暴涨）
 
   // ---------- AI（原 prototype.js 内联数值，ai.js 抽离后共用）----------
+  // 不设固定 AI 名单：aiTick 遍历 GameState.factions 里所有非 isPlayer 势力，选谁为玩家其余两家自动交给 AI
   var AI = {
-    factions: ['shu', 'wu'],
-    phaseDecisiveMax: 2,       // 城 ≤2 → 决战
-    phaseExpandMax: 4,         // 城 ≤4 → 扩张，否则发展
-    initCooldownMin: 6,        // 开局冷却 6 + rand(8)
-    initCooldownSpan: 8,
+    phaseDecisiveMax: 3,       // 城 ≤3 → 决战（18 城图上的"亡国边缘"）
+    phaseExpandMax: 7,         // 城 ≤7 → 扩张（出兵夺关），否则发展（征兵蓄力）；魏 9 城守成、蜀 4 吴 5 主动出击
+    initCooldownMin: 1,        // 开局冷却 1 + rand(3)：第 1~3 日即有 AI 行动，1× 下开局就看得见事发生
+    initCooldownSpan: 3,
     noCityCooldown: 20,
     recruitMin: 800,           // 征兵量 800 + rand(1200)
     recruitSpan: 1200,
@@ -193,6 +219,19 @@
     agricultureDivisor: 400,
     taxFactorMoraleFloor: 0.7, // taxFactor = rate/10 * (0.7 + morale/100 * 0.3)
     taxFactorMoraleWeight: 0.3
+  };
+
+  // ---------- STORAGE（存档，Wave 4）----------
+  var STORAGE = {
+    key: 'sanguo-save',
+    saveEveryDays: 30,         // 定时：每 N 游戏日自动存档（宣战/攻城易主/势力覆灭另走关键操作即时存）
+    saveLogCap: 12             // 存档日志上限，与运行时 GS.log 窗口一致
+  };
+
+  // ---------- VICTORY（胜负判定，Wave 4）----------
+  var VICTORY = {
+    dayLimit: 365,                      // 第 N 日仍未分胜负则按城池数判定；0 = 关闭该判定
+    totalCities: CITY_DEFS.length       // 全图城池数（占领全部即一统）
   };
 
   // ---------- OPS（操作栏 9 图标）----------
@@ -224,6 +263,8 @@
     CLOCK: CLOCK,
     AI: AI,
     PRODUCTION: PRODUCTION,
+    STORAGE: STORAGE,
+    VICTORY: VICTORY,
     OPS: OPS,
     WAVE_TEXT: WAVE_TEXT
   };

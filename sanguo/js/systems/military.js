@@ -32,35 +32,58 @@
   function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
   // ---------- 路网图：城↔城（CITY_DEFS.neighbors，剔除关隘 id）+ 城↔关（PASS_DEFS.link） ----------
-  // 邻接按无向图规范化（数据曾出现单向边如 济南→濮阳 缺反向），缺反向边自动补齐
+  // 邻接按无向图规范化（数据曾出现城侧 neighbors 单向缺反向），缺反向边自动补齐；
+  // 边权取地图道路折线格数（GD.roadPath），与行军轨迹同源——寻路最小化的正是玩家看到的行军天数
   var routeCache = null;
   function graph() {
     if (routeCache) return routeCache;
     var g = {};
+    function addEdge(a, b) {
+      if (!g[a]) return;
+      for (var i = 0; i < g[a].length; i++) if (g[a][i].id === b) return;
+      g[a].push({ id: b, tiles: Math.max(1, GD.roadPath(a, b).length - 1) });
+    }
     GD.CITY_DEFS.forEach(function (c) { g[c.id] = []; });
+    GD.PASS_DEFS.forEach(function (p) { g[p.id] = []; });
     GD.CITY_DEFS.forEach(function (c) {
       (c.neighbors || []).forEach(function (id) {
         if (!GD.cityById(id)) return;                      // 关隘 id 不在城图里，由 link 补
-        if (g[c.id].indexOf(id) < 0) g[c.id].push(id);
-        if (g[id] && g[id].indexOf(c.id) < 0) g[id].push(c.id);
+        addEdge(c.id, id); addEdge(id, c.id);
       });
     });
     GD.PASS_DEFS.forEach(function (p) {
-      g[p.id] = (p.link || []).slice();                    // 关隘自身只连 link 里的城
-      (p.link || []).forEach(function (id) {
-        if (g[id] && g[id].indexOf(p.id) < 0) g[id].push(p.id);  // 双向边
-      });
+      (p.link || []).forEach(function (id) { addEdge(p.id, id); addEdge(id, p.id); });
     });
     routeCache = g;
     return g;
   }
 
-  // 节点归属：城池查 GS 动态对象，关隘查 state.passes
+  // 单段行军天数 = 道路格数 ÷ 每日行军格数（不足 1 日按 1 日计）
+  function legDays(tiles) { return Math.max(1, Math.round(tiles / PARAMS.marchTilesPerDay)); }
+  function edgeTiles(a, b) {
+    var nbs = graph()[a] || [];
+    for (var i = 0; i < nbs.length; i++) if (nbs[i].id === b) return nbs[i].tiles;
+    return 1;
+  }
+  /** 逐段天数，与 path 一一对应（长度 = path.length - 1），视图按此分配各段行程 */
+  function routeLegs(path) {
+    var out = [];
+    if (!path) return out;
+    for (var i = 0; i + 1 < path.length; i++) out.push(legDays(edgeTiles(path[i], path[i + 1])));
+    return out;
+  }
+  /** 全程行军天数（出兵面板标注、敌关出发节点、settleMarch 共用，不再各处按跳数估算） */
+  function routeDays(path) {
+    return routeLegs(path).reduce(function (a, b) { return a + b; }, 0);
+  }
+
+  // 节点归属：一律读传入的 state（寻路/推演与快照同源，不隐式回落到实时全局状态）
   function nodeOwner(state, id) {
-    var c = GS.cityById(id);
-    if (c) return c.owner;
-    var ps = state.passes;
-    if (ps) for (var i = 0; i < ps.length; i++) if (ps[i].id === id) return ps[i].owner;
+    var st = state || GS.getState();
+    var cs = (st && st.cities) || [];
+    for (var i = 0; i < cs.length; i++) if (cs[i].id === id) return cs[i].owner;
+    var ps = (st && st.passes) || [];
+    for (var j = 0; j < ps.length; j++) if (ps[j].id === id) return ps[j].owner;
     return undefined;
   }
   function nodeName(id) {
@@ -69,28 +92,64 @@
   }
 
   /**
-   * 行军寻路（BFS）：中间节点必须是己方节点（己方城池 + 已占关隘），未占关隘挡路（"占领后通行无阻"）。
+   * 行军寻路（Dijkstra，代价 = 道路格数）：中间节点必须是己方节点（己方城池 + 已占关隘），
+   * 未占关隘挡路（"占领后通行无阻"）；代价与 routeDays 同源，所以最短路即最少天数路。
+   * 同格数时跳数少者优先、再按节点序，保证同一局面每次算出的路线一致（虚线不跳变）。
    * 目标可为任意节点：己方城=调兵；敌城/关隘=攻打（须与某个可达己方节点相邻）。
+   * allowIds：**只读推演用的假设占领名单**（面板算"需先打通哪个关隘"时传入），不影响真实行军。
    * 返回完整路径 [from, ...中途己方节点..., to]，不可达返回 null。
    */
-  function routeTo(state, fromId, toId, factionId) {
+  function routeTo(state, fromId, toId, factionId, allowIds) {
     if (fromId === toId) return null;
     var g = graph();
-    var prev = {}; prev[fromId] = null;
-    var queue = [fromId];
-    while (queue.length) {
-      var cur = queue.shift();
-      var nbs = g[cur] || [];
-      for (var i = 0; i < nbs.length; i++) {
-        var nb = nbs[i];
-        if (nb in prev) continue;
-        prev[nb] = cur;
-        if (nb === toId) {                                 // 抵达目标：回溯整条路径
-          var path = [toId], p = cur;
-          while (p !== null) { path.unshift(p); p = prev[p]; }
-          return path;
+    var allow = {};
+    (allowIds || []).forEach(function (id) { allow[id] = 1; });
+    var cost = {}, hops = {}, prev = {}, done = {};
+    cost[fromId] = 0; hops[fromId] = 0; prev[fromId] = null;
+    for (;;) {
+      var cur = null;
+      Object.keys(cost).forEach(function (n) {
+        if (done[n]) return;
+        if (cur === null || cost[n] < cost[cur] || (cost[n] === cost[cur] && hops[n] < hops[cur])) cur = n;
+      });
+      if (cur === null) break;
+      if (cur === toId) break;                                 // 目标已定距，无需继续铺开
+      done[cur] = 1;
+      (g[cur] || []).forEach(function (e) {
+        if (done[e.id]) return;
+        if (e.id !== toId && !allow[e.id] && nodeOwner(state, e.id) !== factionId) return;  // 非己方节点不可作中途驿站
+        var nc = cost[cur] + e.tiles, nh = hops[cur] + 1;
+        if (!(e.id in cost) || nc < cost[e.id] || (nc === cost[e.id] && nh < hops[e.id])) {
+          cost[e.id] = nc; hops[e.id] = nh; prev[e.id] = cur;
         }
-        if (nodeOwner(state, nb) === factionId) queue.push(nb);  // 只有己方节点可作中间节点通行
+      });
+    }
+    if (!(toId in cost)) return null;
+    var path = [toId];
+    for (var p = prev[toId]; p !== null; p = prev[p]) path.unshift(p);
+    return path;
+  }
+
+  function combos(list, size) {
+    var out = [];
+    (function walk(start, picked) {
+      if (picked.length === size) { out.push(picked.slice()); return; }
+      for (var i = start; i < list.length; i++) { picked.push(list[i]); walk(i + 1, picked); picked.pop(); }
+    })(0, []);
+    return out;
+  }
+
+  /**
+   * 出兵面板用：目标不可达时，给出「还要占领哪些关隘」的最小名单。
+   * 返回 [] = 现在就能到；['yangping',…] = 占领这些关隘即可到；null = 占哪个都没用（本就不相连，需先取相邻城）。
+   */
+  function routeBlockers(state, fromId, toId, factionId) {
+    if (routeTo(state, fromId, toId, factionId)) return [];
+    var free = (state.passes || []).filter(function (p) { return p.owner !== factionId; }).map(function (p) { return p.id; });
+    for (var size = 1; size <= free.length; size++) {
+      var list = combos(free, size);
+      for (var i = 0; i < list.length; i++) {
+        if (routeTo(state, fromId, toId, factionId, list[i])) return list[i];
       }
     }
     return null;
@@ -111,9 +170,13 @@
     if (troops > src.troops) return { ok: false, msg: '兵力不足（城内现 ' + fmt(src.troops) + '）' };
 
     var path = routeTo(state, params.cityId, toId, faction.id);
-    if (!path) return { ok: false, msg: '无可行军路线：需经己方城池连通（未占关隘挡路，可先出兵占领）' };
-    var hops = path.length - 1;
-    var days = hops * PARAMS.marchDays;
+    if (!path) {
+      var need = routeBlockers(state, params.cityId, toId, faction.id);
+      return { ok: false, msg: need && need.length
+        ? '无可行军路线：须先占领 ' + need.map(nodeName).join(' + ') + '（未占关隘不能当驿站）'
+        : '无可行军路线：' + nodeName(params.cityId) + ' 与 ' + nodeName(toId) + ' 之间没有相连道路，须先取得途中城池' };
+    }
+    var days = routeDays(path);
 
     src.troops -= troops;
     var day = state.clock.day;
@@ -145,8 +208,7 @@
     var day = state.clock.day;
     var remain = [];
     state.armies.forEach(function (u) {
-      var hops = (u.path && u.path.length > 1) ? u.path.length - 1 : 1;
-      var span = hops * PARAMS.marchDays;
+      var span = routeDays(u.path && u.path.length > 1 ? u.path : [u.from, u.to]);
       // 行军全程进度（视图按 path 多段插值用）
       u.progress = Math.min(1, Math.max(0, (span - (u.eta - day)) / span));
       if (day < u.eta) { remain.push(u); return; }
@@ -219,7 +281,10 @@
     PARAMS: PARAMS,
     march: march,
     settleMarch: settleMarch,
-    routeTo: routeTo,          // 出兵面板寻路（目标可达性/天数标注）
+    routeTo: routeTo,          // 出兵面板寻路（目标可达性/最短路线）
+    routeBlockers: routeBlockers,  // 不可达目标「需先占领哪些关隘」（面板灰显原因，只读推演）
+    routeLegs: routeLegs,      // 逐段天数（视图按段分配行军进度）
+    routeDays: routeDays,      // 全程天数（面板标注/敌关出发节点/settleMarch 同源）
     nodeName: nodeName
   };
 })(typeof window !== 'undefined' ? window : global);
