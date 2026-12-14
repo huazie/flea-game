@@ -41,13 +41,14 @@
   }
 
   // 城市初始资源：gold 归势力账本，food/troops 留城市（§2.2）；势力元数据来自配置
-  function buildFactions() {
+  // playerFactionId 指定时覆盖配置默认 isPlayer（Wave 4 主菜单选势力）
+  function buildFactions(playerFactionId) {
     return CFG.FACTIONS.map(function (meta) {
       return {
         id: meta.id,
         name: meta.name,
         color: meta.color,                    // 色板 key，如 'b'/'a'/'7'
-        isPlayer: !!meta.isPlayer,
+        isPlayer: playerFactionId ? meta.id === playerFactionId : !!meta.isPlayer,
         gold: 0,                              // 下面按初始城池累加（迁移旧 CITY_DEFS[].gold）
         food: 0,
         decreePoints: CFG.STARTING.decreePoints,
@@ -104,8 +105,9 @@
 
   var state = null;
 
-  function createInitialState() {
-    var factions = buildFactions();
+  // 开局势力：Wave 4 主菜单可选魏/蜀/吴；省略时沿用配置里的默认 isPlayer 标记
+  function createInitialState(playerFactionId) {
+    var factions = buildFactions(playerFactionId);
     var cities = buildCities(factions);
     state = {
       version: STATE_VERSION,
@@ -124,7 +126,29 @@
       log: [],
       status: 'playing'
     };
-    listeners = {};                            // 新局清空订阅绑定
+    // 订阅表跨局保留：视图层（信息卡/HUD/操作面板）只在启动时 on(...) 一次，
+    // 重开一局或读档换状态实例时不应重复注册。
+    return state;
+  }
+
+  /**
+   * 读档恢复（Wave 4）：把存档对象灌回单一状态源，保留既有视图订阅。
+   * 只做结构合法性校验与缺字段补默认，不做数值改写；结构缺失返回 null 由调用方提示不兼容。
+   */
+  function restoreState(raw) {
+    if (!raw || !raw.clock || !raw.factions || !raw.cities) return null;
+    var required = ['version', 'clock', 'factions', 'cities', 'armies', 'log', 'status'];
+    for (var i = 0; i < required.length; i++) {
+      if (raw[required[i]] == null) return null;
+    }
+    if (!Array.isArray(raw.cities) || !Array.isArray(raw.factions)) return null;
+    state = raw;
+    if (!state.passes) state.passes = [];
+    if (!state.generals) state.generals = [];
+    if (!state.milestones) state.milestones = MILESTONE_DEFS.map(function (m) { return { id: m.id, text: m.text, done: false }; });
+    if (!state.events) state.events = { pending: [], history: [] };
+    if (!state.fog) state.fog = { enabled: false, visible: {} };
+    if (typeof state.clock.accumulator !== 'number') state.clock.accumulator = 0;
     return state;
   }
 
@@ -150,6 +174,7 @@
   global.GameState = {
     STATE_VERSION: STATE_VERSION,
     createInitialState: createInitialState,
+    restoreState: restoreState,
     getState: function () { return state; },
     on: on, off: off, emit: emit,
     cityById: cityById, factionById: factionById, passById: passById, playerFaction: playerFaction

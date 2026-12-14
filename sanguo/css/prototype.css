@@ -50,14 +50,18 @@ button { font-family: inherit; letter-spacing: inherit; }
    - 旋转后 #stage 成为内部所有 position:fixed 层的包含块，逻辑视口随之
      变为「长边 × 短边」的横屏，用户把手机横过来握即为正向画面。
    - .flip 反向 90°，供方向握反时一键纠正。
+   - 高度用 dvh（动态视口）：手机地址栏/导航条收放时 100vh 仍是「地址栏隐藏」
+     的大视口，会把舞台底部（右下浮层、南边州郡）顶到可见区之外；不支持 dvh
+     的内核按后面的 100vh 兜底。
    --------------------------------------------------------------------------- */
 #stage {
-  position: fixed; inset: 0; width: 100vw; height: 100vh;
+  position: fixed; inset: 0; width: 100vw;
+  height: 100vh; height: 100dvh;
   overflow: hidden;
 }
 #stage.force-landscape {
   left: 50%; top: 50%;
-  width: 100vh; height: 100vw;
+  width: 100vh; width: 100dvh; height: 100vw;
   transform: translate(-50%, -50%) rotate(90deg);
   transform-origin: center center;
 }
@@ -231,7 +235,7 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 /* 右侧悬浮：城池/关隘信息卡 */
 .float-card {
   position: fixed; right: 12px; top: 56px; z-index: 20;
-  width: 290px; max-height: calc(100vh - 150px); overflow-y: auto;
+  width: 290px; max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px); overflow-y: auto;
   padding: 0; display: none;
 }
 .float-card.open { display: block; animation: px-pop .12s steps(2, end); }
@@ -356,6 +360,13 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 .od-btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
 .od-btn:disabled { opacity: .45; cursor: default; }
 .od-btn.is-active { background: var(--px-gold); box-shadow: 1px 1px 0 var(--px-ink); }  /* 进攻面板选中的目标城 */
+/* 不可达目标：保留在列表里当"路线说明书"，但要明显弱于可打目标，避免误以为能点 */
+.od-group-off { opacity: .72; border-left-color: var(--px-ink); }
+.od-btn.is-off {
+  background: var(--px-slate); color: var(--px-white); opacity: .62; box-shadow: none;
+  border-style: dashed; text-decoration: line-through;
+}
+.od-btn.is-off i { text-decoration: none; font-style: normal; opacity: .9; }
 /* 出兵面板：自定义兵数输入行 */
 .od-numrow { display: flex; gap: 4px; margin-top: 5px; }
 .od-num {
@@ -486,16 +497,164 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 }
 .orient-peek.is-active { display: flex; }
 
-/* Toast */
+/* Toast：全局提示通道，需盖在结算层(118)/主菜单(120)/菜单态帮助层(135)之上，
+   否则「删除存档」「已返回主菜单」这类菜单态反馈被画面挡住看不见 */
 #toast {
   position: fixed; left: 50%; bottom: 32px; transform: translate(-50%, 12px);
   background: var(--px-ink); color: var(--px-paper);
   border: 2px solid var(--px-gold); box-shadow: 4px 4px 0 var(--px-ink);
   padding: 8px 14px; border-radius: 0; font-size: 12px;
   opacity: 0; pointer-events: none;
-  transition: opacity .12s steps(2, end), transform .12s steps(2, end); z-index: 99;
+  transition: opacity .12s steps(2, end), transform .12s steps(2, end); z-index: 140;
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------------------------------------------------------------------------
+   Wave 4 · 主菜单 / 开局选势力 / 终局结算
+   全屏 mask 复用 help-mask 的像素模态外观；开局前隐藏对局控件（HUD/右上/卡片/右下浮层），
+   避免在菜单背后残留一份不可交互的地图面板。右上「←」只在对局中代表「回主菜单」，
+   菜单态由 .ms-tools 的「游戏中心」承担回站点的职责，故一并隐藏。
+   --------------------------------------------------------------------------- */
+body:not(.game-active) .hud,
+body:not(.game-active) .float-tr,
+body:not(.game-active) .float-card,
+body:not(.game-active) .float-br { display: none; }
+
+/* 主菜单 = 像素标题画面（全屏铺底美术 + 一屏排布，无上下滚动） */
+.main-mask {
+  position: fixed; inset: 0; z-index: 120;
+  display: none; overflow: hidden; background: var(--px-ink);
+}
+.main-mask.open { display: block; }
+/* 标题画面远景：PixelArt/PixelAnim 现成 sprite 现拼（无图片文件），
+   contain + 贴底 = 宽屏只留顶部墨色天空，矮屏自动缩到视口内，绝不裁切画面 */
+.ms-art {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; object-position: 50% 100%;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+}
+/* 压暗层：二值抖动网点 + 硬边分层，像素风替代模糊遮罩 */
+.ms-shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background-color: rgba(27, 27, 41, .46);
+  background-image:
+    linear-gradient(45deg, rgba(27, 27, 41, .38) 25%, transparent 25%, transparent 75%, rgba(27, 27, 41, .38) 75%),
+    linear-gradient(45deg, rgba(27, 27, 41, .38) 25%, transparent 25%, transparent 75%, rgba(27, 27, 41, .38) 75%);
+  background-size: 4px 4px; background-position: 0 0, 2px 2px;
+}
+.ms-ui {
+  position: relative; z-index: 1; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 12px; box-sizing: border-box; overflow: hidden;
+  animation: px-pop .14s steps(2, end);
+}
+/* 标题：硬边多层描边 + 朱/墨错位投影（不用模糊 text-shadow） */
+.ms-brand { text-align: center; }
+.ms-title {
+  display: block; font-size: 42px; line-height: 1; font-weight: 700; letter-spacing: 8px;
+  text-indent: 8px; color: var(--px-gold);
+  text-shadow: 2px 0 var(--px-ink), -2px 0 var(--px-ink), 0 2px var(--px-ink), 0 -2px var(--px-ink),
+    4px 4px 0 var(--px-red), 7px 7px 0 var(--px-ink);
+}
+.ms-sub {
+  display: inline-block; margin-top: 10px; padding: 3px 10px; font-size: 11px; letter-spacing: 2px;
+  color: var(--px-sand); background: var(--px-ink); border: 2px solid var(--px-gold);
+}
+.ms-rule {
+  width: min(420px, 86vw); height: 4px; margin-top: 2px;
+  background: repeating-linear-gradient(90deg, var(--px-gold) 0 4px, transparent 4px 8px);
+}
+/* 选势力：旗帜 sprite 与地图同源（PixelAnim flag 首帧，势力主色） */
+.ms-factions { display: grid; grid-template-columns: repeat(3, minmax(88px, 132px)); gap: 8px; }
+.ms-faction {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 8px 6px 7px; cursor: pointer; font: inherit; color: var(--px-white);
+  background: rgba(27, 27, 41, .82);
+  border: 2px solid var(--px-slate); border-bottom: 4px solid var(--fx, var(--px-slate));
+  box-shadow: 3px 3px 0 var(--px-ink);
+}
+.ms-faction:hover { border-color: var(--fx, var(--px-gold)); }
+.ms-faction.is-active {
+  background: var(--px-ink); border-color: var(--px-gold); border-bottom-color: var(--fx, var(--px-gold));
+  box-shadow: 0 0 0 2px var(--px-gold), 3px 3px 0 var(--px-ink);
+}
+.ms-faction.is-active::before {
+  content: "▶"; position: absolute; left: 4px; top: 3px; font-size: 9px; color: var(--px-gold);
+}
+.ms-faction canvas { display: block; image-rendering: pixelated; }
+.ms-flag { display: block; width: 48px; height: 48px; }
+.ms-faction b { font-size: 15px; letter-spacing: 2px; }
+.ms-faction i { font-style: normal; font-size: 9.5px; color: var(--px-olive); text-align: center; }
+.ms-faction em { font-style: normal; font-size: 9px; color: var(--px-gold); }
+/* 指令按钮：整块可点，右对齐副标（存档日/势力） */
+.ms-actions { display: flex; flex-direction: column; gap: 6px; width: min(420px, 92vw); }
+.ms-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 12px; font: inherit; font-size: 13px; letter-spacing: 1px; text-align: left; cursor: pointer;
+  color: var(--px-paper); background: var(--px-blue);
+  border: 2px solid var(--px-ink); border-bottom: 4px solid var(--px-ink);
+  box-shadow: 3px 3px 0 rgba(27, 27, 41, .8);
+}
+.ms-btn:hover { background: var(--px-sky); color: var(--px-ink); }
+.ms-btn:active { transform: translate(2px, 2px); border-bottom-width: 2px; box-shadow: none; }
+.ms-btn[disabled] { background: var(--px-dark); color: var(--px-moss); box-shadow: none; cursor: not-allowed; }
+.ms-btn i { font-style: normal; font-size: 10px; opacity: .85; line-height: 1.2; letter-spacing: 1px; }
+/* 带副标的按钮（继续作战 / 删除存档）：主文案与副标各占一行，
+   绝不让「删除存档 第 30 日」在窄列里折成「删除存 / 档 第 3 / 0 日」这种断词 */
+.ms-meta { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-width: 0; }
+.ms-meta > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.ms-meta, .ms-meta > * { white-space: nowrap; }
+.ms-actions .ms-meta { align-items: stretch; }        /* 宽按钮沿用原「主文案靠左 · 副标靠右」的两列感 */
+.ms-actions .ms-meta i { text-align: right; }
+.ms-tools .ms-meta { align-items: center; }
+.ms-tools .ms-btn i { font-size: 9px; }
+.ms-go { justify-content: center; font-size: 17px; letter-spacing: 4px; text-indent: 4px;
+  background: var(--px-red); border-bottom-color: #7d2a1c; }
+.ms-go:hover { background: var(--px-orange); color: var(--px-ink); }
+.ms-tools { display: flex; gap: 6px; width: min(420px, 92vw); }
+.ms-tools .ms-btn { flex: 1; justify-content: center; font-size: 11.5px; background: var(--px-slate); }
+.ms-tools .ms-btn:hover { background: var(--px-moss); }
+.ms-danger { color: var(--px-sand); }
+.ms-foot {
+  max-width: 92vw; margin: 2px 0 0; font-size: 10.5px; line-height: 1.5; text-align: center;
+  color: var(--px-sand);
+  text-shadow: 1px 0 var(--px-ink), -1px 0 var(--px-ink), 0 1px var(--px-ink), 0 -1px var(--px-ink);
+}
+
+/* 主菜单开着时，帮助面板要能盖在菜单之上 */
+.main-mask.open ~ .help-mask { z-index: 135; }
+
+/* 终局结算 */
+.result-mask {
+  position: fixed; inset: 0; z-index: 118;
+  background: rgba(27, 27, 41, .82);
+  display: none; align-items: center; justify-content: center; padding: 16px;
+}
+.result-mask.open { display: flex; }
+.rs-box {
+  width: min(400px, 100%); padding: 0; border-width: 3px; background: var(--px-paper);
+  box-shadow: 0 0 0 3px var(--px-wood), 8px 8px 0 var(--px-ink);
+  animation: px-pop .14s steps(2, end);
+}
+.rs-head {
+  padding: 12px; text-align: center; font-size: 20px; letter-spacing: 3px; color: var(--px-paper);
+  background: var(--px-ink); border-bottom: 3px solid var(--px-gold);
+}
+.rs-head.is-win { color: var(--px-gold); }
+.rs-head.is-lose { color: var(--px-red); }
+.rs-text { padding: 10px 14px 0; font-size: 11.5px; line-height: 1.6; color: var(--px-ink); }
+.rs-stats { padding: 10px 14px 0; display: grid; gap: 5px; }
+.rs-row {
+  display: grid; grid-template-columns: 32px 1fr auto auto; align-items: center; gap: 8px;
+  padding: 5px 8px; font-size: 11.5px; color: var(--px-ink);
+  background: var(--px-white); border-left: 3px solid var(--px-slate);
+}
+.rs-row.is-me { border-left-color: var(--px-gold); background: var(--px-sand); }
+.rs-row i, .rs-row em { font-style: normal; color: var(--px-slate); }
+.rs-meta { padding: 10px 14px 0; font-size: 10px; color: var(--px-slate); }
+.rs-btns { display: flex; gap: 8px; padding: 12px 14px 14px; }
+.rs-btns .px-btn { flex: 1; padding: 9px; font-size: 12px; }
+.rs-again { background: var(--px-red); color: var(--px-white); }
 
 @media (max-width: 560px) {
   .hud { top: 8px; left: 8px; max-width: calc(100vw - 96px); }
@@ -506,7 +665,7 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
   .hud .divider { display: none; }
   .float-tr { top: 8px; right: 8px; }
   .float-tr .float-btn { width: 28px; height: 28px; font-size: 14px; }
-  .float-card { width: min(280px, calc(100vw - 24px)); top: 46px; right: 8px; max-height: calc(100vh - 120px); }
+  .float-card { width: min(280px, calc(100vw - 24px)); top: 46px; right: 8px; max-height: calc(100vh - 120px); max-height: calc(100dvh - 120px); }
   .info-card { padding: 12px; }
   .zoom-float #zoomLevel { display: none; }
   .help-grid { grid-template-columns: 1fr; gap: 5px 0; }
@@ -546,6 +705,26 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 #stage.force-landscape .help-cmp { font-size: 10.5px; }
 #stage.force-landscape .help-cmp th, #stage.force-landscape .help-cmp td { padding: 3px 5px; }
 #stage.force-landscape .log-list { max-height: 84px; }
+/* 横屏主菜单（逻辑高仅 ~390px）：收紧字号与留白，标题/三势力/按钮同屏且不滚动 */
+#stage.force-landscape .ms-title { font-size: 28px; letter-spacing: 5px; text-indent: 5px; }
+#stage.force-landscape .ms-sub { margin-top: 5px; font-size: 10px; }
+#stage.force-landscape .ms-ui { gap: 7px; padding: 8px; }
+#stage.force-landscape .ms-factions { gap: 6px; grid-template-columns: repeat(3, minmax(76px, 116px)); }
+#stage.force-landscape .ms-faction { padding: 5px 4px; gap: 2px; }
+#stage.force-landscape .ms-faction b { font-size: 13px; }
+#stage.force-landscape .ms-flag { width: 32px; height: 32px; }
+#stage.force-landscape .ms-flag canvas { width: 32px; height: 32px; }
+#stage.force-landscape .ms-actions, #stage.force-landscape .ms-tools { width: min(360px, 88vw); gap: 4px; }
+#stage.force-landscape .ms-btn { padding: 5px 10px; font-size: 12px; }
+#stage.force-landscape .ms-go { font-size: 14px; letter-spacing: 3px; }
+#stage.force-landscape .ms-tools .ms-btn { font-size: 10.5px; }
+#stage.force-landscape .ms-rule { display: none; }
+#stage.force-landscape .ms-foot { font-size: 9.5px; }
+#stage.force-landscape .rs-box { width: min(560px, 100%); max-height: 100%; }
+#stage.force-landscape .rs-text { padding: 8px 10px 0; }
+#stage.force-landscape .rs-stats { padding: 8px 10px 0; gap: 3px; }
+#stage.force-landscape .rs-row { padding: 3px 7px; font-size: 11px; }
+#stage.force-landscape .rs-btns { padding: 9px 10px 10px; }
 #stage.force-landscape .help-note { padding: 8px 12px; font-size: 10.5px; line-height: 1.6; }
 /* 横屏城池卡（紧凑版）：贴合点击位置弹出（placeCard 自由贴点），
    宽度收窄 + 限高滚动，操作条与 PC 一致按 5 列自然换行（不强制一行 9 列） */
@@ -566,6 +745,19 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 #stage.force-landscape .float-card::-webkit-scrollbar { width: 10px; }
 /* 系统真横屏（自动旋转开启后物理视口高 ≤520）套用同一套紧凑卡，两类横屏体验一致 */
 @media (max-height: 520px) {
+  /* 矮视口（系统真横屏 / 小窗）：主菜单同 force-landscape 收紧，保持一屏不滚动 */
+  .ms-ui { gap: 7px; padding: 8px; }
+  .ms-title { font-size: 28px; letter-spacing: 5px; text-indent: 5px; }
+  .ms-sub { margin-top: 5px; font-size: 10px; }
+  .ms-rule { display: none; }
+  .ms-factions { gap: 6px; grid-template-columns: repeat(3, minmax(76px, 116px)); }
+  .ms-faction { padding: 5px 4px; gap: 2px; }
+  .ms-faction b { font-size: 13px; }
+  .ms-actions, .ms-tools { width: min(360px, 88vw); gap: 4px; }
+  .ms-btn { padding: 5px 10px; font-size: 12px; }
+  .ms-go { font-size: 14px; letter-spacing: 3px; }
+  .ms-tools .ms-btn { font-size: 10.5px; }
+  .ms-foot { font-size: 9.5px; }
   .float-card { width: min(240px, calc(100vw - 24px)); }
   .info-card { padding: 8px; }
   .card-head { padding-left: 8px; }

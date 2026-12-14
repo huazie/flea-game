@@ -1,0 +1,227 @@
+/**
+ * Wave 4 全验证（Node 纯逻辑，无 DOM）
+ * 用法：node tools/verify-wave4.js  （在 sanguo/ 目录下执行）
+ * 覆盖：开局选势力 → 存档层（GameSave 注入内存后端）→ 版本/结构校验 → 读档补默认 → 胜负判定三分支 → 开局节奏
+ */
+'use strict';
+require('../js/game-config.js');
+require('../js/pixel-art.js');
+require('../js/game-data.js');
+require('../js/game-state.js');
+require('../js/command.js');
+require('../js/systems/economy.js');
+require('../js/systems/military.js');
+require('../js/storage.js');
+require('../js/systems/victory.js');
+
+var CFG = global.GameConfig, GS = global.GameState, Save = global.GameSave, Victory = global.Victory;
+var pass = 0, fail = 0, cur = '';
+
+function section(name) { cur = name; console.log('\n=== ' + name + ' ==='); }
+function ok(desc, cond, extra) {
+  if (cond) { pass++; console.log('  PASS  ' + desc + (extra ? '  [' + extra + ']' : '')); }
+  else { fail++; console.log('  FAIL  ' + desc + (extra ? '  [' + extra + ']' : '')); }
+}
+function eq(desc, a, b) { ok(desc, a === b, '实际 ' + JSON.stringify(a) + ' / 期望 ' + JSON.stringify(b)); }
+
+// 内存版 localStorage：验证存档层无需真实浏览器环境
+function memBackend() {
+  var map = {};
+  return {
+    getItem: function (k) { return Object.prototype.hasOwnProperty.call(map, k) ? map[k] : null; },
+    setItem: function (k, v) { map[k] = String(v); },
+    removeItem: function (k) { delete map[k]; },
+    _dump: function () { return map; }
+  };
+}
+function ownerCounts(s) {
+  var c = {};
+  s.cities.forEach(function (x) { c[x.owner] = (c[x.owner] || 0) + 1; });
+  return c;
+}
+function claimCity(s, id, factionId) {
+  s.cities.forEach(function (c) { if (c.id === id) c.owner = factionId; });
+}
+
+// ---------------------------------------------------------------- 1. 开局选势力
+section('1. 主菜单开局：createInitialState(playerFactionId)');
+var cfgCounts = {};
+CFG.CITY_DEFS.forEach(function (c) { cfgCounts[c.owner] = (cfgCounts[c.owner] || 0) + 1; });
+CFG.FACTIONS.forEach(function (f) {
+  GS.createInitialState(f.id);
+  var s = GS.getState();
+  var pf = GS.playerFaction();
+  ok('选 ' + f.name + ' 开局 → 玩家势力标记唯一', pf && pf.id === f.id, pf ? pf.id : 'null');
+  var others = s.factions.filter(function (x) { return x.isPlayer && x.id !== f.id; });
+  eq('  其余势力全部转为 AI', others.length, 0);
+  eq('  金币按开局城汇总到势力账本', s.factions.filter(function (x) { return x.id === f.id; })[0].gold > 0, true);
+  eq('  城池归属与配置一致', ownerCounts(s)[f.id], cfgCounts[f.id] || 0);
+});
+GS.createInitialState();
+ok('省略参数沿用配置默认玩家势力', GS.playerFaction().id === CFG.FACTIONS.filter(function (f) { return f.isPlayer; })[0].id);
+eq('跨局重开不污染状态：日数复位', GS.getState().clock.day, CFG.STARTING.day);
+eq('跨局重开：status 复位', GS.getState().status, 'playing');
+
+// ---------------------------------------------------------------- 2. 存档层往返
+section('2. GameSave：存 → 读 往返');
+var ls = memBackend();
+Save.setBackend(ls);
+var s = GS.createInitialState('shu');
+s.clock.day = 45;
+GS.playerFaction().gold = 12345;
+claimCity(s, 'luoyang', 'shu');
+for (var i = 0; i < 30; i++) s.log.push('日志' + i);
+var r1 = Save.save(s);
+ok('save 成功并带日数文案', r1.ok && /45/.test(r1.msg), r1.msg);
+eq('落盘 key 来自配置', Object.keys(ls._dump())[0], CFG.STORAGE.key);
+ok('exists() 为真', Save.exists());
+var meta = Save.readMeta();
+eq('readMeta.day', meta.day, 45);
+eq('readMeta 玩家势力名', meta.playerFactionName, '蜀');
+eq('readMeta.status', meta.status, 'playing');
+eq('存档日志截断到 saveLogCap', JSON.parse(ls._dump()[CFG.STORAGE.key]).state.log.length, CFG.STORAGE.saveLogCap);
+
+// 清掉运行态后读回，验证状态真的来自存档
+var before = GS.getState();
+before.clock.day = 999;
+var r2 = Save.load();
+ok('load 成功', r2.ok, r2.msg);
+var s2 = GS.getState();
+eq('读回日数 = 存档日数', s2.clock.day, 45);
+eq('读回玩家势力 = 存档势力', GS.playerFaction().id, 'shu');
+eq('读回金币 = 存档金币', GS.playerFaction().gold, 12345);
+eq('读回城池易主（洛阳归蜀）', GS.cityById('luoyang').owner, 'shu');
+eq('读回日志条数 = 截断后条数', s2.log.length, CFG.STORAGE.saveLogCap);
+ok('读回对象是新实例（非常量引用）', s2 !== before);
+
+// ---------------------------------------------------------------- 3. 版本与结构校验
+section('3. 存档校验：版本不符 / 结构缺失 / 无存档');
+var cur2 = GS.getState();
+var raw = JSON.parse(ls._dump()[CFG.STORAGE.key]);
+raw.version = GS.STATE_VERSION + 99;
+ls.setItem(CFG.STORAGE.key, JSON.stringify(raw));
+var r3 = Save.load();
+ok('版本不符 → 拒绝', !r3.ok && r3.reason === 'incompatible', r3.msg);
+eq('拒绝读取后运行状态未被替换', GS.getState(), cur2);
+
+ls.setItem(CFG.STORAGE.key, JSON.stringify({ version: GS.STATE_VERSION, state: { clock: { day: 3 } } }));
+var r4 = Save.load();
+ok('结构缺失（无 factions/cities）→ 拒绝', !r4.ok && r4.reason === 'incompatible', r4.msg);
+eq('  运行状态依旧未变', GS.getState(), cur2);
+
+ls.setItem(CFG.STORAGE.key, '{not json');
+ok('JSON 损坏 → readMeta 返回 null', Save.readMeta() === null);
+var r5 = Save.load();
+ok('JSON 损坏 → 拒绝读取', !r5.ok, r5.msg);
+
+Save.clear();
+ok('clear 后 exists() 为假', !Save.exists());
+eq('无存档时 readMeta()', Save.readMeta(), null);
+var r6 = Save.load();
+ok('无存档时 load 报 missing', !r6.ok && r6.reason === 'missing', r6.msg);
+
+// ---------------------------------------------------------------- 4. 读档补默认字段
+section('4. restoreState：缺字段补默认（兼容更早存档结构）');
+GS.createInitialState('wei');
+var slim = {
+  version: GS.STATE_VERSION,
+  clock: { day: 12, speed: 2, paused: false },
+  factions: [{ id: 'wei', name: '魏', isPlayer: true, gold: 100 }],
+  cities: [{ id: 'luoyang', owner: 'wei', troops: 1000 }],
+  armies: [], log: ['x'], status: 'playing'
+};
+var back = GS.restoreState(slim);
+ok('restoreState 接受最小合法结构', !!back);
+ok('补 passes', Array.isArray(back.passes));
+ok('补 generals', Array.isArray(back.generals));
+ok('补 milestones', Array.isArray(back.milestones) && back.milestones.length === CFG.MILESTONES.length);
+ok('补 events', !!back.events && Array.isArray(back.events.pending));
+ok('补 fog', !!back.fog && back.fog.enabled === false);
+eq('补 clock.accumulator', typeof back.clock.accumulator, 'number');
+ok('非法入参返回 null', GS.restoreState(null) === null && GS.restoreState({ clock: 1 }) === null);
+
+// ---------------------------------------------------------------- 5. 胜负判定
+section('5. Victory.evaluate：一统 / 覆灭 / 365 日限期');
+var V = CFG.VICTORY;
+ok('配置含 dayLimit 与 totalCities', V.dayLimit > 0 && V.totalCities === CFG.CITY_DEFS.length,
+  'dayLimit=' + V.dayLimit + ' totalCities=' + V.totalCities);
+
+// 5a 一统
+var sv = GS.createInitialState('wei');
+sv.cities.forEach(function (c) { c.owner = 'wei'; });
+var rv = Victory.evaluate(sv);
+eq('玩家占全部城池 → victory', rv.status, 'victory');
+eq('  reason=unify', rv.reason, 'unify');
+eq('  写回 state.status', sv.status, 'victory');
+ok('  文案含日数与势力名', /1\s*日|第/.test(rv.text) && rv.text.indexOf('魏') >= 0, rv.text);
+
+// 5b 覆灭
+var sd = GS.createInitialState('wei');
+sd.cities.forEach(function (c) { c.owner = c.owner === 'wei' ? 'shu' : c.owner; });
+eq('测试前提：wei 已无城', ownerCounts(sd).wei, undefined);
+var rd = Victory.evaluate(sd);
+eq('玩家领地尽失 → defeat', rd.status, 'defeat');
+eq('  reason=eliminated', rd.reason, 'eliminated');
+ok('  isEliminated 判定', Victory.isEliminated(rd.counts, 'wei') && !Victory.isEliminated(rd.counts, 'shu'));
+
+// 5c 期限已到，玩家城多（按城池数显式分配，不依赖总城数取模）
+var sl = GS.createInitialState('wei');
+sl.clock.day = V.dayLimit;
+sl.cities.forEach(function (c, i) { c.owner = i < 9 ? 'wei' : (i < 12 ? 'shu' : 'wu'); });
+var rl = Victory.evaluate(sl);
+eq('到期且玩家居首 → victory', rl.status, 'victory');
+eq('  reason=daylimit', rl.reason, 'daylimit');
+ok('  文案含居首势力', rl.text.indexOf('魏') >= 0, rl.text);
+
+// 5d 期限已到，AI 城多
+var sa = GS.createInitialState('wei');
+sa.clock.day = V.dayLimit;
+sa.cities.forEach(function (c, i) { c.owner = i < 4 ? 'wei' : (i < 12 ? 'shu' : 'wu'); });
+var ra = Victory.evaluate(sa);
+eq('到期且 AI 居首 → defeat', ra.status, 'defeat');
+eq('  reason=daylimit', ra.reason, 'daylimit');
+
+// 5e 未到期且双方有城 → 继续
+var sp = GS.createInitialState('wei');
+sp.clock.day = V.dayLimit - 1;
+var rp = Victory.evaluate(sp);
+eq('未到期 → playing', rp.status, 'playing');
+eq('  reason 空', rp.reason, '');
+eq('  status 未被写坏', sp.status, 'playing');
+
+// 5f 已终局不重复结算
+var se = GS.createInitialState('wei');
+se.status = 'defeat';
+se.cities.forEach(function (c) { c.owner = 'wei'; });   // 即便满足一统条件也不改判
+var re = Victory.evaluate(se);
+eq('已终局原样返回', re.status, 'defeat');
+eq('  reason=ended', re.reason, 'ended');
+eq('  状态保持', se.status, 'defeat');
+
+// 5g dayLimit=0 关闭限期判定
+var oldLimit = V.dayLimit;
+V.dayLimit = 0;
+var sz = GS.createInitialState('wei');
+sz.clock.day = 9999;
+eq('dayLimit=0 → 不做限期判定', Victory.evaluate(sz).status, 'playing');
+V.dayLimit = oldLimit;
+
+// ---------------------------------------------------------------- 6. 开局节奏（防回退）
+section('6. 开局即流动 / AI 行动面（2026-12-14 体感修订）');
+var fs = require('fs');
+var protoSrc = fs.readFileSync(require('path').join(__dirname, '..', 'js', 'prototype.js'), 'utf8');
+eq('开局不暂停：STARTING.paused', CFG.STARTING.paused, false);
+eq('开局速度 1×', CFG.STARTING.speed, 1);
+ok('AI 首次行动落在第 1~4 日', CFG.AI.initCooldownMin >= 1 &&
+  CFG.AI.initCooldownMin + CFG.AI.initCooldownSpan <= 4,
+  'cooldown=' + CFG.AI.initCooldownMin + '+rand(' + CFG.AI.initCooldownSpan + ')');
+ok('帧 dt 限幅 ≥ 250ms（低帧率不拖慢时间）', CFG.CLOCK.frameDtCap >= 250, 'frameDtCap=' + CFG.CLOCK.frameDtCap);
+ok('AI 无硬编码势力名单（选谁玩家其余两家自动行动）', CFG.AI.factions === undefined);
+ok('aiTick 遍历 GS_STATE.factions', /function\s+aiTick[\s\S]{0,320}GS_STATE\.factions\.forEach/.test(protoSrc));
+ok('aiTick 按 isPlayer 跳过玩家', /function\s+aiTick[\s\S]{0,320}if\s*\(\s*self\.isPlayer\s*\)\s*return/.test(protoSrc));
+eq('prototype.js 不再引用 ai.factions', /ai\.factions/.test(protoSrc), false);
+
+// ---------------------------------------------------------------- 汇总
+console.log('\n----------------------------------------');
+console.log('Wave 4 校验：' + pass + ' PASS / ' + fail + ' FAIL');
+process.exit(fail ? 1 : 0);
