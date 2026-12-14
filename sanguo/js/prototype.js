@@ -3,15 +3,17 @@
  * 依赖：pixel-art.js / pixel-anim.js / game-data.js / game-state.js / clock.js / view-map.js
  * 职责：只保留交互（拖动/缩放/点选）、DOM（HUD/卡片/日志/toast）、以及把系统挂载到 Clock。
  * 动态状态一律经 GameState；时钟经 Clock；绘制经 ViewMap。对外 state 兼容导出，避免破坏装配脚本。
- * 明确不做：武将/外交/科技（属后续 Wave）。内政操作（Wave 1）在 view-ui.js；行军结算（Wave 2）迁 systems/military.js，AI 出兵/征兵走 Command.issue。
+ * 明确不做：武将/外交/科技（属后续 Wave）。内政操作（Wave 1）在 view-ui.js；行军结算（Wave 2）迁 systems/military.js，AI 出兵/征兵走 Command.issue；
+ * Wave 4 起主菜单/结算界面在 view-ui.js，本层提供 boot 与 applyLoadedState 两个装配入口、胜负钩子与自动存档。
  */
 (function (global) {
   'use strict';
 
   var PA = global.PixelArt, GD = global.GameData, CFG = global.GameConfig;
   var GS = global.GameState, Clock = global.Clock, ViewMap = global.ViewMap, Military = global.Military;
-  if (!PA || !GD || !CFG || !GS || !Clock || !ViewMap || !Military) {
-    throw new Error('game-config / pixel-art / game-data / game-state / clock / view-map / systems/military must load first');
+  var Victory = global.Victory;
+  if (!PA || !GD || !CFG || !GS || !Clock || !ViewMap || !Military || !Victory) {
+    throw new Error('game-config / pixel-art / game-data / game-state / clock / view-map / systems/military / systems/victory must load first');
   }
 
   var TILE = ViewMap.TILE;                      // 48
@@ -24,6 +26,7 @@
     selected: null, hover: null,
     cam: { x: 0, y: 0, zoom: 1 }
   };
+  var userZoomed = false;                       // 手动缩放后 resize 只夹取相机，不再自动重铺
   // 兼容层：旧代码/装配脚本读 state.day/speed/paused 等，统一代理到 GS 与 view。
   // 用 getter/setter 保持"单一状态源"——读写都落到 GS_STATE，不在本地留副本。
   var state = {};
@@ -40,6 +43,7 @@
   });
 
   var aiCooldown = {};                          // 各 AI 势力下次决策日（Wave 6 迁 GS.factions[].aiCooldown）
+  var wired = false;                            // DOM 监听/视图订阅/帧循环只装一次
   var canvas, ctx, wrapEl, cardEl, cardWrap, logEl, toastEl;
   var selectHooks = [];                         // 多订阅：initFloat(开卡片) + ViewUI(刷操作面板) 共存
   var viewW = 0, viewH = 0;
@@ -47,8 +51,13 @@
   var lastClick = { x: 0, y: 0 };               // 最近一次点选的屏幕坐标（信息卡定位/重定位用）
 
   // ---------- 初始化 ----------
-  function init() {
-    GS_STATE = GS.createInitialState();
+  /**
+   * 一次性装配：DOM 引用、交互监听、视图订阅、时钟帧循环。
+   * 与每局重置分开（Wave 4 主菜单可反复重开一局，监听与订阅不能重复挂）。
+   */
+  function wire() {
+    if (wired) return;
+    wired = true;
     canvas = document.getElementById('mapCanvas');
     wrapEl = document.getElementById('mapWrap');
     cardEl = document.getElementById('infoCard');
@@ -63,8 +72,7 @@
     ctx = canvas.getContext('2d');
     ViewMap.prepare(ctx);
 
-    resize();
-    fitView();
+    resize();                                  // 内部按 userZoomed 决定是否铺满（首次必铺满）
     window.addEventListener('resize', resize);
 
     canvas.addEventListener('pointerdown', onPointerDown);
@@ -72,6 +80,11 @@
     canvas.addEventListener('pointerup', onPointerUp);
     canvas.addEventListener('pointercancel', onPointerUp);
     canvas.addEventListener('pointerleave', function () { view.hover = null; canvas.style.cursor = 'grab'; });
+    // iOS Safari 会无视 touch-action 直接整页捏合缩放，非标准 gesture* 事件里挡掉，把手势留给地图
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (g) {
+      canvas.addEventListener(g, function (e) { e.preventDefault(); }, { passive: false });
+    });
+    window.addEventListener('blur', function () { pointers = {}; pinch = null; drag = null; });
     canvas.addEventListener('wheel', onWheel, { passive: false });
 
     document.getElementById('pauseBtn').addEventListener('click', onPauseToggle);
@@ -91,30 +104,67 @@
     document.getElementById('fitBtn').addEventListener('click', fitView);
     // Wave 1：原 data-op 占位 toast 已移除，内政指令由 view-ui.js 的城池操作面板接管。
 
-    // AI 独立决策计时器：初始错峰，避免同时行动（参数来自配置）
-    GS_STATE.factions.forEach(function (f) {
-      if (!f.isPlayer) aiCooldown[f.id] = CFG.AI.initCooldownMin + Math.floor(Math.random() * CFG.AI.initCooldownSpan);
-    });
-
-    // Wave 0 严格对齐原版：城池 sprite/名牌/领土取 GS 动态归属即时换色；
-    // 旗帜动画沿用初始化 faction（原版攻城后旗帜不换色，换色留到 Wave 2）。
-
-    addLog('第 1 日 · 玩家（魏）就位，天下进入实时发展');
-    addLog('自由发展模式：时间自动流动 · 可暂停/调速 · 城池资源持续增长 · AI 自主行动');
-    renderTopbar(); renderCard(); renderLog();
-
-    // 挂载系统钩子到 Clock：Wave 0 只保留产出累加 + AI（保持改造前行为）
+    // 帧循环只启一次；重开一局经 Clock.resetAccumulator 复位时间累加
     Clock.start({
       settleEconomy: settleEconomy,
       settleDecree: global.Command ? global.Command.settleDecree : null,  // Wave 1 政令点恢复
       aiTick: aiTick,
       updateMarch: settleMarchHook,              // Wave 2：行军结算迁入 systems/military.js
+      checkVictory: checkVictoryHook,            // Wave 4：胜负判定 + 定时存档
       onFrame: onFrame
     });
   }
 
+  /**
+   * 开一局新游戏（Wave 4：玩家势力由主菜单决定，不再固定魏）。
+   * 每局重置：状态实例、选区、AI 计时与覆灭基线、时间累加。
+   */
+  function boot(playerFactionId) {
+    if (!playerFactionId) {
+      var def = null;
+      for (var i = 0; i < CFG.FACTIONS.length; i++) if (CFG.FACTIONS[i].isPlayer) def = CFG.FACTIONS[i].id;
+      playerFactionId = def || 'wei';
+    }
+    GS_STATE = GS.createInitialState(playerFactionId);
+    wire();
+    view.selected = null; view.hover = null;
+    userZoomed = false; fitView();             // 新的一局一律回到全图视角（含再来一局）
+    if (cardWrap) cardWrap.classList.remove('open');
+
+    // AI 独立决策计时器：每局重置并错峰，避免同时行动（参数来自配置）
+    aiCooldown = {};
+    cityCountSeen = {};                          // 覆灭播报基线随新局重建
+    GS_STATE.factions.forEach(function (f) {
+      if (!f.isPlayer) aiCooldown[f.id] = CFG.AI.initCooldownMin + Math.floor(Math.random() * CFG.AI.initCooldownSpan);
+    });
+
+    var pf = GS.playerFaction();
+    addLog('第 1 日 · 玩家（' + (pf ? pf.name : '—') + '）就位，天下进入实时发展');
+    addLog('自由发展模式：时间自动流动 · 可暂停/调速 · 城池资源持续增长 · AI 自主行动');
+    renderTopbar(); renderCard(); renderLog(); renderClock();
+    Clock.resetAccumulator();
+  }
+
+  /**
+   * 读档后接管状态实例（Wave 4）：重绑 GS_STATE、清掉指向旧对象的选区、默认暂停由装配层决定。
+   * 视图订阅跨局保留，因此只需重绘。
+   */
+  function applyLoadedState() {
+    GS_STATE = GS.getState();
+    view.selected = null; view.hover = null;
+    if (cardWrap) cardWrap.classList.remove('open');   // 旧选区随状态实例作废，收起信息卡避免残留
+    aiCooldown = {};
+    GS_STATE.factions.forEach(function (f) {
+      if (!f.isPlayer) aiCooldown[f.id] = GS_STATE.clock.day + CFG.AI.recruitCooldownMin;
+    });
+    renderTopbar(); renderCard(); renderLog(); renderClock();
+    Clock.resetAccumulator();                  // 存档里的日内进度不延续，读档从当日起点继续
+    ViewMap.draw(GS_STATE, view.cam, null, null, viewW, viewH);
+  }
+
   // ---------- 每帧：动画 + 绘制（时钟推进由 Clock 负责） ----------
   function onFrame(dt) {
+    if (!GS_STATE) return;                     // 主菜单阶段尚未开局
     ViewMap.updateAnim(dt);
     ViewMap.draw(GS_STATE, view.cam, view.selected, view.hover, viewW, viewH);
   }
@@ -151,13 +201,19 @@
   // AI 独立计时器：到期的势力各做一次决策（发展/扩张/决战）
   // Wave 2：决策留本层（ai.js 抽离属 Wave 6），执行动作改走 Command.issue 与玩家同校验；
   // 指令失败（政令点/金粮不足、兵力下限不够等）静默放弃本轮并进冷却，不重试。
+  // Wave 4：遍历**全部非玩家势力**（按 `isPlayer` 跳过玩家）——不能按固定名单，
+  //         否则选蜀时魏不在名单里就彻底不动，全局只剩一家在发展。
   function aiTick() {
     var ai = CFG.AI;
-    ai.factions.forEach(function (factionId) {
+    GS_STATE.factions.forEach(function (self) {
+      if (self.isPlayer) return;
+      var factionId = self.id;
       var cd = aiCooldown[factionId];
       var day = GS_STATE.clock.day;
       if (day < (cd || 9999)) return;
-      var fn = PA.FACTIONS[factionId].name;
+      var facMeta = PA.FACTIONS[factionId];
+      if (!facMeta) return;
+      var fn = facMeta.name;
       var mine = GD.CITY_DEFS.filter(function (def) {
         return GS.cityById(def.id).owner === factionId;
       });
@@ -171,8 +227,13 @@
         aiCooldown[factionId] = day + ai.recruitCooldownMin + Math.floor(Math.random() * ai.recruitCooldownSpan);
       } else if (phase === '扩张') {
         var srcDef = mine[Math.floor(Math.random() * mine.length)];
-        var targets = srcDef.neighbors.map(function (id) { return GD.cityById(id); })
-          .filter(function (n) { return n && GS.cityById(n.id).owner !== factionId; });
+        // 目标含关隘：三方交界只由边关相通（阳平关/濡须口/西陵），不会夺关的 AI 将永远打不出自家境内
+        var targets = srcDef.neighbors.map(function (id) { return GD.cityById(id) || GD.passById(id); })
+          .filter(function (n) {
+            if (!n) return false;
+            var holder = GS.cityById(n.id) || GS.passById(n.id);
+            return holder && holder.owner !== factionId;
+          });
         if (!targets.length) { aiCooldown[factionId] = day + ai.noTargetCooldown; return; }
         var tgt = targets[Math.floor(Math.random() * targets.length)];
         // 全城兵出征（旧值口径）；战报由 military.march 统一写入日志
@@ -194,6 +255,55 @@
     Military.settleMarch();
     renderLog();
   }
+
+  // ---------- Wave 4 · 势力覆灭播报 / 胜负判定 / 定时存档 ----------
+  // 判定规则在 systems/victory.js（纯函数）；本层只负责播报、冻结时钟、存档与 emit
+  // 每势力上次城池数：从有到无即覆灭，只播一次，不每回合重复刷屏
+  var cityCountSeen = {};
+
+  function checkVictoryHook() {
+    var s = GS_STATE;
+    var day = s.clock.day;
+    var res = Victory.evaluate(s);
+
+    s.factions.forEach(function (f) {
+      var now = res.counts[f.id] || 0;
+      var prev = cityCountSeen[f.id];
+      cityCountSeen[f.id] = now;
+      if (prev && prev > 0 && now === 0) {
+        addLog('第 ' + day + ' 日 · ' + f.name + ' 已无寸土，势力覆灭');
+        autoSave('势力覆灭');
+      }
+    });
+
+    if (res.status !== 'playing' && res.reason !== 'ended') {
+      endGame(res.status, res.text);
+      return;
+    }
+    // 定时存档：每 STORAGE.saveEveryDays 游戏日一次
+    if (day % CFG.STORAGE.saveEveryDays === 0) autoSave('定时');
+  }
+
+  function autoSave(reason) {
+    if (!global.GameSave || !GS_STATE) return;
+    var r = GameSave.save(GS_STATE);
+    if (r.ok) addLog('第 ' + GS_STATE.clock.day + ' 日 · 自动存档（' + reason + '）');
+    renderLog();
+  }
+
+  function endGame(status, text) {
+    GS_STATE.status = status;
+    GS_STATE.clock.paused = true;             // 结算即冻结时间，避免继续跑 AI
+    addLog(text);
+    autoSave('终局');
+    renderTopbar(); renderLog(); renderClock();
+    GS.emit('game:over', { status: status, text: text });
+  }
+
+  // 关键操作即时存档（DEVELOPMENT-PLAN §3.5）：城池/关隘易主当场落盘。
+  // 订阅只挂一次（GameState 的 listeners 跨局保留），故放在模块作用域而非 boot 内。
+  GS.on('city:changed', function (p) { if (p && p.from && p.to) autoSave('城池易主'); });
+  GS.on('pass:changed', function (p) { if (p && p.from && p.to) autoSave('关隘易主'); });
 
   function onPauseToggle() {
     GS_STATE.clock.paused = !GS_STATE.clock.paused;
@@ -220,24 +330,38 @@
     canvas.height = viewH;
     canvas.style.width = viewW + 'px';
     canvas.style.height = viewH + 'px';
-    clampCam();
+    // 视口变了（手机转屏/进出全屏/地址栏收放）：未手动缩放过就重新铺满，
+    // 保证「边界显示不全」不会因尺寸变化而复现；用户自己缩放的倍率则原样保留
+    if (userZoomed) clampCam(); else fitView();
     // 信息卡开着时按最近点击坐标重新贴合（旋转/缩放窗口后不漂出屏幕）
     if (cardWrap && cardWrap.classList.contains('open')) placeCard(lastClick.x, lastClick.y);
   }
 
+  /**
+   * 铺满 = **横向刚好铺满画面**（可视宽度 = 画幅 ART 宽），上下按同倍率裁切后可拖拉：
+   * 取 cover-width 而非 contain，contain 在宽屏/横屏手机会按高度缩，左右留出底纹、地图整体偏小。
+   * 竖屏本来就受宽度限制，两种口径同值，故手机竖屏行为不变。
+   */
   function fitView() {
-    var z = Math.max(viewW / ViewMap.MAP_W, viewH / ViewMap.MAP_H);
-    view.cam.zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
-    view.cam.x = (ViewMap.MAP_W - viewW / view.cam.zoom) / 2;
-    view.cam.y = (ViewMap.MAP_H - viewH / view.cam.zoom) / 2;
-    clampCam();
-    renderTopbar();
+    var a = ViewMap.ART;
+    view.cam.zoom = Math.min(ZOOM_MAX, viewW / a.w);   // 铺满不受 ZOOM_MIN 下限约束，否则小屏仍会裁边
+    centerArt();
+    userZoomed = false;
+    if (GS_STATE) renderTopbar();
+  }
+
+  /** 画幅定位：横向（铺满时可视宽 = ART 宽，余量为 0）与纵向余量各自均分，露出绫绢底纹 */
+  function centerArt() {
+    var a = ViewMap.ART, z = view.cam.zoom;
+    view.cam.x = a.x + (a.w - viewW / z) / 2;
+    view.cam.y = a.y + (a.h - viewH / z) / 2;
   }
 
   function zoomBy(mult) {
     var old = view.cam.zoom;
     var z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, old * mult));
     if (z === old) return;
+    userZoomed = true;                          // 之后 resize 保留用户倍率，不再自动重铺
     var cx = view.cam.x + viewW / (2 * old);
     var cy = view.cam.y + viewH / (2 * old);
     view.cam.zoom = z;
@@ -247,10 +371,48 @@
     renderTopbar();
   }
 
+  // 相机夹取按画幅 ART（= 木框墨描边外沿，非瓦片范围）：放大后拖到任一边缘，那一侧的木框墨线
+  // 正好贴住画面边缘，中间不隔底纹、也不留投影暗带；ART 外没有可展示的地图内容，所以拖不出空白。
+  // 铺满态下可视宽 = ART 宽，横向被夹死（左右不动），纵向留出拖拉行程看北南两端。
   function clampCam() {
+    var a = ViewMap.ART;
     var visW = viewW / view.cam.zoom, visH = viewH / view.cam.zoom;
-    view.cam.x = visW >= ViewMap.MAP_W ? (ViewMap.MAP_W - visW) / 2 : Math.max(0, Math.min(ViewMap.MAP_W - visW, view.cam.x));
-    view.cam.y = visH >= ViewMap.MAP_H ? (ViewMap.MAP_H - visH) / 2 : Math.max(0, Math.min(ViewMap.MAP_H - visH, view.cam.y));
+    view.cam.x = visW >= a.w ? a.x + (a.w - visW) / 2 : Math.max(a.x, Math.min(a.x + a.w - visW, view.cam.x));
+    view.cam.y = visH >= a.h ? a.y + (a.h - visH) / 2 : Math.max(a.y, Math.min(a.y + a.h - visH, view.cam.y));
+  }
+
+  // ---------- 双指捏合缩放（手机/触屏主用；滚轮与 +/− 走 zoomBy）----------
+  var pointers = {};                            // 活跃指针 id -> 画布逻辑坐标（已按舞台旋转反旋）
+  var pinch = null;                             // {d0, zoom0, wx, wy}：起始指距 / 起始倍率 / 锚点世界坐标
+  function pointerIds() { return Object.keys(pointers); }
+  function renderZoom() {
+    var el = document.getElementById('zoomLevel');
+    if (el) el.textContent = Math.round(view.cam.zoom * 100) + '%';
+  }
+  function beginPinch() {
+    var ids = pointerIds();
+    if (ids.length < 2) return;
+    var a = pointers[ids[0]], b = pointers[ids[1]];
+    var z = view.cam.zoom;
+    pinch = {
+      d0: Math.hypot(b.x - a.x, b.y - a.y) || 1,
+      zoom0: z,
+      wx: view.cam.x + (a.x + b.x) / 2 / z,     // 两指中点钉住同一处世界坐标，缩放时地图跟着手指走
+      wy: view.cam.y + (a.y + b.y) / 2 / z
+    };
+    drag = null;                                // 双指期间不平移（平移由中点位移承担）
+  }
+  function updatePinch() {
+    var ids = pointerIds();
+    var a = pointers[ids[0]], b = pointers[ids[1]];
+    var d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    view.cam.zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, pinch.zoom0 * d / pinch.d0));
+    var z = view.cam.zoom;
+    view.cam.x = pinch.wx - (a.x + b.x) / 2 / z;
+    view.cam.y = pinch.wy - (a.y + b.y) / 2 / z;
+    clampCam();
+    userZoomed = true;                          // 与滚轮/+− 同口径：resize 不再自动重铺
+    renderZoom();
   }
 
   // 舞台当前旋转角（度）：0 正常 / 90 顺时针 / -90 逆时针。供触摸坐标反旋使用。
@@ -290,12 +452,22 @@
   }
 
   function onPointerDown(e) {
-    canvas.setPointerCapture(e.pointerId);
-    var p = clientToCanvas(e.clientX, e.clientY);   // 记录逻辑坐标起点，旋转后位移才正确
-    drag = { x: p.x, y: p.y, camX: view.cam.x, camY: view.cam.y, moved: false };
+    // 快速抬指时指针可能已失效，捕获失败不能挡住后续的平移/捏合
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 忽略：无捕获仅影响手指移出画布后的事件归属 */ }
+    pointers[e.pointerId] = clientToCanvas(e.clientX, e.clientY);
     canvas.style.cursor = 'grabbing';
+    if (pointerIds().length >= 2) { beginPinch(); return; }   // 第二指落下：拖拽升级为捏合缩放
+    var p = pointers[e.pointerId];
+    drag = { x: p.x, y: p.y, camX: view.cam.x, camY: view.cam.y, moved: false };
   }
   function onPointerMove(e) {
+    if (pointers[e.pointerId]) pointers[e.pointerId] = clientToCanvas(e.clientX, e.clientY);
+    if (pointerIds().length >= 2) {                            // 双指：缩放 + 中点平移，不再单指拖拽
+      if (!pinch) beginPinch();
+      updatePinch();
+      return;
+    }
+    if (pinch) { pinch = null; }
     if (drag) {
       var p = clientToCanvas(e.clientX, e.clientY);
       var dx = p.x - drag.x, dy = p.y - drag.y;
@@ -312,14 +484,27 @@
   }
   function onPointerUp(e) {
     if (canvas.hasPointerCapture && canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    var wasPinch = !!pinch;
+    delete pointers[e.pointerId];
+    if (wasPinch) {
+      pinch = null;
+      var rest = pointerIds();
+      if (rest.length >= 2) { beginPinch(); }                 // 还有多指：按剩余手指重算锚点继续缩放
+      else if (rest.length === 1) {                           // 剩一指接管为拖拽，moved 置真以免抬指定格被误判成点选
+        var p = pointers[rest[0]];
+        drag = { x: p.x, y: p.y, camX: view.cam.x, camY: view.cam.y, moved: true };
+      } else { drag = null; }
+      canvas.style.cursor = view.hover ? 'pointer' : 'grab';
+      return;
+    }
     if (drag && !drag.moved) {
-      var p = clientToCanvas(e.clientX, e.clientY);
+      var q = clientToCanvas(e.clientX, e.clientY);
       var t = screenToTile(e.clientX, e.clientY);
       var node = GD.nodeAt(t.x, t.y);
       if (node) {
         view.selected = node; renderCard();
         selectHooks.forEach(function (fn) { fn(node); });
-        placeCard(p.x, p.y);                    // 卡片贴合点击位置（卡片在舞台系内，用逻辑坐标）
+        placeCard(q.x, q.y);                    // 卡片贴合点击位置（卡片在舞台系内，用逻辑坐标）
       }
     }
     drag = null;
@@ -445,10 +630,21 @@
         }).join('') + '</div>' +
         '<div class="ic-note">辖区：' + n.farm + '（农）· ' + n.market + '（商）· ' + n.name + '（城）</div>';
     } else {
+      // 连通城逐座标出现归属：玩家一眼看出「要攻关得先拿哪座城」，而不是靠地图上的路猜
+      var linkTags = (n.link || []).map(function (id) {
+        var c = GD.cityById(id), cd = c ? GS.cityById(id) : null;
+        var ow = cd ? cd.owner : null;
+        return '<span class="ic-tag alt" style="color:' + (ow ? PA.PALETTE[PA.FACTIONS[ow].main] : PA.PALETTE['d']) + '">' +
+          (c ? c.name : id) + ' · ' + (ow ? PA.FACTIONS[ow].name : '中立') + '</span>';
+      }).join('');
+      var mine = !!(dyn && dyn.owner === GS.playerFaction().id);
       html += '<div class="ic-stats">' +
         stat('驻军', dyn ? fmt(dyn.troops) : '?') + '</div>' +
-        '<div class="ic-sub">连接</div><div class="ic-note">' + n.connects + '</div>' +
+        '<div class="ic-sub">连通（未占领不可通行）</div><div class="ic-tags">' + linkTags + '</div>' +
         '<div class="ic-sub">说明</div><div class="ic-note">' + n.note + '</div>' +
+        '<div class="ic-note">' + (mine
+          ? n.connects + ' 走廊已打通，可在此调驻军 / 出关出击。'
+          : n.connects + ' 之间不能经此关行军（须先占领本关，或绕远路）。') + '</div>' +
         '<div class="ic-note">占领前：从相邻己方城选中 → 出兵 → 选关隘即可攻打；占领后走廊打通、通行无阻，选中关隘可直接调驻军出关（出击/调动）。</div>';
     }
     cardEl.innerHTML = html;
@@ -470,11 +666,16 @@
   }
 
   global.Prototype = {
-    init: init, state: state, fitView: fitView, zoomBy: zoomBy, renderTopbar: renderTopbar,
-    // 舞台旋转/翻转后重算画布尺寸并重新铺满（由 initOrientation 调用）
-    relayout: function () { resize(); fitView(); },
+    init: boot, boot: boot, applyLoadedState: applyLoadedState,
+    ensureWired: wire,
+    state: state, fitView: fitView, zoomBy: zoomBy, renderTopbar: renderTopbar,
+    // 舞台旋转/翻转/视口收放后重算画布尺寸（resize 内部决定是否回到全图）
+    relayout: function () { resize(); },
     placeCard: placeCard,
+    // 供 UI 层在离开对局（返回主菜单）时按同一口径落盘，避免另写一份存档逻辑
+    saveNow: function (reason) { autoSave(reason); },
     getGS: function () { return GS_STATE; },
+    isOver: function () { return !!GS_STATE && GS_STATE.status !== 'playing'; },
     setSelectHook: function (fn) { selectHooks.push(fn); }
   };
 })(typeof window !== 'undefined' ? window : global);

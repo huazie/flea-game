@@ -1,6 +1,6 @@
 /**
  * 三国策略游戏 · 地图视图层（Wave 0 抽离）
- * 依赖：pixel-art.js / pixel-anim.js / game-data.js / game-state.js
+ * 依赖：game-config.js（时钟 dayMs）/ pixel-art.js / pixel-anim.js / game-data.js / game-state.js
  * 职责：地形/道路/桥/领土/城关/选中角标/装裱木框的纯绘制。
  * 原则：从 GameData 取静态地形/坐标，从 GameState 取动态归属（owner），
  *       视图只读、不改状态；绘制逻辑与抽离前逐字一致，避免视觉回归。
@@ -11,11 +11,27 @@
   var PA = global.PixelArt, AN = global.PixelAnim, GD = global.GameData, GS_API = global.GameState;
   if (!PA || !AN || !GD || !GS_API) throw new Error('pixel-art / pixel-anim / game-data / game-state must load first');
 
+  var DAY_MS = global.GameConfig.CLOCK.dayMs;   // 行军插值要把 accumulator(ms) 折成日分数，须与时钟同源
+
   var TILE = GD.TILE_PX;                        // 48
   var MAP_W = GD.GRID_COLS * TILE;              // 864
   var MAP_H = GD.GRID_ROWS * TILE;              // 576
   var FRAME = 22;                               // 装裱木框厚度（世界像素）
+  var SHADOW = 8;                               // 木框硬投影右下偏移（画幅之外，贴边时被画面裁掉）
   var LINING = 10;                              // 木框内侧宣纸绫边宽度
+  var INK = 3;                                  // 木框外沿墨描边宽度（与 drawMapFrame 同源）
+  /**
+   * 画幅（世界坐标）= 木框**墨描边**的外沿，四边对称、四周不留底纹空白：
+   * -25 → MAP_W+FRAME+INK / MAP_H+FRAME+INK。右下硬投影（SHADOW）画在画幅之外，
+   * 投影与绫绢底纹同为墨色，贴边时被画面裁掉不可见，故不会在墨线与画面边之间留暗带。
+   * 铺满与相机夹取都用它，所以放大后拖到任一边缘，那一侧的边框墨线正好贴住画面边缘，
+   * 既不会"拖到头看不见边框"，也不会拖出画幅外的空白。
+   */
+  var ART = {
+    x: -FRAME - INK, y: -FRAME - INK,
+    w: MAP_W + FRAME * 2 + INK * 2,             // 914：左右都到墨描边外沿
+    h: MAP_H + FRAME * 2 + INK * 2              // 626
+  };
   var BACKDROP_TILE = 32;                       // 地图外绫绢底纹单元（世界像素）
 
   var ctx = null;
@@ -80,10 +96,10 @@
 
     // 1. 硬投影：右下偏移的墨块（阶梯状，不用半透明模糊）
     ctx.fillStyle = P['0'];
-    ctx.fillRect(x0 + 8, y0 + 8, fw, fh);
+    ctx.fillRect(x0 + SHADOW, y0 + SHADOW, fw, fh);
     // 2. 墨色外描边
     ctx.fillStyle = P['0'];
-    ctx.fillRect(x0 - 3, y0 - 3, fw + 6, fh + 6);
+    ctx.fillRect(x0 - INK, y0 - INK, fw + INK * 2, fh + INK * 2);
     // 3. 木框主体
     ctx.fillStyle = P['d'];
     ctx.fillRect(x0, y0, fw, fh);
@@ -409,13 +425,19 @@
       nodes.push(nd);
     }
     var GS = GS_API.getState();
-    var spanDay = (global.Military && global.Military.PARAMS) ? global.Military.PARAMS.marchDays : 3;
     var hops = nodes.length - 1;
-    var span = hops * spanDay;
-    var t = (GS.clock.day + GS.clock.accumulator / 60000 - (u.eta - span)) / span;
-    t = Math.max(0, Math.min(1, t));
-    var seg = Math.min(hops - 1, Math.floor(t * hops));
-    var lt = t * hops - seg;
+    // 各段天数不等（道路格数决定），按累计天数定位当前段，与 settleMarch 的 ETA 完全对齐
+    var legs = (global.Military && global.Military.routeLegs) ? global.Military.routeLegs(ids) : [];
+    if (legs.length !== hops) {
+      legs = [];
+      for (var li = 0; li < hops; li++) legs.push(1);
+    }
+    var span = legs.reduce(function (a, b) { return a + b; }, 0);
+    var el = GS.clock.day + GS.clock.accumulator / DAY_MS - (u.eta - span);
+    el = Math.max(0, Math.min(span, el));
+    var seg = 0;
+    while (seg < hops - 1 && el > legs[seg]) { el -= legs[seg]; seg++; }
+    var lt = el / legs[seg];
     var from = nodes[seg], to = nodes[seg + 1];
     // 沿道路折线插值：复用建路时的同一条折线（Bresenham 方向不对称，必须用 roadPath 而非现算，否则走岔路）
     var pts = GD.roadPath(ids[seg], ids[seg + 1]);
@@ -479,7 +501,7 @@
   }
 
   global.ViewMap = {
-    TILE: TILE, MAP_W: MAP_W, MAP_H: MAP_H,
+    TILE: TILE, MAP_W: MAP_W, MAP_H: MAP_H, ART: ART,
     prepare: prepare, updateAnim: updateAnim, syncFlagFaction: syncFlagFaction,
     draw: draw
   };
