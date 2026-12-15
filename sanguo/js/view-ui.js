@@ -216,6 +216,41 @@
           return '<button class="od-btn" data-act="recruit" data-amount="' + n + '">+' + n + ' 兵</button>';
         }).join('') + '</div><div class="od-hint">耗金 0.55/兵、粮 0.35/兵；建兵舍 / 任命高魅力太守可提升单次上限。</div>';
     }
+    if (op === 'defend') {
+      var D = MIL.PARAMS.defend;
+      var day = GS.getState().clock.day;
+      var cur = city.defend || { until: 0, bonus: 0, sentries: 0, level: 0 };
+      var on = day <= cur.until;                       // 姿态是否仍在有效期内
+      var held = on ? cur.sentries : 0;                // 已布防兵力（过期即已消耗，不再计入池子）
+      var pool = city.troops + held;                   // 含已布防兵力的可动员总数（重申口径稳定）
+      var tierBtns = D.tiers.map(function (t, i) {
+        var lv = i + 1;
+        var want = Math.floor(pool * t.troopsPct);
+        var need = want - held;                        // >0 补投，<0 降档退回
+        var short = need > 0 && city.troops - need < D.minKeep;
+        var poor = f.gold < t.gold;
+        var dis = short || poor;
+        var detail = (need >= 0 ? '投 ' + fmt(need) : '退 ' + fmt(-need)) + ' 兵 · ' + fmt(t.gold) + ' 金 · 战力 +' + Math.round(t.bonus * 100) + '%';
+        var tip = t.label + '：' + detail + '（持续 ' + D.durationDays + ' 日）' + (short ? ' · 兵力不足' : '') + (poor ? ' · 金币不足' : '');
+        return '<button class="od-btn' + (on && cur.level === lv ? ' is-active' : '') + '" data-act="defend" data-level="' + lv + '"' +
+          (dis ? ' disabled' : '') + ' title="' + tip + '">' + t.label + '<i> ' + detail + '</i></button>';
+      }).join('');
+      var now = on
+        ? '当前：<b>' + (D.tiers[cur.level - 1] || D.tiers[0]).label + '</b>设防 · 守军 ' + fmt(pool) +
+          ' 兵（城内 ' + fmt(city.troops) + ' + 布防 ' + fmt(cur.sentries) + '）· 战力 +' + Math.round(cur.bonus * 100) +
+          '% · 至第 ' + cur.until + ' 日（还 ' + (cur.until - day) + ' 日）'
+        : '当前：未设防（守军战力为基础 ' + Math.round(MIL.PARAMS.defPct * 100) + '%）。';
+      var mods = global.Events ? global.Events.activeMods(city, day) : [];
+      var modText = mods.length ? '<div class="od-hint od-mods">旬事件影响：' + mods.map(function (m) {
+        return (m.kind === 'gold' ? '金币' : '粮草') + ' ' + (m.factor >= 1 ? '+' : '') + Math.round((m.factor - 1) * 100) + '%（至第 ' + m.until + ' 日）';
+      }).join(' · ') + '</div>' : '';
+      return '<div class="od-title">防守（城内 ' + fmt(city.troops) + ' 兵 · 金 ' + fmt(f.gold) + ' · 政令点 ' + CMD.costOf('defend') + '）</div>' +
+        '<div class="od-btns">' + tierBtns + '</div>' +
+        '<div class="od-hint">' + now + '</div>' + modText +
+        '<div class="od-hint">设防即扣兵扣金，持续 ' + D.durationDays + ' 日：期间敌军来攻，守军按「城内 + 布防」兵力 ×（基础 ' +
+        Math.round(MIL.PARAMS.defPct * 100) + '% + 档位加成）结算（城墙加成照常叠加）；击退时布防兵同样折损，到期兵力不退还。' +
+        '重复下令按新档刷新到期日，投兵差额多退少补。</div>';
+    }
     if (op === 'attack') {
       // 敌关/中立关：反向出兵——目标锁定本关，列出所有可达的己方出发节点（城池/己方关隘）
       if (city.isPass && city.owner !== playerId()) {
@@ -374,6 +409,7 @@
     if (btn.hasAttribute('data-rate')) params.rate = +btn.getAttribute('data-rate');
     if (btn.hasAttribute('data-type')) params.type = btn.getAttribute('data-type');
     if (btn.hasAttribute('data-amount')) params.amount = +btn.getAttribute('data-amount');
+    if (btn.hasAttribute('data-level')) params.level = +btn.getAttribute('data-level');   // 防守三档
     if (act === 'attack') {
       var cur = currentSource();
       var rev = cur && cur.isPass && cur.owner !== playerId();
@@ -425,6 +461,12 @@
     if (menuHost) menuHost.addEventListener('click', onMenuClick);
     resultHost = document.getElementById('resultMask');
     if (resultHost) resultHost.addEventListener('click', onMenuClick);
+    // Wave 5：旬事件浮层（新事件与每日推进都刷新，逾期托管后自动收起）+ 里程碑达成播报
+    evtHost = document.getElementById('evtPanel');
+    if (evtHost) evtHost.addEventListener('click', onEventClick);
+    GS.on('event:pending', renderEventPanel);
+    GS.on('clock:tick', renderEventPanel);
+    GS.on('milestone:done', onMilestone);
     // 右上「←」：对局中回本游戏主菜单（捕获阶段抢占，晚加载的站点 common.js 不再跳首页）
     window.addEventListener('click', onBackClick, true);
     renderOpsPanel();
@@ -434,6 +476,7 @@
 
   var menuHost = null;
   var resultHost = null;
+  var evtHost = null;           // Wave 5 旬事件浮层容器（非阻断，pending 为空即收起）
   var menuUi = null;            // 菜单内容层：远景 canvas 只建一次，改选势力不重画画面
   var uiInited = false;
   var pickedFaction = null;     // 标题画面直接三选一，不设二级页
@@ -664,6 +707,7 @@
     closeMenu();
     global.Prototype.renderTopbar();
     renderOpsPanel();
+    renderEventPanel();                        // 读档回来可能仍有待办旬事件
     if (msg) toast(msg);
   }
 
@@ -695,6 +739,7 @@
   /** 结算界面「再来一局」/「回主菜单」：收起结算层，回到标题画面 */
   function openMenu() {
     if (resultHost) resultHost.classList.remove('open');
+    if (evtHost) { evtHost.classList.remove('open'); evtHost.innerHTML = ''; }   // 标题画面不留对局浮层
     // 标题画面即「不在对局中」：HUD、城池卡、速度控件一并让位（与 closeMenu 对称）
     document.body.classList.remove('game-active');
     renderMenu();
@@ -709,6 +754,7 @@
   function showResult(payload) {
     var res = document.getElementById('resultMask');
     if (!res) return;
+    if (evtHost) { evtHost.classList.remove('open'); evtHost.innerHTML = ''; }   // 终局即冻结，待办不再弹窗
     var s = GS.getState();
     var player = GS.playerFaction();
     var counts = {};
@@ -740,9 +786,76 @@
     res.classList.add('open');
   }
 
+  // ---------- Wave 5 · 旬事件浮层与里程碑反馈 ----------
+  // 非阻断式浮层：实时制下不冻结时间，不处置则 autoAfterDays 日后按默认选项托管了结。
+  // 视图只调 Events.resolve（系统层改状态并 emit），自身不写 GameState。
+  function optionBrief(o) {
+    var bits = [];
+    if (o.goldCost) bits.push('−' + fmt(o.goldCost) + ' 金');
+    if (o.morale) bits.push('民心 ' + (o.morale > 0 ? '+' : '') + o.morale);
+    (o.mods || []).forEach(function (m) {
+      bits.push((m.kind === 'gold' ? '金币' : '粮草') + ' ' + (m.factor >= 1 ? '+' : '') +
+        Math.round((m.factor - 1) * 100) + '% · ' + m.days + ' 日');
+    });
+    return bits.join(' · ');
+  }
+
+  function renderEventPanel() {
+    var el = document.getElementById('evtPanel');
+    if (!el) return;
+    var list = global.Events ? global.Events.pending() : [];
+    var s = GS.getState();
+    if (!list.length || !s || s.status !== 'playing') { el.classList.remove('open'); el.innerHTML = ''; return; }
+    var ev = list[0];
+    var left = (global.Events.PARAMS.autoAfterDays || 3) - (s.clock.day - ev.day);
+    el.innerHTML =
+      '<div class="evt-head"><span class="evt-name">' + ev.name + '</span>' +
+        '<span class="evt-meta">第 ' + ev.day + ' 日 · ' + ev.cityName + '</span>' +
+        (list.length > 1 ? '<span class="evt-queue">待办 ' + list.length + ' 件</span>' : '') + '</div>' +
+      '<div class="evt-text">' + ev.text + '</div>' +
+      '<div class="evt-btns">' + ev.options.map(function (o, i) {
+        var brief = optionBrief(o);
+        return '<button class="px-btn evt-opt" data-ev="' + ev.id + '" data-opt="' + i + '">' +
+          '<b>' + o.text + '</b>' + (brief ? '<em>' + brief + '</em>' : '') +
+          (o.default ? '<i class="evt-def">默认</i>' : '') + '</button>';
+      }).join('') + '</div>' +
+      '<div class="evt-foot"><span>不处置将于 ' + Math.max(0, left) + ' 日后按默认了结</span>' +
+        '<button class="evt-skip" data-ev-skip="1">全部忽略</button></div>';
+    el.classList.add('open');
+  }
+
+  function onEventClick(e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    if (!global.Events) return;
+    if (btn.hasAttribute('data-ev-skip')) {
+      var r = global.Events.skipAll(GS.getState());
+      toast(r.msg);
+      if (r.count) { global.Prototype.renderTopbar(); renderOpsPanel(); }
+      renderEventPanel();
+      return;
+    }
+    var id = btn.getAttribute('data-ev');
+    if (!id) return;
+    var res = global.Events.resolve(GS.getState(), { id: id, option: +btn.getAttribute('data-opt') });
+    toast(res.msg || (res.ok ? '已处置' : '事件已失效'));
+    if (res.ok) {
+      global.Prototype.renderTopbar();
+      renderOpsPanel();
+    }
+    renderEventPanel();
+  }
+
+  function onMilestone(p) {
+    toast('霸业里程碑 · ' + p.text + (p.reward ? '（' + p.reward + '）' : ''));
+    if (global.Prototype) global.Prototype.renderTopbar();
+    renderOpsPanel();
+  }
+
   global.ViewUI = {
     init: init,
     renderOpsPanel: renderOpsPanel,
+    renderEventPanel: renderEventPanel,
     renderMenu: renderMenu,
     startGame: startGame,
     resumeGame: resumeGame,

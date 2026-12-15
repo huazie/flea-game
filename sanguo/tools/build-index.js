@@ -1,10 +1,11 @@
 /**
- * 构建单文件自包含原型：把主题变量 + 两个 CSS + 14 个 JS 内联进 index.html。
+ * 构建单文件自包含原型：把主题变量 + 两个 CSS + 16 个 JS 内联进 index.html。
  * 目的：任何预览/双击都能运行，不依赖跨目录相对路径（解决"交互不行"的加载问题）。
  * 模块内联顺序（依赖优先，见 DEVELOPMENT-PLAN.md §1.2）：
  *   game-config（基础数据配置中心，须最先）→ pixel-art → pixel-anim → game-data
  *   → game-state → storage → command → systems/economy → systems/military
- *   → systems/victory → clock → view-map → prototype → view-ui
+ *   → systems/victory → systems/events → systems/milestones → clock → view-map
+ *   → prototype → view-ui
  * 用法：node tools/build-index.js  （在 sanguo/ 目录下执行）
  */
 'use strict';
@@ -18,6 +19,25 @@ require(path.join(root, 'js/game-config.js'));   // 取真实时钟参数，帮�
 var DAY_SECONDS = Math.round(global.GameConfig.CLOCK.dayMs / 1000);
 var MARCH_TILES_PER_DAY = global.GameConfig.MILITARY.marchTilesPerDay;   // 行军节奏：天数按道路格数派生
 var SAVE_EVERY_DAYS = global.GameConfig.STORAGE.saveEveryDays;           // 存档节奏：文案随配置走
+// Wave 5 帮助文案派生自配置，数值调参不再和说明漂移
+var MIL = global.GameConfig.MILITARY;
+var ATK_PCT = Math.round(MIL.atkPct * 100);
+var DEF_PCT = Math.round(MIL.defPct * 100);
+var WALL_BONUS = MIL.wallBonus;
+var DEFEND = MIL.defend;
+var DEFEND_TIERS = DEFEND.tiers.map(function (t) {
+  return t.label + '（投 ' + Math.round(t.troopsPct * 100) + '% 兵 / ' + t.gold + ' 金 / 战力 +' + Math.round(t.bonus * 100) + '%）';
+}).join('、');
+var DEFEND_DAYS = DEFEND.durationDays;
+var EV = global.GameConfig.EVENTS;
+var XUN_DAYS = EV.xunDays;
+var EVENT_KINDS = EV.defs.length;
+var MILESTONES = global.GameConfig.MILESTONES;
+var MILESTONE_TOTAL = MILESTONES.length;
+var MILESTONE_TEXTS = MILESTONES.map(function (m) { return m.text; }).join(' / ');
+var EVENT_NAMES = EV.defs.map(function (d) { return d.name; }).join(' / ');
+var CMD_COST_DEFEND = global.GameConfig.DECREE.costs.defend;
+function fmtHelp(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 var jsPixelArt  = read('js/pixel-art.js');
 var jsPixelAnim = read('js/pixel-anim.js');
 var jsGameData  = read('js/game-data.js');
@@ -27,6 +47,8 @@ var jsCommand   = read('js/command.js');
 var jsEconomy   = read('js/systems/economy.js');
 var jsMilitary  = read('js/systems/military.js');
 var jsVictory   = read('js/systems/victory.js');
+var jsEvents    = read('js/systems/events.js');
+var jsMilestones = read('js/systems/milestones.js');
 var jsClock     = read('js/clock.js');
 var jsViewMap   = read('js/view-map.js');
 var jsPrototype = read('js/prototype.js');
@@ -67,6 +89,7 @@ var body = [
   '      <div class="tb-block"><span class="tb-label">金</span><span class="tb-value" id="resGold">0</span></div>',
   '      <div class="tb-block"><span class="tb-label">粮</span><span class="tb-value" id="resFood">0</span></div>',
   '      <div class="tb-block"><span class="tb-label">兵</span><span class="tb-value" id="resTroops">0</span></div>',
+  '      <div class="tb-block"><span class="tb-label">霸业</span><span class="tb-value" id="msProgress">0/0</span></div>',
   '    </div>',
   '  </div>',
   '',
@@ -107,6 +130,9 @@ var body = [
   '',
   '  <div id="toast"></div>',
   '',
+  // Wave 5 · 旬事件浮层（顶部居中，非阻断：不点也会按默认选项托管了结；内容由 ViewUI.renderEventPanel 渲染）
+  '  <div id="evtPanel" class="evt-panel px-frame" role="status" aria-label="旬事件"></div>',
+  '',
   // Wave 4 · 主菜单（像素标题画面，进页面先盖住对局；内容由 ViewUI.renderMenu 渲染：择势力开局 / 继续 / 操作说明 / 删除存档 / 游戏中心）
   '  <div id="mainMenu" class="main-mask" role="dialog" aria-label="主菜单"></div>',
   '',
@@ -131,7 +157,7 @@ var body = [
   '          <div class="help-line"><b>拖动 / 滑动平移</b> — 按住地图拖动查看，手机端单指滑动；双指捏合时由两指中点带动地图；「铺满」下地图**横向铺满画面**（左右不留底纹、也不横向拖），上下方向拖拉看北南两端；放大后拖到边缘，那一侧的木框会贴住画面边</div>',
   '          <div class="help-line"><b>缩放</b> — 滚轮、手机双指捏合/张开，或点 +/− 按钮（捏合以两指中点为锚，地图跟着手指走）；「铺满」回到横向铺满视角（缩小到该倍率以下可看整幅地图），转屏/进出全屏会自动重排（手动缩放过则保留倍率）</div>',
   '          <div class="help-line"><b>点选详情</b> — 点城池/关隘，右侧弹出的卡片看兵力·粮钱·建筑·相邻</div>',
-  '          <div class="help-line"><b>展开详情</b> — 点左上 HUD 展开速度·城池·金粮兵；再点一次收起</div>',
+  '          <div class="help-line"><b>展开详情</b> — 点左上 HUD 展开速度·城池·金粮兵·霸业进度；再点一次收起</div>',
   '          <div class="help-line"><b>手机横屏</b> — 竖屏打开自动转为横屏；横握手机即为正向，方向反了点顶部「翻转」，顶部提示条可点「收起▲」让出画面</div>',
   '        </div>',
   '      </div>',
@@ -143,7 +169,7 @@ var body = [
   '          <div class="help-op"><i class="help-sprite" data-sprite="build"></i><span><b>建造</b> ✅ 建/升级 6 类建筑</span></div>',
   '          <div class="help-op"><i class="help-sprite" data-sprite="recruit"></i><span><b>征兵</b> ✅ 花钱粮招兵</span></div>',
   '          <div class="help-op"><i class="help-sprite" data-sprite="attack"></i><span><b>出兵</b> ✅ 调兵 / 攻城 / 占关</span></div>',
-  '          <div class="help-op"><i class="help-sprite" data-sprite="defend"></i><span><b>防守</b> ⛔ 后续开放</span></div>',
+  '          <div class="help-op"><i class="help-sprite" data-sprite="defend"></i><span><b>防守</b> ✅ ' + DEFEND.tiers.length + ' 档设防，限时提守军战力</span></div>',
   '          <div class="help-op"><i class="help-sprite" data-sprite="scout"></i><span><b>侦察</b> ⛔ 后续开放</span></div>',
   '          <div class="help-op"><i class="help-sprite" data-sprite="diplomacy"></i><span><b>外交</b> ⛔ Wave 3 开放</span></div>',
   '          <div class="help-op"><i class="help-sprite" data-sprite="talent"></i><span><b>招揽</b> ⛔ Wave 3 开放</span></div>',
@@ -166,7 +192,19 @@ var body = [
   '          <div class="help-line"><b>从关隘出兵</b> — 占领后选关隘，驻军可作出发节点；点未占关隘可反向选出发地攻打（无可达出发节点时出兵置灰，原因取该关的连通城）</div>',
   '          <div class="help-line"><b>选兵数</b> — 快捷档只填充输入框，可自定义；至少 1000 兵，出征即扣兵、扣 1 政令点</div>',
   '          <div class="help-line"><b>行军战斗</b> — 走道路最短路线，按格数计日（' + MARCH_TILES_PER_DAY + ' 格/日），仅经己方走廊；胜留驻 40%战力、退回 60%兵，败守军折至 75%、残部退回 50%</div>',
-  '          <div class="help-line"><b>待开放</b> — 防守 / 侦察 / 外交 / 招揽 / 武将 / 科技将在后续版本开放</div>',
+  '          <div class="help-line"><b>待开放</b> — 侦察 / 外交 / 招揽 / 武将 / 科技将在后续版本开放</div>',
+  '        </div>',
+  '      </div>',
+  '      <div class="help-sec">',
+  '        <h3>防守 · 旬事件 · 霸业里程碑</h3>',
+  '        <div class="help-grid">',
+  '          <div class="help-line"><b>设防</b> — 选己方城 → 防守 → 三档投入：' + DEFEND_TIERS + '；每次 ' + CMD_COST_DEFEND + ' 政令点，投兵后城内至少留 ' + DEFEND.minKeep + ' 兵</div>',
+  '          <div class="help-line"><b>效果</b> — 有效期内（' + DEFEND_DAYS + ' 日）敌军来攻，守方战力按 ' + DEF_PCT + '% + 档位加成算，城墙 ' + fmtHelp(WALL_BONUS) + ' 照常叠加；到期姿态清零、投入兵力不退还</div>',
+  '          <div class="help-line"><b>重申</b> — 同一城可反复下令：档位与到期日刷新，投兵差额多退少补（升档补投、降档退回城内）；关隘沿用天险加成，不支持设防</div>',
+  '          <div class="help-line"><b>旬事件</b> — 每 ' + XUN_DAYS + ' 日（旬首日）有 ' + Math.round(EV.chance * 100) + '% 概率命中 ' + EVENT_KINDS + ' 类事件之一（' + EVENT_NAMES + '），同旬最多 1 件、其余旬平静；顶部浮层给 2 个选项，不处置满 ' + EV.autoAfterDays + ' 日或点「全部忽略」即按默认选项托管</div>',
+  '          <div class="help-line"><b>事件效果</b> — 只调该城粮/钱产出系数（带到期日）与民心，不动粮兵底数；AI 两家同步吃这套判定，只是不弹窗</div>',
+  '          <div class="help-line"><b>霸业里程碑</b> — ' + MILESTONE_TEXTS + '；达成即入日志、HUD「霸业」计数 +1 并发小额奖励（金币 / 政令点）</div>',
+  '          <div class="help-line"><b>随暂停停</b> — 旬事件、防御到期与里程碑扫描都挂在每日结算里，暂停即一并冻结</div>',
   '        </div>',
   '      </div>',
   '      <div class="help-sec">',
@@ -184,10 +222,12 @@ var body = [
   '      <div class="help-sec">',
   '        <h3>战斗 · 双方兵力怎么算</h3>',
   '        <div class="help-grid">',
-  '          <div class="help-line"><b>攻方战力</b> — 出征兵 × 45%（攻城/攻关通用）</div>',
-  '          <div class="help-line"><b>守方战力</b> — 守军 × 50% + 城防加成</div>',
-  '          <div class="help-line"><b>城池加成</b> — 仅建「城墙」才 +8000</div>',
-  '          <div class="help-line"><b>关隘加成</b> — 天险恒 +8000（无需城墙）</div>',
+  '          <div class="help-line"><b>攻方战力</b> — 出征兵 × ' + ATK_PCT + '%（攻城/攻关通用）</div>',
+  '          <div class="help-line"><b>守方战力</b> — 守军 × ' + DEF_PCT + '% + 城防加成 + 设防加成<i>（设防期间守军含布防兵）</i></div>',
+  '          <div class="help-line"><b>城池加成</b> — 仅建「城墙」才 +' + fmtHelp(WALL_BONUS) + '</div>',
+  '          <div class="help-line"><b>设防加成</b> — 下令防守后 ' + DEFEND_DAYS + ' 日内守军系数 +' +
+    DEFEND.tiers.map(function (t) { return Math.round(t.bonus * 100) + '%'; }).join(' / ') + '（三档对应）；城破即失效</div>',
+  '          <div class="help-line"><b>关隘加成</b> — 天险恒 +' + fmtHelp(WALL_BONUS) + '（无需城墙，也不吃设防）</div>',
   '        </div>',
   '        <div class="help-line help-tip"><b>判定</b> — 攻方战力 &gt; 守方战力才算胜，相等算败</div>',
   '        <div class="help-line help-tip"><b>胜</b> — 目标留驻 = 攻方战力 × 40%（≈出征兵 × 18%），出发地回收 60% 出征兵；城易主/关被占并染旗</div>',
@@ -200,7 +240,7 @@ var body = [
   '        <table class="help-cmp">',
   '          <thead><tr><th>对比项</th><th>攻敌方城池</th><th>攻 / 占关隘</th></tr></thead>',
   '          <tbody>',
-  '            <tr><td>守方加成</td><td>守军 × 50% + 城墙 8000<br>（需先建城墙）</td><td>驻军 × 50% + 天险 8000<br>（恒有）</td></tr>',
+  '            <tr><td>守方加成</td><td>守军 × ' + DEF_PCT + '%（设防后最高 × ' + (DEF_PCT + Math.round(DEFEND.tiers[DEFEND.tiers.length - 1].bonus * 100)) + '%）+ 城墙 ' + fmtHelp(WALL_BONUS) + '<br>（城墙需先建）</td><td>驻军 × ' + DEF_PCT + '% + 天险 ' + fmtHelp(WALL_BONUS) + '<br>（恒有，不可设防）</td></tr>',
   '            <tr><td>胜了以后</td><td>城易主、涂色换旗</td><td>关被占、走廊打通</td></tr>',
   '            <tr><td>其余规则</td><td colspan="2">攻方战力、胜败结算完全相同</td></tr>',
   '          </tbody>',
@@ -236,7 +276,7 @@ var body = [
   '        </div>',
   '      </div>',
   '      <p class="help-note">18×12 瓦片大陆 · 18 城 + 4 关隘 · 魏据北方中原、蜀守益州、吴有荆扬江东；每城 3 格辖区以连片色块呈现（透明度表示距城远近）。<br>',
-  '        本作演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；<b>主菜单选势力开局、内政（税收/开发/建造/征兵）、出兵（调兵/攻城/占关）、自动存档与胜负判定已开放</b>，武将/外交/科技/旬事件将在后续版本开放。单文件自包含，无外部依赖。</p>',
+  '        本作演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；<b>主菜单选势力开局、内政（税收/开发/建造/征兵）、出兵（调兵/攻城/占关）、防守设防、每 ' + XUN_DAYS + ' 日一旬的旬事件、霸业里程碑、自动存档与胜负判定已开放</b>，武将/外交/科技将在后续版本开放。单文件自包含，无外部依赖。</p>',
   '    </div>',
   '  </div>',
   '',
@@ -384,7 +424,7 @@ var html = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">
   '<title>三分天下 · 像素三国策略</title>\n' +
   '<style>\n' + themeCSS + '\nbody{margin:0;background:var(--background-color);color:var(--text-color)}\n' +
   cssPixel + '\n' + cssProto + '\n' + siteCSS + '\n</style>\n</head>\n<body>\n' + body + '\n' +
-  '<script>\n' + jsGameConfig + '\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsStorage + '\n' + jsCommand + '\n' + jsEconomy + '\n' + jsMilitary + '\n' + jsVictory + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsPrototype + '\n' + jsViewUI + '\n' +
+  '<script>\n' + jsGameConfig + '\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsStorage + '\n' + jsCommand + '\n' + jsEconomy + '\n' + jsMilitary + '\n' + jsVictory + '\n' + jsEvents + '\n' + jsMilestones + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsPrototype + '\n' + jsViewUI + '\n' +
   // Wave 4：装配（地图/时钟/操作面板）改由主菜单开局触发，页面加载只铺菜单
   'window.addEventListener("DOMContentLoaded",function(){initHud();initHelp();initSwatches();window.ViewUI.init();window.ViewUI.renderMenu();initFloat();initOrientation();});\n' +
   initHud + '\n' + initHelp + '\n' + initSwatches + '\n' + initFloat + '\n' + initOrientation + '\n</script>\n' +

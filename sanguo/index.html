@@ -405,6 +405,9 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
   box-shadow: 2px 2px 0 var(--px-ink);
 }
 .ic-tag.alt { background: var(--px-white); color: var(--px-ink); }
+/* Wave 5 城池状态标签：设防姿态（绿）与旬事件产出修正（金），与建筑/相邻标签区分开 */
+.ic-tag.st-def { background: var(--px-forest); color: var(--px-paper); }
+.ic-tag.st-mod { background: var(--px-gold); color: var(--px-ink); }
 .ic-note { font-size: 11px; color: var(--px-ink); line-height: 1.7; margin-top: 6px; }
 
 /* ---------------------------------------------------------------------------
@@ -495,6 +498,9 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 .od-pick .od-numrow { margin-top: 0; }
 .od-pick .od-btns { margin-top: 5px; }
 .od-hint { margin-top: 5px; font-size: 9.5px; line-height: 1.5; color: var(--px-slate); }
+/* 防守面板里的旬事件影响行：与说明文字区分，数值随事件即时变化 */
+.od-hint.od-on b { color: var(--px-red); }
+.od-hint.od-mods { color: var(--px-gold); }
 .op-empty { font-size: 10px; color: var(--px-slate); text-align: center; padding: 6px; }
 
 /* 帮助面板（模态框，含事件日志） */
@@ -612,6 +618,39 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* Wave 5 · 旬事件浮层：舞台坐标系顶部居中，非阻断（实时制不冻结时间，不处置也会按默认选项托管）。
+   z-index 高于右侧信息卡/右下浮层(20)，低于终局结算(118)/主菜单(120)/帮助(135)。
+   宽度避开右侧卡片（100% − 200px），窄屏自动收窄，绝不遮满地图。 */
+.evt-panel {
+  position: absolute; left: 50%; top: 6px; z-index: 25;
+  transform: translateX(-50%);
+  display: none; width: min(340px, calc(100% - 190px));
+  padding: 7px 9px 8px; font-size: 10.5px; line-height: 1.5;
+}
+.evt-panel.open { display: block; }
+.evt-head { display: flex; align-items: baseline; gap: 6px; margin-bottom: 3px; }
+.evt-name { font-size: 12px; font-weight: bold; color: var(--px-red); }
+.evt-meta { color: var(--px-slate); font-size: 9.5px; }
+.evt-queue {
+  margin-left: auto; padding: 1px 5px; font-size: 9px;
+  background: var(--px-ink); color: var(--px-gold);
+}
+.evt-text { color: var(--px-ink); margin-bottom: 6px; }
+.evt-btns { display: flex; flex-direction: column; gap: 4px; }
+.evt-opt {
+  display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+  text-align: left; font-size: 10.5px; padding: 5px 7px; cursor: pointer;
+}
+.evt-opt b { color: var(--px-ink); }
+.evt-opt em { font-style: normal; font-size: 9px; color: var(--px-slate); }
+.evt-opt .evt-def { font-style: normal; font-size: 8.5px; color: var(--px-gold); margin-left: auto; }
+.evt-foot {
+  display: flex; align-items: center; gap: 6px; margin-top: 6px;
+  padding-top: 5px; border-top: 1px dashed var(--px-wood);
+  font-size: 9px; color: var(--px-slate);
+}
+.evt-foot .evt-skip { margin-left: auto; padding: 3px 7px; font-size: 9.5px; cursor: pointer; }
+
 /* ---------------------------------------------------------------------------
    Wave 4 · 主菜单 / 开局选势力 / 终局结算
    全屏 mask 复用 help-mask 的像素模态外观；开局前隐藏对局控件（HUD/右上/卡片/右下浮层），
@@ -621,7 +660,8 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 body:not(.game-active) .hud,
 body:not(.game-active) .float-tr,
 body:not(.game-active) .float-card,
-body:not(.game-active) .float-br { display: none; }
+body:not(.game-active) .float-br,
+body:not(.game-active) .evt-panel { display: none; }
 
 /* 主菜单 = 像素标题画面（全屏铺底美术 + 一屏排布，无上下滚动） */
 .main-mask {
@@ -893,6 +933,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       <div class="tb-block"><span class="tb-label">金</span><span class="tb-value" id="resGold">0</span></div>
       <div class="tb-block"><span class="tb-label">粮</span><span class="tb-value" id="resFood">0</span></div>
       <div class="tb-block"><span class="tb-label">兵</span><span class="tb-value" id="resTroops">0</span></div>
+      <div class="tb-block"><span class="tb-label">霸业</span><span class="tb-value" id="msProgress">0/0</span></div>
     </div>
   </div>
 
@@ -929,6 +970,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 
   <div id="toast"></div>
 
+  <div id="evtPanel" class="evt-panel px-frame" role="status" aria-label="旬事件"></div>
+
   <div id="mainMenu" class="main-mask" role="dialog" aria-label="主菜单"></div>
 
   <div id="resultMask" class="result-mask" role="dialog" aria-label="本局结算"></div>
@@ -951,7 +994,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           <div class="help-line"><b>拖动 / 滑动平移</b> — 按住地图拖动查看，手机端单指滑动；双指捏合时由两指中点带动地图；「铺满」下地图**横向铺满画面**（左右不留底纹、也不横向拖），上下方向拖拉看北南两端；放大后拖到边缘，那一侧的木框会贴住画面边</div>
           <div class="help-line"><b>缩放</b> — 滚轮、手机双指捏合/张开，或点 +/− 按钮（捏合以两指中点为锚，地图跟着手指走）；「铺满」回到横向铺满视角（缩小到该倍率以下可看整幅地图），转屏/进出全屏会自动重排（手动缩放过则保留倍率）</div>
           <div class="help-line"><b>点选详情</b> — 点城池/关隘，右侧弹出的卡片看兵力·粮钱·建筑·相邻</div>
-          <div class="help-line"><b>展开详情</b> — 点左上 HUD 展开速度·城池·金粮兵；再点一次收起</div>
+          <div class="help-line"><b>展开详情</b> — 点左上 HUD 展开速度·城池·金粮兵·霸业进度；再点一次收起</div>
           <div class="help-line"><b>手机横屏</b> — 竖屏打开自动转为横屏；横握手机即为正向，方向反了点顶部「翻转」，顶部提示条可点「收起▲」让出画面</div>
         </div>
       </div>
@@ -963,7 +1006,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           <div class="help-op"><i class="help-sprite" data-sprite="build"></i><span><b>建造</b> ✅ 建/升级 6 类建筑</span></div>
           <div class="help-op"><i class="help-sprite" data-sprite="recruit"></i><span><b>征兵</b> ✅ 花钱粮招兵</span></div>
           <div class="help-op"><i class="help-sprite" data-sprite="attack"></i><span><b>出兵</b> ✅ 调兵 / 攻城 / 占关</span></div>
-          <div class="help-op"><i class="help-sprite" data-sprite="defend"></i><span><b>防守</b> ⛔ 后续开放</span></div>
+          <div class="help-op"><i class="help-sprite" data-sprite="defend"></i><span><b>防守</b> ✅ 3 档设防，限时提守军战力</span></div>
           <div class="help-op"><i class="help-sprite" data-sprite="scout"></i><span><b>侦察</b> ⛔ 后续开放</span></div>
           <div class="help-op"><i class="help-sprite" data-sprite="diplomacy"></i><span><b>外交</b> ⛔ Wave 3 开放</span></div>
           <div class="help-op"><i class="help-sprite" data-sprite="talent"></i><span><b>招揽</b> ⛔ Wave 3 开放</span></div>
@@ -986,7 +1029,19 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           <div class="help-line"><b>从关隘出兵</b> — 占领后选关隘，驻军可作出发节点；点未占关隘可反向选出发地攻打（无可达出发节点时出兵置灰，原因取该关的连通城）</div>
           <div class="help-line"><b>选兵数</b> — 快捷档只填充输入框，可自定义；至少 1000 兵，出征即扣兵、扣 1 政令点</div>
           <div class="help-line"><b>行军战斗</b> — 走道路最短路线，按格数计日（1 格/日），仅经己方走廊；胜留驻 40%战力、退回 60%兵，败守军折至 75%、残部退回 50%</div>
-          <div class="help-line"><b>待开放</b> — 防守 / 侦察 / 外交 / 招揽 / 武将 / 科技将在后续版本开放</div>
+          <div class="help-line"><b>待开放</b> — 侦察 / 外交 / 招揽 / 武将 / 科技将在后续版本开放</div>
+        </div>
+      </div>
+      <div class="help-sec">
+        <h3>防守 · 旬事件 · 霸业里程碑</h3>
+        <div class="help-grid">
+          <div class="help-line"><b>设防</b> — 选己方城 → 防守 → 三档投入：警戒（投 10% 兵 / 200 金 / 战力 +10%）、固守（投 20% 兵 / 500 金 / 战力 +20%）、死守（投 30% 兵 / 1000 金 / 战力 +30%）；每次 1 政令点，投兵后城内至少留 1 兵</div>
+          <div class="help-line"><b>效果</b> — 有效期内（10 日）敌军来攻，守方战力按 50% + 档位加成算，城墙 8,000 照常叠加；到期姿态清零、投入兵力不退还</div>
+          <div class="help-line"><b>重申</b> — 同一城可反复下令：档位与到期日刷新，投兵差额多退少补（升档补投、降档退回城内）；关隘沿用天险加成，不支持设防</div>
+          <div class="help-line"><b>旬事件</b> — 每 10 日（旬首日）有 55% 概率命中 6 类事件之一（流民投奔 / 商队过境 / 疫病流行 / 黄巾余党 / 名士求见 / 天灾歉收），同旬最多 1 件、其余旬平静；顶部浮层给 2 个选项，不处置满 3 日或点「全部忽略」即按默认选项托管</div>
+          <div class="help-line"><b>事件效果</b> — 只调该城粮/钱产出系数（带到期日）与民心，不动粮兵底数；AI 两家同步吃这套判定，只是不弹窗</div>
+          <div class="help-line"><b>霸业里程碑</b> — 夺取虎牢关 / 招揽第一名将 / 守住一次进攻 / 控制五座城池；达成即入日志、HUD「霸业」计数 +1 并发小额奖励（金币 / 政令点）</div>
+          <div class="help-line"><b>随暂停停</b> — 旬事件、防御到期与里程碑扫描都挂在每日结算里，暂停即一并冻结</div>
         </div>
       </div>
       <div class="help-sec">
@@ -1005,9 +1060,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         <h3>战斗 · 双方兵力怎么算</h3>
         <div class="help-grid">
           <div class="help-line"><b>攻方战力</b> — 出征兵 × 45%（攻城/攻关通用）</div>
-          <div class="help-line"><b>守方战力</b> — 守军 × 50% + 城防加成</div>
-          <div class="help-line"><b>城池加成</b> — 仅建「城墙」才 +8000</div>
-          <div class="help-line"><b>关隘加成</b> — 天险恒 +8000（无需城墙）</div>
+          <div class="help-line"><b>守方战力</b> — 守军 × 50% + 城防加成 + 设防加成<i>（设防期间守军含布防兵）</i></div>
+          <div class="help-line"><b>城池加成</b> — 仅建「城墙」才 +8,000</div>
+          <div class="help-line"><b>设防加成</b> — 下令防守后 10 日内守军系数 +10% / 20% / 30%（三档对应）；城破即失效</div>
+          <div class="help-line"><b>关隘加成</b> — 天险恒 +8,000（无需城墙，也不吃设防）</div>
         </div>
         <div class="help-line help-tip"><b>判定</b> — 攻方战力 &gt; 守方战力才算胜，相等算败</div>
         <div class="help-line help-tip"><b>胜</b> — 目标留驻 = 攻方战力 × 40%（≈出征兵 × 18%），出发地回收 60% 出征兵；城易主/关被占并染旗</div>
@@ -1020,7 +1076,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         <table class="help-cmp">
           <thead><tr><th>对比项</th><th>攻敌方城池</th><th>攻 / 占关隘</th></tr></thead>
           <tbody>
-            <tr><td>守方加成</td><td>守军 × 50% + 城墙 8000<br>（需先建城墙）</td><td>驻军 × 50% + 天险 8000<br>（恒有）</td></tr>
+            <tr><td>守方加成</td><td>守军 × 50%（设防后最高 × 80%）+ 城墙 8,000<br>（城墙需先建）</td><td>驻军 × 50% + 天险 8,000<br>（恒有，不可设防）</td></tr>
             <tr><td>胜了以后</td><td>城易主、涂色换旗</td><td>关被占、走廊打通</td></tr>
             <tr><td>其余规则</td><td colspan="2">攻方战力、胜败结算完全相同</td></tr>
           </tbody>
@@ -1056,7 +1112,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         </div>
       </div>
       <p class="help-note">18×12 瓦片大陆 · 18 城 + 4 关隘 · 魏据北方中原、蜀守益州、吴有荆扬江东；每城 3 格辖区以连片色块呈现（透明度表示距城远近）。<br>
-        本作演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；<b>主菜单选势力开局、内政（税收/开发/建造/征兵）、出兵（调兵/攻城/占关）、自动存档与胜负判定已开放</b>，武将/外交/科技/旬事件将在后续版本开放。单文件自包含，无外部依赖。</p>
+        本作演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；<b>主菜单选势力开局、内政（税收/开发/建造/征兵）、出兵（调兵/攻城/占关）、防守设防、每 10 日一旬的旬事件、霸业里程碑、自动存档与胜负判定已开放</b>，武将/外交/科技将在后续版本开放。单文件自包含，无外部依赖。</p>
     </div>
   </div>
 
@@ -1085,7 +1141,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
  *   MILESTONES 里程碑链
  *   GENERALS   武将数据（12 位_frame；游戏逻辑用，pixel-art.js 的 GENERAL_INFO 供展示页保留）
  *   ECONOMY    内政系统参数（税收/开发/建造/征兵 + 建筑目录）
- *   MILITARY   军事系统参数（行军/战斗/伤亡）
+ *   MILITARY   军事系统参数（行军/战斗/伤亡/防守三档）
+ *   EVENTS     旬事件表（权重/条件/选项与产出系数效果）
  *   DECREE     政令点参数（上限/恢复/各指令消耗）
  *   CLOCK      时钟参数（每游戏日毫秒）
  *   AI         AI 参数（参与势力/阶段阈值/冷却/征兵量）
@@ -1182,7 +1239,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     day: 1,
     speed: 1,
     paused: false,
-    stateVersion: 2,
+    stateVersion: 3,        // Wave 5 起：城池新增 defend/mods、事件队列结构变化 → 升版本，旧档读时提示不兼容（§2.1）
     decreePoints: 10,
     lastDecreeDay: 1,
     morale: 70,
@@ -1190,12 +1247,14 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     taxBaseRate: 10          // 税率基准（taxFactor 以 10% 为 1.0）
   };
 
-  // ---------- MILESTONES（里程碑链）----------
+  // ---------- MILESTONES（里程碑链，Wave 5）----------
+  // kind 决定达成方式：pass/general/defendHold 由 systems/milestones.js 的 notify() 触发；
+  // cityCount 每日 evaluate() 扫描己方城数。reward 为达成奖励（金币入势力账本 / 政令点受上限夹取）。
   var MILESTONES = [
-    { id: 'take_hulao',    text: '夺取虎牢关' },
-    { id: 'first_general', text: '招揽第一名将' },
-    { id: 'hold_attack',   text: '守住一次进攻' },
-    { id: 'five_cities',   text: '控制五座城池' }
+    { id: 'take_hulao',    text: '夺取虎牢关',   kind: 'pass',       target: 'hulao', reward: { gold: 800, decree: 1 } },
+    { id: 'first_general', text: '招揽第一名将', kind: 'general',                     reward: { gold: 500 } },
+    { id: 'hold_attack',   text: '守住一次进攻', kind: 'defendHold',                   reward: { gold: 600, decree: 1 } },
+    { id: 'five_cities',   text: '控制五座城池', kind: 'cityCount',  target: 5,       reward: { gold: 1000, decree: 2 } }
   ];
 
   // ---------- GENERALS（武将数据，游戏逻辑用）----------
@@ -1245,7 +1304,83 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     winSurvivorPct: 0.6,
     loseSurvivorPct: 0.5,
     loseDefenderPct: 0.75,     // 败局守军折损系数（原内联 0.75）
-    passGarrisonFactor: 0.75   // 攻关失败守军折损系数（原内联 0.75）
+    passGarrisonFactor: 0.75,  // 攻关失败守军折损系数（原内联 0.75）
+
+    // 防守指令（Wave 5，§3.6）：三档投入——投兵力按城内现有兵力比例、金币立时消耗、
+    // bonus 叠加在 defPct 上；到期由 clock 每日结算清零，投入兵力不退还（修筑布防的代价）。
+    // 重复下令允许：档位与到期日刷新，投兵差额「多退少补」。
+    defend: {
+      durationDays: 10,
+      tiers: [
+        { id: 'alert', label: '警戒', troopsPct: 0.10, gold: 200,  bonus: 0.10 },
+        { id: 'firm',  label: '固守', troopsPct: 0.20, gold: 500,  bonus: 0.20 },
+        { id: 'last',  label: '死守', troopsPct: 0.30, gold: 1000, bonus: 0.30 }
+      ],
+      minKeep: 1              // 投兵后城内至少留 1 兵（防搬空）
+    }
+  };
+
+  // ---------- EVENTS（旬事件，Wave 5，§3.4）----------
+  // 每旬首日（day = 1/11/21…，即 (day-1) % xunDays === 0）按 chance 掷一次；命中后在
+  // weight>0 且 when 条件满足的事件里按权重抽 1 件（同旬最多 1 件）。
+  // 玩家势力事件入 events.pending 等弹窗处置；AI 势力与「全部忽略」托管走 default:true 的选项。
+  // 效果口径：只改产出系数（写 city.mods，带到期日）与民心，goldCost 走势力账本，
+  //           不直接改城池粮/兵底数（避免数值失控，§3.4）。
+  var EVENTS = {
+    xunDays: 10,               // 一旬 = 10 游戏日
+    chance: 0.55,              // 每旬有事件发生的概率（其余旬平静，不打断节奏）
+    pendingCap: 3,             // 玩家挂起队列上限，超出即按默认选项自动了结最早一件
+    autoAfterDays: 3,          // 挂起超过 N 个游戏日未处置 → 按默认选项自动了结（托管兜底）
+    defs: [
+      {
+        id: 'refugees', name: '流民投奔', weight: 20, target: 'rich', when: { minDay: 6 },
+        text: '郡县流民数百户携幼来投，愿入籍屯田。',
+        options: [
+          { text: '接纳屯田', mods: [{ kind: 'food', factor: 1.20, days: 10 }], morale: 3, default: true, log: '流民入籍，{city}粮草产出 +20%（10 日）' },
+          { text: '拒之门外', morale: -4, log: '拒绝流民入境，{city}民心 -4' }
+        ]
+      },
+      {
+        id: 'caravan', name: '商队过境', weight: 18, target: 'trade', when: { minDay: 11, building: '市场' },
+        text: '一行商旅欲借道赴邻郡，愿输税关市以求庇护。',
+        options: [
+          { text: '征税放行', mods: [{ kind: 'gold', factor: 1.25, days: 8 }], log: '向商队征税，{city}金币产出 +25%（8 日）', default: true },
+          { text: '免税招徕', morale: 4, mods: [{ kind: 'gold', factor: 1.12, days: 15 }], log: '免税招徕商旅，{city}民心 +4、金币产出 +12%（15 日）' }
+        ]
+      },
+      {
+        id: 'plague', name: '疫病流行', weight: 14, target: 'rich', when: { minDay: 16 },
+        text: '城中水井染疠，病者日增，田畴几近停耕。',
+        options: [
+          { text: '延医隔离', goldCost: 300, mods: [{ kind: 'food', factor: 0.85, days: 6 }], log: '出资延医隔离，{city}粮草产出 -15%（6 日）', default: true },
+          { text: '听之任之', morale: -8, mods: [{ kind: 'food', factor: 0.60, days: 12 }, { kind: 'gold', factor: 0.75, days: 12 }], log: '疫病蔓延不受，{city}产出大损（12 日）、民心 -8' }
+        ]
+      },
+      {
+        id: 'bandits', name: '黄巾余党', weight: 16, target: 'weak', when: { minDay: 11 },
+        text: '黄巾余党数千掠县，兵锋直指城郊村落。',
+        options: [
+          { text: '坚壁清野', mods: [{ kind: 'food', factor: 0.80, days: 6 }], log: '坚壁清野避其锋，{city}郊野粮草 -20%（6 日）', default: true },
+          { text: '赏勇出剿', goldCost: 400, morale: 5, mods: [{ kind: 'food', factor: 0.90, days: 4 }], log: '赏钱出城急剿，{city}民心 +5、短期粮草 -10%（4 日）' }
+        ]
+      },
+      {
+        id: 'sage', name: '名士求见', weight: 12, target: 'trade', when: { minDay: 21, goldMin: 500 },
+        text: '一位避乱名士携图籍求见，观望主公是否礼贤。',
+        options: [
+          { text: '厚礼留居', goldCost: 500, morale: 5, mods: [{ kind: 'gold', factor: 1.08, days: 15 }, { kind: 'food', factor: 1.08, days: 15 }], log: '礼聘名士劝课农商，{city}农商产出 +8%（15 日）、民心 +5', default: true },
+          { text: '婉言相送', log: '婉拒名士，未有所得' }
+        ]
+      },
+      {
+        id: 'disaster', name: '天灾歉收', weight: 12, target: 'rich', when: { minDay: 21 },
+        text: '连日霖雨溃堤，禾稼浸水，里正请减赋。',
+        options: [
+          { text: '减免赋税', morale: 6, mods: [{ kind: 'gold', factor: 0.75, days: 10 }, { kind: 'food', factor: 0.85, days: 10 }], log: '减免受灾赋税，{city}民心 +6、产出受抑（10 日）', default: true },
+          { text: '照常征缴', morale: -6, mods: [{ kind: 'food', factor: 0.70, days: 10 }], log: '照常征缴，{city}粮草 -30%（10 日）、民心 -6' }
+        ]
+      }
+    ]
   };
 
   // ---------- DECREE（政令点参数）----------
@@ -1312,7 +1447,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     { type: 'build',      sprite: 'build',      label: '建造', enable: true },
     { type: 'recruit',   sprite: 'recruit',   label: '征兵', enable: true },
     { type: 'attack',   sprite: 'attack',    label: '出兵', enable: true },
-    { type: 'defend',   sprite: 'defend',    label: '防守', hint: '防守指令后续开放' },
+    { type: 'defend',   sprite: 'defend',    label: '防守', enable: true },
     { type: 'scout',    sprite: 'scout',    label: '侦察', hint: '侦察指令后续开放' },
     { type: 'diplomacy',sprite: 'diplomacy', label: '外交', wave: 3 },
     { type: 'talent',   sprite: 'talent',    label: '招揽', wave: 3 }
@@ -1330,6 +1465,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     GENERALS: GENERALS,
     ECONOMY: ECONOMY,
     MILITARY: MILITARY,
+    EVENTS: EVENTS,
     DECREE: DECREE,
     CLOCK: CLOCK,
     AI: AI,
@@ -2118,7 +2254,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         food: c.food,
         defense: (c.buildings || []).indexOf('城墙') >= 0 ? 1 : 0,
         buildings: migrateBuildings(c.buildings),
-        governorId: null
+        governorId: null,
+        // Wave 5 防守指令：until=姿态到期游戏日（0=未设防）、bonus=守军战力加成、sentries=已投入布防兵力
+        defend: { until: 0, bonus: 0, sentries: 0 },
+        // Wave 5 旬事件效果：产出系数临时修正 [{ kind, factor, until, label }]，随每日结算过期清理
+        mods: []
       };
     });
   }
@@ -2187,6 +2327,13 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (!state.generals) state.generals = [];
     if (!state.milestones) state.milestones = MILESTONE_DEFS.map(function (m) { return { id: m.id, text: m.text, done: false }; });
     if (!state.events) state.events = { pending: [], history: [] };
+    if (!Array.isArray(state.events.pending)) state.events.pending = [];
+    if (!Array.isArray(state.events.history)) state.events.history = [];
+    // Wave 5 新增字段补默认：旧存档（v2）无 defend/mods，读入后按"未设防、无事件修正"运行
+    state.cities.forEach(function (c) {
+      if (!c.defend) c.defend = { until: 0, bonus: 0, sentries: 0 };
+      if (!Array.isArray(c.mods)) c.mods = [];
+    });
     if (!state.fog) state.fog = { enabled: false, visible: {} };
     if (typeof state.clock.accumulator !== 'number') state.clock.accumulator = 0;
     return state;
@@ -2803,6 +2950,41 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     return { ok: true, msg: (isGarrison ? '调兵 ' : '出兵 ') + fmt(troops) + ' ' + verbMsg + nodeName(toId) + '，' + days + ' 日后抵达', army: army };
   }
 
+  // ---------- 防守指令（Wave 5，Command 'defend'，规则见 DEVELOPMENT-PLAN §3.6）----------
+  /**
+   * 三档投入换限时守军战力加成：仅己方城池、投兵后城内留 ≥minKeep 兵、势力金币按档全额扣
+   * （重申即重付，防零成本续期），投兵差额多退少补；到期由 clock 的 settleDefend 清零且不退还兵力。
+   */
+  function defend(state, params, faction) {
+    var D = PARAMS.defend;
+    var lv = Math.round(Number(params.level));
+    var tier = D.tiers[lv - 1];
+    if (!tier) return { ok: false, msg: '防守档位无效（1=警戒 / 2=固守 / 3=死守）' };
+    if (GD.passById(params.cityId)) return { ok: false, msg: '关隘沿用天险固定加成，不支持设防' };
+    var city = GS.cityById(params.cityId);
+    if (!city || city.owner !== faction.id) return { ok: false, msg: '只能为本势力城池设防' };
+    var day = state.clock.day;
+    var cur = city.defend || { until: 0, bonus: 0, sentries: 0 };
+    var held = day <= cur.until ? cur.sentries : 0;              // 过期姿态的兵力已随到期消耗掉
+    var pool = city.troops + held;                               // 含已布防兵力的可动员总数（重下令口径稳定）
+    var want = Math.floor(pool * tier.troopsPct);
+    var need = Math.max(0, want - held);
+    if (city.troops - need < D.minKeep) {
+      return { ok: false, msg: '投兵后城内至少留 ' + fmt(D.minKeep) + ' 兵（本档需投 ' + fmt(need) + '，城内仅 ' + fmt(city.troops) + '）' };
+    }
+    if (faction.gold < tier.gold) return { ok: false, msg: '金币不足（需 ' + fmt(tier.gold) + '，现有 ' + fmt(faction.gold) + '）' };
+    faction.gold -= tier.gold;
+    city.troops -= (want - held);                                // 升档补投、降档退回（多退少补）
+    city.defend = { level: lv, until: day + D.durationDays, bonus: tier.bonus, sentries: want };
+    pushLog('第 ' + day + ' 日 · ' + factionName(faction.id) + '·' + nodeName(city.id) +
+      ' ' + tier.label + '设防：投兵 ' + fmt(want) + '、耗金 ' + fmt(tier.gold) + '，守军战力 +' +
+      Math.round(tier.bonus * 100) + '%（至第 ' + city.defend.until + ' 日）');
+    GS.emit('city:changed', { id: city.id, op: 'defend' });
+    return { ok: true, msg: tier.label + '设防：' + nodeName(city.id) + ' 投兵 ' + fmt(want) + ' · −' +
+      fmt(tier.gold) + ' 金 · 守军战力 +' + Math.round(tier.bonus * 100) + '%（至第 ' + city.defend.until + ' 日）',
+      defend: city.defend };
+  }
+
   // ---------- 每日行军推进 + 抵达结算（挂 Clock.updateMarch） ----------
   function settleMarch(state) {
     state = state || GS.getState();
@@ -2838,6 +3020,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           src.troops += Math.round(u.troops * PARAMS.winSurvivorPct);
           GS.emit('pass:changed', { id: u.to, from: oldPOwner, to: u.owner });
           pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 攻占 ' + tgtName + '（原属 ' + oldPOwner + '），走廊打通，通行无阻！');
+          var MSP = global.Milestones;                      // 夺关里程碑（配置里 target 指定关隘）
+          if (MSP && MSP.notify) MSP.notify('pass', { passId: u.to, factionId: u.owner });
         } else {
           if (pass) pass.troops = Math.round(pass.troops * PARAMS.passGarrisonFactor);
           src.troops += Math.round(u.troops * PARAMS.loseSurvivorPct);
@@ -2857,19 +3041,30 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         return;
       }
       var hasWall = tgt.buildings.some(function (b) { return (b.type || b) === '城墙'; });
+      // Wave 5 防守姿态：未到期则守军 = 城内兵力 + 布防兵力，战力系数用 (defPct + bonus)，城墙 wallBonus 照常叠加
+      var posture = tgt.defend && day <= tgt.defend.until ? tgt.defend : null;
+      var guard = tgt.troops + (posture ? posture.sentries : 0);
       var atk = u.troops * PARAMS.atkPct;
-      var def = tgt.troops * PARAMS.defPct + (hasWall ? PARAMS.wallBonus : 0);
+      var def = guard * (PARAMS.defPct + (posture ? posture.bonus : 0)) + (hasWall ? PARAMS.wallBonus : 0);
       if (atk > def) {
         var oldF = factionName(tgt.owner);
         tgt.owner = u.owner;                               // GS 动态归属改 → 涂色与旗帜即时反映
         tgt.troops = Math.round(atk * PARAMS.winCapturePct);
+        tgt.defend = { until: 0, bonus: 0, sentries: 0 };  // 城破则布防瓦解，新主不继承姿态
         src.troops += Math.round(u.troops * PARAMS.winSurvivorPct);
         GS.emit('city:changed', { id: tgt.id, from: oldF, to: u.owner });
         pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 攻下 ' + tgtName + '（原属 ' + oldF + '），版图变更！');
       } else {
         tgt.troops = Math.round(tgt.troops * PARAMS.loseDefenderPct);  // 守军折损
+        if (posture) posture.sentries = Math.round(posture.sentries * PARAMS.loseDefenderPct);  // 布防兵同样伤亡
         src.troops += Math.round(u.troops * PARAMS.loseSurvivorPct);
-        pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 进攻 ' + tgtName + ' 受挫，残部退回');
+        pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 进攻 ' + tgtName + ' 受挫' +
+          (posture ? '（' + tgtName + ' 设防，守军战力 +' + Math.round(posture.bonus * 100) + '%）' : '') + '，残部退回');
+        // 设防期间击退来攻 → 解锁「守住一次进攻」里程碑（milestones.js 加载顺序无关，运行时取）
+        if (posture) {
+          var MS = global.Milestones;
+          if (MS && MS.notify) MS.notify('defendHold', { cityId: tgt.id, factionId: tgt.owner });
+        }
       }
     });
     state.armies = remain;
@@ -2877,10 +3072,32 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 
   // ---------- 注册到 Command 统一入口 ----------
   CMD.register('attack', march);
+  CMD.register('defend', defend);
+
+  /**
+   * 每日防御姿态到期清理（挂 Clock 结算链，§3.6）：day > until 即清零，投入兵力不退还
+   * （修筑布防是一次性消耗）；旬事件的产出修正过期由 events.js 自理。
+   */
+  function settleDefend(state) {
+    var day = state.clock.day;
+    var changed = [];
+    state.cities.forEach(function (c) {
+      var d = c.defend;
+      if (d && d.until && day > d.until) {
+        c.defend = { until: 0, bonus: 0, sentries: 0 };
+        pushLog('第 ' + day + ' 日 · ' + nodeName(c.id) + ' 防御姿态到期，守军战力回落基础值');
+        changed.push(c.id);
+      }
+    });
+    changed.forEach(function (id) { GS.emit('city:changed', { id: id, op: 'defend-expire' }); });
+    return changed;
+  }
 
   global.Military = {
     PARAMS: PARAMS,
     march: march,
+    defend: defend,
+    settleDefend: settleDefend,
     settleMarch: settleMarch,
     routeTo: routeTo,          // 出兵面板寻路（目标可达性/最短路线）
     routeBlockers: routeBlockers,  // 不可达目标「需先占领哪些关隘」（面板灰显原因，只读推演）
@@ -2973,6 +3190,406 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 })(typeof window !== 'undefined' ? window : global);
 
 /**
+ * 三国策略游戏 · 旬事件系统（Wave 5 · events，DEVELOPMENT-PLAN §3.4）
+ * 依赖：game-config.js（EVENTS 表）、game-state.js、game-data.js（城名/建筑查询）
+ * 职责：每旬按权重与条件 roll 1 件事件（同旬最多 1 件）→ 玩家势力入 events.pending 等弹窗处置，
+ *      AI 势力与「全部忽略」托管走 default 选项即时了结；效果写入 city.mods（带到期日的产出系数）
+ *      与民心，不改粮/兵底数；挂起超过 autoAfterDays 日自动兜底了结，pending 超 pendingCap 同处理。
+ *      本模块只改 GameState 并 emit（event:pending / city:changed），DOM 由 view-ui 订阅渲染。
+ * 可调参数集中在 game-config.js 的 EVENTS，便于一处调参；RNG 可注入以便 Node 回归复现。
+ */
+(function (global) {
+  'use strict';
+
+  var CFG = global.GameConfig;
+  var GS = global.GameState;
+  var GD = global.GameData;
+  var PA = global.PixelArt;
+  if (!CFG || !GS || !GD) throw new Error('game-config.js / game-state.js / game-data.js must load first');
+
+  var PARAMS = CFG.EVENTS;
+  var rng = Math.random;                       // 可注入：setRng(fn) 让回归脚本跑出确定事件序列
+
+  function factionName(id) {
+    return (PA && PA.FACTIONS[id] && PA.FACTIONS[id].name) || '中立';
+  }
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function pushLog(text) {
+    var s = GS.getState();
+    s.log.push(text);
+    if (s.log.length > 12) s.log.shift();
+  }
+  function hasBuilding(city, type) {
+    return !!city && (city.buildings || []).some(function (b) { return (b.type || b) === type; });
+  }
+
+  // ---------- 目标城选择（只在本势力城里挑，同值按配置顺序，保证可复现） ----------
+  // rich=缺粮最少? 实为粮草最多；trade=商业/市场优先；weak=兵力最少（防事件全砸在最强城）
+  function pickCity(f, strategy, needBuilding) {
+    var own = GS.getState().cities.filter(function (c) { return c.owner === f.id; });
+    if (needBuilding) own = own.filter(function (c) { return hasBuilding(c, needBuilding); });
+    if (!own.length) return null;
+    var sorted = own.slice();
+    if (strategy === 'weak') {
+      sorted.sort(function (a, b) { return a.troops - b.troops || (a.id < b.id ? -1 : 1); });
+    } else if (strategy === 'trade') {
+      sorted.sort(function (a, b) {
+        return (b.commerce || 0) - (a.commerce || 0) || b.troops - a.troops || (a.id < b.id ? -1 : 1);
+      });
+    } else {
+      sorted.sort(function (a, b) { return b.food - a.food || (a.id < b.id ? -1 : 1); });
+    }
+    return sorted[0];
+  }
+
+  // ---------- 条件与权重：返回 { def, city } 或 null（本势力无满足条件的事件） ----------
+  function match(f, day) {
+    var list = [];
+    PARAMS.defs.forEach(function (d) {
+      if (!(d.weight > 0)) return;
+      var when = d.when || {};
+      if (when.minDay && day < when.minDay) return;
+      if (when.goldMin && f.gold < when.goldMin) return;
+      var city = pickCity(f, d.target, when.building);
+      if (!city) return;
+      list.push({ def: d, city: city, weight: d.weight });
+    });
+    if (!list.length) return null;
+    var total = list.reduce(function (a, b) { return a + b.weight; }, 0);
+    var roll = rng() * total, acc = 0;
+    for (var i = 0; i < list.length; i++) {
+      acc += list[i].weight;
+      if (roll < acc) return list[i];
+    }
+    return list[list.length - 1];
+  }
+
+  function defaultIndex(ev) {
+    for (var i = 0; i < ev.options.length; i++) if (ev.options[i].default) return i;
+    return 0;
+  }
+
+  // ---------- 效果落地：民心 + 产出系数（city.mods，带 until）+ 金币消耗 ----------
+  function apply(f, ev, idx, how) {
+    var opt = ev.options[idx];
+    var s = GS.getState();
+    var day = s.clock.day;
+    var city = GS.cityById(ev.cityId);
+    if (opt.goldCost) f.gold = Math.max(0, f.gold - opt.goldCost);
+    if (opt.morale && city) city.morale = Math.max(0, Math.min(100, (city.morale || 0) + opt.morale));
+    var mods = [];
+    (opt.mods || []).forEach(function (m) {
+      if (!city) return;
+      // 同类修正叠乘而非覆盖：多件事件可同时增益/受抑，强度由配置里的 factor × days 控制
+      var mod = { kind: m.kind, factor: m.factor, until: day + m.days, label: ev.name };
+      (city.mods || (city.mods = [])).push(mod);
+      mods.push(mod);
+    });
+    var text = (opt.log || '').replace(/\{city\}/g, cityName(ev.cityId));
+    if (text) pushLog('第 ' + day + ' 日 · ' + factionName(f.id) + '·' + ev.name +
+      (how ? '（' + how + '）' : '') + '：' + text);
+    s.events.history.push({
+      id: ev.id, defId: ev.defId, name: ev.name, day: day, cityId: ev.cityId,
+      factionId: f.id, option: opt.text, text: text
+    });
+    if (s.events.history.length > 24) s.events.history.shift();
+    if (city) GS.emit('city:changed', { id: city.id, op: 'event' });
+    GS.emit('faction:changed', { id: f.id, op: 'event' });
+    return { ok: true, msg: text || (ev.name + '：' + opt.text), mods: mods };
+  }
+
+  function cityName(id) {
+    var c = GD.cityById(id);
+    return (c && c.name) || id;
+  }
+
+  // ---------- 挂起队列（只收玩家势力事件） ----------
+  // 选项连效果一起快照进 pending，读档后仍可独立处置（不依赖配置对象的存活）
+  function copyOption(o) {
+    return {
+      text: o.text, default: !!o.default, goldCost: o.goldCost || 0, morale: o.morale || 0,
+      log: o.log || '', mods: (o.mods || []).map(function (m) {
+        return { kind: m.kind, factor: m.factor, days: m.days };
+      })
+    };
+  }
+
+  function makeEvent(hit, f, day) {
+    return {
+      id: 'e' + day + '_' + f.id + '_' + hit.def.id,
+      defId: hit.def.id,
+      name: hit.def.name,
+      text: hit.def.text,
+      day: day,
+      factionId: f.id,
+      cityId: hit.city.id,
+      cityName: cityName(hit.city.id),
+      options: hit.def.options.map(copyOption)
+    };
+  }
+
+  /** 超时/超上限的兜底：按 default 选项了结，返回被了结的事件 id 列表 */
+  function autoResolve(s, f, ev, why) {
+    var i = indexOfPending(s, ev.id);
+    if (i >= 0) s.events.pending.splice(i, 1);
+    var r = apply(f, ev, defaultIndex(ev), why || '托管处置');
+    r.msg = (why || '托管处置') + '：' + (r.msg || ev.name);
+    return r;
+  }
+
+  function indexOfPending(s, id) {
+    for (var i = 0; i < s.events.pending.length; i++) if (s.events.pending[i].id === id) return i;
+    return -1;
+  }
+
+  function pending() {
+    var s = GS.getState();
+    return (s && s.events && s.events.pending) || [];
+  }
+
+  /**
+   * 每日结算入口（挂 Clock.rollEvent）：
+   *   1) 清过期产出修正 + 挂起超时兜底；2) 仅在旬首日（day = 1/11/21…）按权重抽事件。
+   * 玩家事件入 pending 并 emit('event:pending')，AI 事件直接按默认选项生效。
+   */
+  function settleDay(state) {
+    var s = state || GS.getState();
+    var day = s.clock.day;
+    prune(s, day);
+
+    // 挂起超时托管：玩家长时间不处置也不让队列烂在里面
+    var player = GS.playerFaction();
+    if (player) {
+      var stale = pending().filter(function (ev) { return day - ev.day > PARAMS.autoAfterDays; });
+      stale.forEach(function (ev) { autoResolve(s, player, ev, '逾期待办'); });
+    }
+
+    if (((day - 1) % PARAMS.xunDays) !== 0) return [];      // 非旬日不掷事件
+    if (rng() >= (PARAMS.chance == null ? 1 : PARAMS.chance)) return [];
+    var out = [];
+    s.factions.forEach(function (f) {
+      var hit = match(f, day);
+      if (!hit) return;
+      var ev = makeEvent(hit, f, day);
+      if (f.isPlayer) {
+        if (pending().length >= PARAMS.pendingCap) {         // 超上限：先兜底了结最早一件
+          autoResolve(s, f, s.events.pending[0], '待办已满');
+        }
+        s.events.pending.push(ev);
+        GS.emit('event:pending', ev);
+        out.push(ev);
+      } else {
+        apply(f, ev, defaultIndex(ev));                      // AI 自动按默认选项行事
+      }
+    });
+    return out;
+  }
+
+  /** 清理已到期的产出修正（mods 的 until 即最后生效日） */
+  function prune(s, day) {
+    var changed = [];
+    (s.cities || []).forEach(function (c) {
+      if (!c.mods || !c.mods.length) return;
+      var keep = c.mods.filter(function (m) { return day <= m.until; });
+      if (keep.length !== c.mods.length) { c.mods = keep; changed.push(c.id); }
+    });
+    changed.forEach(function (id) { GS.emit('city:changed', { id: id, op: 'event-expire' }); });
+    return changed;
+  }
+
+  /** 处置一件挂起事件：resolve(state, { id, option })，option 为选项下标 */
+  function resolve(state, params) {
+    var s = state || GS.getState();
+    var p = params || {};
+    var i = indexOfPending(s, p.id);
+    if (i < 0) return { ok: false, msg: '该事件已处置或已逾期' };
+    var ev = s.events.pending[i];
+    var idx = Math.max(0, Math.min(ev.options.length - 1, Math.round(Number(p.option))));
+    if (isNaN(Number(p.option))) return { ok: false, msg: '选项无效' };
+    var f = GS.factionById(ev.factionId);
+    if (!f) return { ok: false, msg: '事件所属势力已不存在' };
+    s.events.pending.splice(i, 1);
+    var r = apply(f, ev, idx);
+    r.event = ev;
+    return r;
+  }
+
+  /** 「全部忽略」托管：pending 全部按默认选项了结，返回处理条数 */
+  function skipAll(state) {
+    var s = state || GS.getState();
+    var f = GS.playerFaction();
+    if (!f) return { ok: false, msg: '无玩家势力', count: 0 };
+    var list = pending().slice();
+    list.forEach(function (ev) { autoResolve(s, f, ev, '全部忽略'); });
+    return { ok: true, msg: list.length ? '已按默认处置 ' + list.length + ' 件事件' : '暂无待办事件', count: list.length };
+  }
+
+  /** 产出系数（挂 prototype.settleEconomy）：kind = 'food' | 'gold'，只算未过期项 */
+  function factor(city, kind, day) {
+    var mods = city && city.mods;
+    if (!mods || !mods.length) return 1;
+    var mul = 1;
+    mods.forEach(function (m) { if (m.kind === kind && day <= m.until) mul *= m.factor; });
+    return mul;
+  }
+
+  /** 面板/HUD 用：某城当前生效的产出修正（含剩余天数） */
+  function activeMods(city, day) {
+    return ((city && city.mods) || []).filter(function (m) { return day <= m.until; });
+  }
+
+  global.Events = {
+    PARAMS: PARAMS,
+    settleDay: settleDay,
+    resolve: resolve,
+    skipAll: skipAll,
+    pending: pending,
+    factor: factor,
+    activeMods: activeMods,
+    prune: prune,
+    setRng: function (fn) { rng = typeof fn === 'function' ? fn : Math.random; },
+    fmt: fmt
+  };
+})(typeof window !== 'undefined' ? window : global);
+
+/**
+ * 三国策略游戏 · 霸业里程碑（Wave 5 · milestones，DEVELOPMENT-PLAN 立项第十章③）
+ * 依赖：game-config.js（MILESTONES 链与奖励）、game-state.js
+ * 职责：达成判定 + 达成奖励。两类判定入口：
+ *      notify(kind, payload)  事件驱动（夺关 / 招将 / 设防击退），由 military.js 等系统在战果处调用；
+ *      evaluate(state)        每日扫描（控制 N 城这类计数条件），由 Clock.settleMilestone 钩子调用。
+ *      里程碑链只记玩家势力进度（state.milestones 为单链），AI 的同类战果不解锁玩家条目；
+ *      解锁即按配置发小额奖励（金币入势力账本、政令点受上限夹取）、写日志并 emit('milestone:done')。
+ * 对计划文件清单的有意偏离：§Wave 5「文件」只列 systems/events.js，本判定层单独成文件，
+ *      避免 events.js 同时承担随机事件与进度链两套职责（详见计划 Wave 5 实施记录）。
+ */
+(function (global) {
+  'use strict';
+
+  var CFG = global.GameConfig;
+  var GS = global.GameState;
+  var GD = global.GameData;
+  var PA = global.PixelArt;
+  if (!CFG || !GS) throw new Error('game-config.js / game-state.js must load first');
+
+  var DEFS = CFG.MILESTONES;
+
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function factionName(id) {
+    return (PA && PA.FACTIONS[id] && PA.FACTIONS[id].name) || '中立';
+  }
+  function nodeName(id) {
+    var c = GD.cityById(id), p = GD.passById(id);
+    return (c && c.name) || (p && p.name) || id;
+  }
+  function pushLog(text) {
+    var s = GS.getState();
+    s.log.push(text);
+    if (s.log.length > 12) s.log.shift();
+  }
+
+  function rowOf(s, id) {
+    var list = s.milestones || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  /** 解锁并发奖励；已达成或配置缺失返回 null */
+  function unlock(def, note) {
+    var s = GS.getState();
+    if (!s || s.status !== 'playing') return null;
+    var player = GS.playerFaction();
+    if (!player) return null;
+    var row = rowOf(s, def.id);
+    if (!row || row.done) return null;
+    row.done = true;
+    var rew = def.reward || {};
+    var parts = [];
+    if (rew.gold) { player.gold += rew.gold; parts.push('+' + fmt(rew.gold) + ' 金'); }
+    if (rew.decree) {
+      var before = player.decreePoints || 0;
+      player.decreePoints = Math.min(CFG.DECREE.max, before + rew.decree);
+      if (player.decreePoints > before) parts.push('+' + (player.decreePoints - before) + ' 政令点');
+    }
+    var text = '霸业里程碑达成：' + def.text + (parts.length ? '（' + parts.join(' · ') + '）' : '');
+    if (note) text += ' — ' + note;
+    pushLog('第 ' + s.clock.day + ' 日 · ' + text);
+    var payload = { id: def.id, text: def.text, reward: parts.join(' · '), note: note || '' };
+    GS.emit('milestone:done', payload);
+    if (rew.gold || rew.decree) GS.emit('faction:changed', { id: player.id, op: 'milestone' });
+    return payload;
+  }
+
+  /**
+   * 事件驱动判定：kind 与配置 MILESTONES[].kind 对齐。
+   *   pass       → payload.passId 命中 target（如虎牢关）
+   *   defendHold → 设防期间击退来攻（payload.cityId 为守方城）
+   *   general    → Wave 3 招揽系统落地后 notify（当前链上该条自然保持未解锁）
+   * 只认玩家势力的战果：payload.factionId 非玩家即忽略。
+   */
+  function notify(kind, payload) {
+    var p = payload || {};
+    var player = GS.playerFaction();
+    if (!player) return [];
+    if (p.factionId && p.factionId !== player.id) return [];
+    var out = [];
+    DEFS.forEach(function (def) {
+      if (def.kind !== kind) return;
+      if (kind === 'pass' && def.target && p.passId !== def.target) return;
+      var note = kind === 'pass' ? nodeName(p.passId) + ' 已易主'
+        : kind === 'defendHold' ? nodeName(p.cityId) + ' 设防退敌'
+        : '';
+      var r = unlock(def, note);
+      if (r) out.push(r);
+    });
+    return out;
+  }
+
+  /** 每日扫描判定：计数类条件（控制 N 座城池）——挂 Clock.settleMilestone */
+  function evaluate(state) {
+    var s = state || GS.getState();
+    var player = GS.playerFaction();
+    if (!s || !player) return [];
+    var owned = (s.cities || []).filter(function (c) { return c.owner === player.id; }).length;
+    var out = [];
+    DEFS.forEach(function (def) {
+      if (def.kind !== 'cityCount') return;
+      if (owned < (def.target || 0)) return;
+      var r = unlock(def, '已据 ' + owned + ' 城');
+      if (r) out.push(r);
+    });
+    return out;
+  }
+
+  /** 视图用：链表面板数据（含奖励文案与进度） */
+  function list() {
+    var s = GS.getState();
+    return DEFS.map(function (def) {
+      var row = rowOf(s, def.id) || { done: false };
+      var rew = def.reward || {};
+      var parts = [];
+      if (rew.gold) parts.push(fmt(rew.gold) + ' 金');
+      if (rew.decree) parts.push(rew.decree + ' 政令点');
+      return { id: def.id, text: def.text, done: !!row.done, reward: parts.join(' + ') };
+    });
+  }
+
+  function progress() {
+    var arr = list();
+    return { done: arr.filter(function (m) { return m.done; }).length, total: arr.length };
+  }
+
+  global.Milestones = {
+    DEFS: DEFS,
+    notify: notify,
+    evaluate: evaluate,
+    unlock: unlock,
+    list: list,
+    progress: progress
+  };
+})(typeof window !== 'undefined' ? window : global);
+
+/**
  * 三国策略游戏 · 时钟与日结算编排（Wave 0 从 prototype.js 抽出）
  * 依赖：game-config.js（时钟参数）、game-state.js（GS.getState / emit）
  * 职责：帧循环、dt 后台限幅、accumulator 累加、暂停/倍速、settleDay 固定顺序编排。
@@ -2990,22 +3607,25 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   var DAY_MS = CFG.CLOCK.dayMs;                // 1× 下 1 游戏日毫秒（2× 减半、4× 再减半）
   var lastFrame = 0;
   var running = false;
-  var hooks = {};                              // 由装配层注入：settleEconomy/aiTick/updateMarch/checkVictory/onFrame
+  var hooks = {};                              // 由装配层注入：settleEconomy/settleDefend/settleDecree/rollEvent/aiTick/updateMarch/checkVictory/settleMilestone/onFrame
 
   /**
    * 结算单个游戏日：顺序固定，保证可回放（DEVELOPMENT-PLAN §3.2）。
-   * 各系统是可选 hook——Wave 0 只接产出/AI/行军；政令点/旬事件/胜负后续 Wave 接入。
+   * 各系统均为可选 hook，由 prototype.js 的 wire() 注入；Wave 5 起补齐防御到期与旬事件。
+   * 只在未暂停时被调用，因此事件、防御到期与里程碑天然随暂停一起停。
    */
   function settleDay() {
     var s = GS.getState();
     s.clock.day++;                             // 1. 日 +1
-    if (hooks.settleEconomy) hooks.settleEconomy(s);   // 2. 经济结算（产出）
-    if (hooks.settleDecree) hooks.settleDecree(s);     // 3. 政令点恢复（Wave 1）
-    if (hooks.rollEvent) hooks.rollEvent(s);           // 旬事件判定（Wave 5）
-    if (hooks.aiTick) hooks.aiTick(s);                 // 4. AI 决策
-    if (hooks.updateMarch) hooks.updateMarch(s);       // 5. 行军推进
-    if (hooks.checkVictory) hooks.checkVictory(s);     // 6. 胜负检查（Wave 4）
-    GS.emit('clock:tick', { day: s.clock.day });        // 7. emit（视图订阅重绘）
+    if (hooks.settleEconomy) hooks.settleEconomy(s);   // 2. 经济结算（产出，含旬事件系数）
+    if (hooks.settleDefend) hooks.settleDefend(s);     // 3. 防御姿态到期清理（Wave 5）
+    if (hooks.settleDecree) hooks.settleDecree(s);     // 4. 政令点恢复（Wave 1）
+    if (hooks.rollEvent) hooks.rollEvent(s);           // 5. 旬事件判定 + 挂起超时托管（Wave 5）
+    if (hooks.aiTick) hooks.aiTick(s);                 // 6. AI 决策
+    if (hooks.updateMarch) hooks.updateMarch(s);       // 7. 行军推进（含攻城结算）
+    if (hooks.checkVictory) hooks.checkVictory(s);     // 8. 胜负检查（Wave 4）
+    if (hooks.settleMilestone) hooks.settleMilestone(s); // 9. 里程碑扫描（Wave 5，城数类条件）
+    GS.emit('clock:tick', { day: s.clock.day });        // 10. emit（视图订阅重绘）
   }
 
   function frame(now) {
@@ -3617,6 +4237,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     cardWrap = document.getElementById('floatCard');
     // 城池数据变化时同步刷新信息卡（操作生效后卡片数值实时更新）
     GS.on('city:changed', renderCard);
+    // 每日推进后刷新「设防 / 旬事件剩余天数」等信息卡状态（结算链末尾的 clock:tick 状态已稳定）
+    GS.on('clock:tick', renderCard);
     // HUD 资源/势力即时刷新：AI 攻城易主、内政操作（税收/征兵等）都走这两个事件
     GS.on('city:changed', renderTopbar);
     GS.on('faction:changed', renderTopbar);
@@ -3660,10 +4282,13 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     // 帧循环只启一次；重开一局经 Clock.resetAccumulator 复位时间累加
     Clock.start({
       settleEconomy: settleEconomy,
+      settleDefend: settleDefendHook,            // Wave 5：防御姿态到期清零
       settleDecree: global.Command ? global.Command.settleDecree : null,  // Wave 1 政令点恢复
+      rollEvent: rollEventHook,                  // Wave 5：旬事件判定 + 挂起超时托管
       aiTick: aiTick,
       updateMarch: settleMarchHook,              // Wave 2：行军结算迁入 systems/military.js
       checkVictory: checkVictoryHook,            // Wave 4：胜负判定 + 定时存档
+      settleMilestone: settleMilestoneHook,      // Wave 5：城数类里程碑每日扫描
       onFrame: onFrame
     });
   }
@@ -3742,6 +4367,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         g = Math.round(g * (1 + (city.commerce || 0) / prod.commerceDivisor));
         f = Math.round(f * (1 + (city.agriculture || 0) / prod.agricultureDivisor));
       }
+      // Wave 5 旬事件：只按 city.mods 调产出系数（带到期日），不改粮/金/兵底数
+      if (global.Events) {
+        g = Math.round(g * global.Events.factor(city, 'gold', day));
+        f = Math.round(f * global.Events.factor(city, 'food', day));
+      }
       city.food += f;
       var fac = GS.factionById(city.owner);
       if (fac) fac.gold += g;
@@ -3807,6 +4437,22 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   function settleMarchHook() {
     Military.settleMarch();
     renderLog();
+  }
+
+  // Wave 5 三块新结算：防御到期 / 旬事件 / 里程碑扫描，各自只刷日志（城池与 HUD 由事件订阅刷新）
+  function settleDefendHook() {
+    if (Military.settleDefend) Military.settleDefend(GS_STATE);
+    renderLog();
+  }
+  function rollEventHook() {
+    if (!global.Events) return;
+    Events.settleDay(GS_STATE);
+    renderLog();
+  }
+  function settleMilestoneHook() {
+    if (!global.Milestones) return;
+    var done = Milestones.evaluate(GS_STATE);
+    if (done.length) renderLog();
   }
 
   // ---------- Wave 4 · 势力覆灭播报 / 胜负判定 / 定时存档 ----------
@@ -4120,6 +4766,12 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     document.getElementById('resTroops').textContent = fmt(troops);
     var cd = document.getElementById('cityCount');
     if (cd) cd.textContent = cities;
+    // Wave 5 霸业里程碑进度（HUD 展开区，配置链共 N 条）
+    var ms = document.getElementById('msProgress');
+    if (ms && global.Milestones) {
+      var mp = Milestones.progress();
+      ms.textContent = mp.done + '/' + mp.total;
+    }
     var fn = document.getElementById('factionName');
     if (fn) {
       fn.textContent = player ? player.name : '—';
@@ -4174,8 +4826,21 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 
     if (!isPass) {
       // 城池动态数值从 GS 取，静态辖区/相邻从 GameData 取
+      var day = GS_STATE.clock.day;
+      var dft = dyn.defend;
+      var chips = [];
+      if (dft && day <= dft.until) {
+        chips.push('<span class="ic-tag st-def">设防 +' + Math.round(dft.bonus * 100) + '% · 至第 ' + dft.until + ' 日</span>');
+      }
+      if (global.Events) {
+        global.Events.activeMods(dyn, day).forEach(function (m) {
+          chips.push('<span class="ic-tag st-mod">' + (m.kind === 'gold' ? '金钱' : '粮草') + ' ' +
+            (m.factor >= 1 ? '+' : '') + Math.round((m.factor - 1) * 100) + '% · 至第 ' + m.until + ' 日</span>');
+        });
+      }
       html += '<div class="ic-stats">' +
         stat('兵力', fmt(dyn.troops)) + stat('粮草', fmt(dyn.food)) + stat('金钱', fmt(GS.factionById(owner).gold)) + '</div>' +
+        (chips.length ? '<div class="ic-sub">状态</div><div class="ic-tags">' + chips.join('') + '</div>' : '') +
         '<div class="ic-sub">建筑</div><div class="ic-tags">' + dyn.buildings.map(function (b) { return '<span class="ic-tag">' + (b.type || b) + '</span>'; }).join('') + '</div>' +
         '<div class="ic-sub">相邻</div><div class="ic-tags">' + n.neighbors.map(function (id) {
           var nc = GD.cityById(id), np = GD.passById(id);
@@ -4451,6 +5116,41 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           return '<button class="od-btn" data-act="recruit" data-amount="' + n + '">+' + n + ' 兵</button>';
         }).join('') + '</div><div class="od-hint">耗金 0.55/兵、粮 0.35/兵；建兵舍 / 任命高魅力太守可提升单次上限。</div>';
     }
+    if (op === 'defend') {
+      var D = MIL.PARAMS.defend;
+      var day = GS.getState().clock.day;
+      var cur = city.defend || { until: 0, bonus: 0, sentries: 0, level: 0 };
+      var on = day <= cur.until;                       // 姿态是否仍在有效期内
+      var held = on ? cur.sentries : 0;                // 已布防兵力（过期即已消耗，不再计入池子）
+      var pool = city.troops + held;                   // 含已布防兵力的可动员总数（重申口径稳定）
+      var tierBtns = D.tiers.map(function (t, i) {
+        var lv = i + 1;
+        var want = Math.floor(pool * t.troopsPct);
+        var need = want - held;                        // >0 补投，<0 降档退回
+        var short = need > 0 && city.troops - need < D.minKeep;
+        var poor = f.gold < t.gold;
+        var dis = short || poor;
+        var detail = (need >= 0 ? '投 ' + fmt(need) : '退 ' + fmt(-need)) + ' 兵 · ' + fmt(t.gold) + ' 金 · 战力 +' + Math.round(t.bonus * 100) + '%';
+        var tip = t.label + '：' + detail + '（持续 ' + D.durationDays + ' 日）' + (short ? ' · 兵力不足' : '') + (poor ? ' · 金币不足' : '');
+        return '<button class="od-btn' + (on && cur.level === lv ? ' is-active' : '') + '" data-act="defend" data-level="' + lv + '"' +
+          (dis ? ' disabled' : '') + ' title="' + tip + '">' + t.label + '<i> ' + detail + '</i></button>';
+      }).join('');
+      var now = on
+        ? '当前：<b>' + (D.tiers[cur.level - 1] || D.tiers[0]).label + '</b>设防 · 守军 ' + fmt(pool) +
+          ' 兵（城内 ' + fmt(city.troops) + ' + 布防 ' + fmt(cur.sentries) + '）· 战力 +' + Math.round(cur.bonus * 100) +
+          '% · 至第 ' + cur.until + ' 日（还 ' + (cur.until - day) + ' 日）'
+        : '当前：未设防（守军战力为基础 ' + Math.round(MIL.PARAMS.defPct * 100) + '%）。';
+      var mods = global.Events ? global.Events.activeMods(city, day) : [];
+      var modText = mods.length ? '<div class="od-hint od-mods">旬事件影响：' + mods.map(function (m) {
+        return (m.kind === 'gold' ? '金币' : '粮草') + ' ' + (m.factor >= 1 ? '+' : '') + Math.round((m.factor - 1) * 100) + '%（至第 ' + m.until + ' 日）';
+      }).join(' · ') + '</div>' : '';
+      return '<div class="od-title">防守（城内 ' + fmt(city.troops) + ' 兵 · 金 ' + fmt(f.gold) + ' · 政令点 ' + CMD.costOf('defend') + '）</div>' +
+        '<div class="od-btns">' + tierBtns + '</div>' +
+        '<div class="od-hint">' + now + '</div>' + modText +
+        '<div class="od-hint">设防即扣兵扣金，持续 ' + D.durationDays + ' 日：期间敌军来攻，守军按「城内 + 布防」兵力 ×（基础 ' +
+        Math.round(MIL.PARAMS.defPct * 100) + '% + 档位加成）结算（城墙加成照常叠加）；击退时布防兵同样折损，到期兵力不退还。' +
+        '重复下令按新档刷新到期日，投兵差额多退少补。</div>';
+    }
     if (op === 'attack') {
       // 敌关/中立关：反向出兵——目标锁定本关，列出所有可达的己方出发节点（城池/己方关隘）
       if (city.isPass && city.owner !== playerId()) {
@@ -4609,6 +5309,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (btn.hasAttribute('data-rate')) params.rate = +btn.getAttribute('data-rate');
     if (btn.hasAttribute('data-type')) params.type = btn.getAttribute('data-type');
     if (btn.hasAttribute('data-amount')) params.amount = +btn.getAttribute('data-amount');
+    if (btn.hasAttribute('data-level')) params.level = +btn.getAttribute('data-level');   // 防守三档
     if (act === 'attack') {
       var cur = currentSource();
       var rev = cur && cur.isPass && cur.owner !== playerId();
@@ -4660,6 +5361,12 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (menuHost) menuHost.addEventListener('click', onMenuClick);
     resultHost = document.getElementById('resultMask');
     if (resultHost) resultHost.addEventListener('click', onMenuClick);
+    // Wave 5：旬事件浮层（新事件与每日推进都刷新，逾期托管后自动收起）+ 里程碑达成播报
+    evtHost = document.getElementById('evtPanel');
+    if (evtHost) evtHost.addEventListener('click', onEventClick);
+    GS.on('event:pending', renderEventPanel);
+    GS.on('clock:tick', renderEventPanel);
+    GS.on('milestone:done', onMilestone);
     // 右上「←」：对局中回本游戏主菜单（捕获阶段抢占，晚加载的站点 common.js 不再跳首页）
     window.addEventListener('click', onBackClick, true);
     renderOpsPanel();
@@ -4669,6 +5376,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 
   var menuHost = null;
   var resultHost = null;
+  var evtHost = null;           // Wave 5 旬事件浮层容器（非阻断，pending 为空即收起）
   var menuUi = null;            // 菜单内容层：远景 canvas 只建一次，改选势力不重画画面
   var uiInited = false;
   var pickedFaction = null;     // 标题画面直接三选一，不设二级页
@@ -4899,6 +5607,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     closeMenu();
     global.Prototype.renderTopbar();
     renderOpsPanel();
+    renderEventPanel();                        // 读档回来可能仍有待办旬事件
     if (msg) toast(msg);
   }
 
@@ -4930,6 +5639,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   /** 结算界面「再来一局」/「回主菜单」：收起结算层，回到标题画面 */
   function openMenu() {
     if (resultHost) resultHost.classList.remove('open');
+    if (evtHost) { evtHost.classList.remove('open'); evtHost.innerHTML = ''; }   // 标题画面不留对局浮层
     // 标题画面即「不在对局中」：HUD、城池卡、速度控件一并让位（与 closeMenu 对称）
     document.body.classList.remove('game-active');
     renderMenu();
@@ -4944,6 +5654,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   function showResult(payload) {
     var res = document.getElementById('resultMask');
     if (!res) return;
+    if (evtHost) { evtHost.classList.remove('open'); evtHost.innerHTML = ''; }   // 终局即冻结，待办不再弹窗
     var s = GS.getState();
     var player = GS.playerFaction();
     var counts = {};
@@ -4975,9 +5686,76 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     res.classList.add('open');
   }
 
+  // ---------- Wave 5 · 旬事件浮层与里程碑反馈 ----------
+  // 非阻断式浮层：实时制下不冻结时间，不处置则 autoAfterDays 日后按默认选项托管了结。
+  // 视图只调 Events.resolve（系统层改状态并 emit），自身不写 GameState。
+  function optionBrief(o) {
+    var bits = [];
+    if (o.goldCost) bits.push('−' + fmt(o.goldCost) + ' 金');
+    if (o.morale) bits.push('民心 ' + (o.morale > 0 ? '+' : '') + o.morale);
+    (o.mods || []).forEach(function (m) {
+      bits.push((m.kind === 'gold' ? '金币' : '粮草') + ' ' + (m.factor >= 1 ? '+' : '') +
+        Math.round((m.factor - 1) * 100) + '% · ' + m.days + ' 日');
+    });
+    return bits.join(' · ');
+  }
+
+  function renderEventPanel() {
+    var el = document.getElementById('evtPanel');
+    if (!el) return;
+    var list = global.Events ? global.Events.pending() : [];
+    var s = GS.getState();
+    if (!list.length || !s || s.status !== 'playing') { el.classList.remove('open'); el.innerHTML = ''; return; }
+    var ev = list[0];
+    var left = (global.Events.PARAMS.autoAfterDays || 3) - (s.clock.day - ev.day);
+    el.innerHTML =
+      '<div class="evt-head"><span class="evt-name">' + ev.name + '</span>' +
+        '<span class="evt-meta">第 ' + ev.day + ' 日 · ' + ev.cityName + '</span>' +
+        (list.length > 1 ? '<span class="evt-queue">待办 ' + list.length + ' 件</span>' : '') + '</div>' +
+      '<div class="evt-text">' + ev.text + '</div>' +
+      '<div class="evt-btns">' + ev.options.map(function (o, i) {
+        var brief = optionBrief(o);
+        return '<button class="px-btn evt-opt" data-ev="' + ev.id + '" data-opt="' + i + '">' +
+          '<b>' + o.text + '</b>' + (brief ? '<em>' + brief + '</em>' : '') +
+          (o.default ? '<i class="evt-def">默认</i>' : '') + '</button>';
+      }).join('') + '</div>' +
+      '<div class="evt-foot"><span>不处置将于 ' + Math.max(0, left) + ' 日后按默认了结</span>' +
+        '<button class="evt-skip" data-ev-skip="1">全部忽略</button></div>';
+    el.classList.add('open');
+  }
+
+  function onEventClick(e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    if (!global.Events) return;
+    if (btn.hasAttribute('data-ev-skip')) {
+      var r = global.Events.skipAll(GS.getState());
+      toast(r.msg);
+      if (r.count) { global.Prototype.renderTopbar(); renderOpsPanel(); }
+      renderEventPanel();
+      return;
+    }
+    var id = btn.getAttribute('data-ev');
+    if (!id) return;
+    var res = global.Events.resolve(GS.getState(), { id: id, option: +btn.getAttribute('data-opt') });
+    toast(res.msg || (res.ok ? '已处置' : '事件已失效'));
+    if (res.ok) {
+      global.Prototype.renderTopbar();
+      renderOpsPanel();
+    }
+    renderEventPanel();
+  }
+
+  function onMilestone(p) {
+    toast('霸业里程碑 · ' + p.text + (p.reward ? '（' + p.reward + '）' : ''));
+    if (global.Prototype) global.Prototype.renderTopbar();
+    renderOpsPanel();
+  }
+
   global.ViewUI = {
     init: init,
     renderOpsPanel: renderOpsPanel,
+    renderEventPanel: renderEventPanel,
     renderMenu: renderMenu,
     startGame: startGame,
     resumeGame: resumeGame,

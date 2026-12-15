@@ -64,6 +64,8 @@
     cardWrap = document.getElementById('floatCard');
     // 城池数据变化时同步刷新信息卡（操作生效后卡片数值实时更新）
     GS.on('city:changed', renderCard);
+    // 每日推进后刷新「设防 / 旬事件剩余天数」等信息卡状态（结算链末尾的 clock:tick 状态已稳定）
+    GS.on('clock:tick', renderCard);
     // HUD 资源/势力即时刷新：AI 攻城易主、内政操作（税收/征兵等）都走这两个事件
     GS.on('city:changed', renderTopbar);
     GS.on('faction:changed', renderTopbar);
@@ -107,10 +109,13 @@
     // 帧循环只启一次；重开一局经 Clock.resetAccumulator 复位时间累加
     Clock.start({
       settleEconomy: settleEconomy,
+      settleDefend: settleDefendHook,            // Wave 5：防御姿态到期清零
       settleDecree: global.Command ? global.Command.settleDecree : null,  // Wave 1 政令点恢复
+      rollEvent: rollEventHook,                  // Wave 5：旬事件判定 + 挂起超时托管
       aiTick: aiTick,
       updateMarch: settleMarchHook,              // Wave 2：行军结算迁入 systems/military.js
       checkVictory: checkVictoryHook,            // Wave 4：胜负判定 + 定时存档
+      settleMilestone: settleMilestoneHook,      // Wave 5：城数类里程碑每日扫描
       onFrame: onFrame
     });
   }
@@ -189,6 +194,11 @@
         g = Math.round(g * (1 + (city.commerce || 0) / prod.commerceDivisor));
         f = Math.round(f * (1 + (city.agriculture || 0) / prod.agricultureDivisor));
       }
+      // Wave 5 旬事件：只按 city.mods 调产出系数（带到期日），不改粮/金/兵底数
+      if (global.Events) {
+        g = Math.round(g * global.Events.factor(city, 'gold', day));
+        f = Math.round(f * global.Events.factor(city, 'food', day));
+      }
       city.food += f;
       var fac = GS.factionById(city.owner);
       if (fac) fac.gold += g;
@@ -254,6 +264,22 @@
   function settleMarchHook() {
     Military.settleMarch();
     renderLog();
+  }
+
+  // Wave 5 三块新结算：防御到期 / 旬事件 / 里程碑扫描，各自只刷日志（城池与 HUD 由事件订阅刷新）
+  function settleDefendHook() {
+    if (Military.settleDefend) Military.settleDefend(GS_STATE);
+    renderLog();
+  }
+  function rollEventHook() {
+    if (!global.Events) return;
+    Events.settleDay(GS_STATE);
+    renderLog();
+  }
+  function settleMilestoneHook() {
+    if (!global.Milestones) return;
+    var done = Milestones.evaluate(GS_STATE);
+    if (done.length) renderLog();
   }
 
   // ---------- Wave 4 · 势力覆灭播报 / 胜负判定 / 定时存档 ----------
@@ -567,6 +593,12 @@
     document.getElementById('resTroops').textContent = fmt(troops);
     var cd = document.getElementById('cityCount');
     if (cd) cd.textContent = cities;
+    // Wave 5 霸业里程碑进度（HUD 展开区，配置链共 N 条）
+    var ms = document.getElementById('msProgress');
+    if (ms && global.Milestones) {
+      var mp = Milestones.progress();
+      ms.textContent = mp.done + '/' + mp.total;
+    }
     var fn = document.getElementById('factionName');
     if (fn) {
       fn.textContent = player ? player.name : '—';
@@ -621,8 +653,21 @@
 
     if (!isPass) {
       // 城池动态数值从 GS 取，静态辖区/相邻从 GameData 取
+      var day = GS_STATE.clock.day;
+      var dft = dyn.defend;
+      var chips = [];
+      if (dft && day <= dft.until) {
+        chips.push('<span class="ic-tag st-def">设防 +' + Math.round(dft.bonus * 100) + '% · 至第 ' + dft.until + ' 日</span>');
+      }
+      if (global.Events) {
+        global.Events.activeMods(dyn, day).forEach(function (m) {
+          chips.push('<span class="ic-tag st-mod">' + (m.kind === 'gold' ? '金钱' : '粮草') + ' ' +
+            (m.factor >= 1 ? '+' : '') + Math.round((m.factor - 1) * 100) + '% · 至第 ' + m.until + ' 日</span>');
+        });
+      }
       html += '<div class="ic-stats">' +
         stat('兵力', fmt(dyn.troops)) + stat('粮草', fmt(dyn.food)) + stat('金钱', fmt(GS.factionById(owner).gold)) + '</div>' +
+        (chips.length ? '<div class="ic-sub">状态</div><div class="ic-tags">' + chips.join('') + '</div>' : '') +
         '<div class="ic-sub">建筑</div><div class="ic-tags">' + dyn.buildings.map(function (b) { return '<span class="ic-tag">' + (b.type || b) + '</span>'; }).join('') + '</div>' +
         '<div class="ic-sub">相邻</div><div class="ic-tags">' + n.neighbors.map(function (id) {
           var nc = GD.cityById(id), np = GD.passById(id);

@@ -302,6 +302,9 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
   box-shadow: 2px 2px 0 var(--px-ink);
 }
 .ic-tag.alt { background: var(--px-white); color: var(--px-ink); }
+/* Wave 5 城池状态标签：设防姿态（绿）与旬事件产出修正（金），与建筑/相邻标签区分开 */
+.ic-tag.st-def { background: var(--px-forest); color: var(--px-paper); }
+.ic-tag.st-mod { background: var(--px-gold); color: var(--px-ink); }
 .ic-note { font-size: 11px; color: var(--px-ink); line-height: 1.7; margin-top: 6px; }
 
 /* ---------------------------------------------------------------------------
@@ -392,6 +395,9 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 .od-pick .od-numrow { margin-top: 0; }
 .od-pick .od-btns { margin-top: 5px; }
 .od-hint { margin-top: 5px; font-size: 9.5px; line-height: 1.5; color: var(--px-slate); }
+/* 防守面板里的旬事件影响行：与说明文字区分，数值随事件即时变化 */
+.od-hint.od-on b { color: var(--px-red); }
+.od-hint.od-mods { color: var(--px-gold); }
 .op-empty { font-size: 10px; color: var(--px-slate); text-align: center; padding: 6px; }
 
 /* 帮助面板（模态框，含事件日志） */
@@ -509,6 +515,39 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* Wave 5 · 旬事件浮层：舞台坐标系顶部居中，非阻断（实时制不冻结时间，不处置也会按默认选项托管）。
+   z-index 高于右侧信息卡/右下浮层(20)，低于终局结算(118)/主菜单(120)/帮助(135)。
+   宽度避开右侧卡片（100% − 200px），窄屏自动收窄，绝不遮满地图。 */
+.evt-panel {
+  position: absolute; left: 50%; top: 6px; z-index: 25;
+  transform: translateX(-50%);
+  display: none; width: min(340px, calc(100% - 190px));
+  padding: 7px 9px 8px; font-size: 10.5px; line-height: 1.5;
+}
+.evt-panel.open { display: block; }
+.evt-head { display: flex; align-items: baseline; gap: 6px; margin-bottom: 3px; }
+.evt-name { font-size: 12px; font-weight: bold; color: var(--px-red); }
+.evt-meta { color: var(--px-slate); font-size: 9.5px; }
+.evt-queue {
+  margin-left: auto; padding: 1px 5px; font-size: 9px;
+  background: var(--px-ink); color: var(--px-gold);
+}
+.evt-text { color: var(--px-ink); margin-bottom: 6px; }
+.evt-btns { display: flex; flex-direction: column; gap: 4px; }
+.evt-opt {
+  display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+  text-align: left; font-size: 10.5px; padding: 5px 7px; cursor: pointer;
+}
+.evt-opt b { color: var(--px-ink); }
+.evt-opt em { font-style: normal; font-size: 9px; color: var(--px-slate); }
+.evt-opt .evt-def { font-style: normal; font-size: 8.5px; color: var(--px-gold); margin-left: auto; }
+.evt-foot {
+  display: flex; align-items: center; gap: 6px; margin-top: 6px;
+  padding-top: 5px; border-top: 1px dashed var(--px-wood);
+  font-size: 9px; color: var(--px-slate);
+}
+.evt-foot .evt-skip { margin-left: auto; padding: 3px 7px; font-size: 9.5px; cursor: pointer; }
+
 /* ---------------------------------------------------------------------------
    Wave 4 · 主菜单 / 开局选势力 / 终局结算
    全屏 mask 复用 help-mask 的像素模态外观；开局前隐藏对局控件（HUD/右上/卡片/右下浮层），
@@ -518,7 +557,8 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 body:not(.game-active) .hud,
 body:not(.game-active) .float-tr,
 body:not(.game-active) .float-card,
-body:not(.game-active) .float-br { display: none; }
+body:not(.game-active) .float-br,
+body:not(.game-active) .evt-panel { display: none; }
 
 /* 主菜单 = 像素标题画面（全屏铺底美术 + 一屏排布，无上下滚动） */
 .main-mask {
