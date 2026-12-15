@@ -62,13 +62,14 @@
 | `js/systems/talent.js` | 新增 | 登用/任命/五维特技生效 |
 | `js/systems/diplomacy.js` | 新增 | 关系值/宣战/停战/同盟/请求攻击 |
 | `js/systems/tech.js` | 新增 | 2 系 2 级方策 |
-| `js/systems/events.js` | 新增 | 旬事件（立项第十章增强①）+ 里程碑 |
+| `js/systems/events.js` | 新增·Wave 5 已交付 | 旬事件（立项第十章增强①）：判定/挂起队列/托管了结/产出系数读取 |
+| `js/systems/milestones.js` | 新增·Wave 5 已交付 | 霸业里程碑（增强③）：`notify` 事件驱动 + `evaluate` 每日扫描 + 奖励与进度（自 `events.js` 单独拆出，见 Wave 5 实施记录） |
 | `js/ai.js` | 新增（升级 `aiTick`） | 独立计时器、加权评分、难度档、外交权重 |
 | `js/storage.js` | 新增·Wave 4 已交付 | 对外 `GameSave`（不覆盖原生 `window.Storage`）：定时/关键操作存档、版本校验、存档摘要 |
 | `js/view-map.js` | 新增（从 prototype 抽） | 地形/道路/桥/领土/城关/选中角标/装裱绘制 |
 | `js/view-ui.js` | 新增 | HUD/城池面板/操作面板/主菜单（选势力·继续·删除存档）/终局结算/武将面板/外交面板/事件日志 |
 | `js/main.js` | 新增 | 装配：建状态 → 挂系统 → 订阅视图 → 启动时钟 |
-| `js/prototype.js` | 临时兼容层 | Wave 0–1 保留代理，Wave 5 后移除 |
+| `js/prototype.js` | 临时兼容层 | Wave 0–1 保留代理；**（2026-12-15 修正）Wave 5 未移除**——它仍是实际装配层（`Clock` 钩子注入、HUD/信息卡/日志/toast、`settleEconomy` 与 `renderCard`），拆到 `main.js` 的收敛留待后续波次，避免与本波玩法改动混成一次大重构 |
 | `tools/build-index.js` | 改造 | 登记上述模块；移除硬编码操作按钮的 toast 占位 |
 
 ---
@@ -94,7 +95,8 @@ GameState = {
     id, owner, population, commerce, agriculture, morale,
     troops, food, defense, buildings: [{ type, level }],
     governorId,
-    defend: { until: 0, bonus: 0, sentries: 0 }   // Wave 5 防守指令：until=姿态到期游戏日(0=未设防)，bonus=守军战力加成，sentries=已投入修筑的兵力
+    defend: { until: 0, bonus: 0, sentries: 0 }   // Wave 5 防守指令：until=姿态到期游戏日(0=未设防)，bonus=守军战力加成，sentries=已投入修筑的兵力（守军 = troops + sentries）
+    mods: [{ kind, factor, until, label }]        // Wave 5 旬事件：kind='food'|'gold' 的产出系数修正，同类叠乘，day > until 即被清理
   }],
   generals: [{                              // 由 generals-data.js 静态模板实例化
     id, name, spriteKey, role, factionId | null,  // null = 在野；role=霸主/谋臣/猛将/名将/都督/群雄
@@ -161,7 +163,7 @@ function frame(now) {
 }
 ```
 
-`settleDay()` 顺序必须固定，保证可回放：`日+1 → 经济结算 → 政令点恢复 → 旬事件判定 → AI 决策 → 行军推进 → 胜负检查 → emit`。
+`settleDay()` 顺序必须固定，保证可回放。**（Wave 5 起实测为 10 步）**：`日+1 → 经济结算（含旬事件产出系数）→ 防御姿态到期清零 → 政令点恢复 → 旬事件判定 → AI 决策 → 行军推进 → 胜负检查 → 霸业里程碑扫描 → emit('clock:tick')`。整条链只在未暂停时执行，因此经济、事件、防御到期、里程碑一律随暂停冻结；`clock:tick` 是视图唯一的每日重绘信号（HUD、信息卡、事件浮层订阅它）。
 
 ### 3.3 政令点指令层（立项 4.2 + 第十章 10.4 修正）
 
@@ -170,12 +172,15 @@ function frame(now) {
 - 指令统一入口 `command.issue(type, params)`：校验政令点 → 扣点 → 调对应 system → `emit`。
 - AI 走同一入口（用 `faction.isPlayer` 区分但不绕过校验），保证公平。
 
-### 3.4 旬事件（第十章增强①）
+### 3.4 旬事件（第十章增强①）✅ 已实施（Wave 5，2026-12-15）
 
-- 配置表 `EVENT_DEFS = [{ id, atXun, weight, condition, choices:[{text, effect}] }]`，集中管理。
-- `settleDay()` 在每旬（日 1/11/21…）调用 `events.roll()`：按权重与条件命中 → 写入 `GS.events.pending` → `emit('event:pending')`。
-- 事件效果只改**产出系数**，不直接改资源底数，避免数值失控。
-- 暂停时事件不推进，与时钟一致。
+- 配置表落在 `game-config.js` 的 `EVENTS` 分区（原计划的 `EVENT_DEFS`）：`{ xunDays, chance, pendingCap, autoAfterDays, defs:[{ id, name, weight, target, when:{minDay,goldMin,building}, text, options:[{ text, default, goldCost, morale, mods, log }] }] }`，6 类事件（流民投奔 / 商队过境 / 疫病流行 / 黄巾余党 / 名士求见 / 天灾歉收）。
+- `systems/events.js` 的 `settleDay(state)` 在每旬首日（日 1/11/21…）先过 `chance`（当前 0.55，即约 55% 的旬有事件、其余旬平静），再按权重与条件命中 → 玩家事件写入 `GS.events.pending` → `emit('event:pending')`；同旬每势力最多 1 件。
+- 事件效果只写 **`city.mods`（产出系数，带 `until` 到期日）与民心**，不直接改粮/兵底数；同类修正**叠乘**，经济结算经 `Events.factor(city,'food'|'gold',day)` 读取，过期由 `prune()` 清理。
+- **非阻断浮层**（`#evtPanel`）而非模态：实时制不冻结时间，玩家不处置也有三条兜底——逾期 `autoAfterDays` 日、待办超 `pendingCap` 挤掉最早一件、点「全部忽略」，一律按配置 `default` 选项了结并在日志前标注原因。
+- AI 两家走同一判定，只是不入队、不弹窗，直接按默认选项生效；三方已了结事件共用 `events.history`（上限 24 条，按 `factionId` 区分）。
+- 挂起事件连选项效果一起快照进 `pending`，读档后可独立处置，不依赖配置对象存活。
+- 暂停时事件不推进（含逾期计时），与时钟一致。
 
 ### 3.5 存档（M7）✅ 已实施（Wave 4，2026-12-14）
 
@@ -185,20 +190,22 @@ function frame(now) {
 - 读档后默认暂停，由玩家决定何时继续。**（2026-12-14 修订）开局不再暂停**：标题画面点「开局」即以 1× 流动，玩家要布置随时点 `⏸`；原"开局暂停等布置"实测让玩家误以为游戏没开始（第 1 日静止 + 右下浮层横屏默认收起，够不到速度档）。
 - 存储层对外命名空间是 `GameSave`（`js/storage.js`），不占用浏览器原生 `window.Storage`；后端可 `setBackend()` 注入，Node 校验用内存对象跑同一套逻辑。
 
-### 3.6 防守指令（Wave 5，玩家主动守城）
+### 3.6 防守指令（Wave 5，玩家主动守城）✅ 已实施（2026-12-15）
 - **定位**：补齐灰显的 `defend` 图标，让玩家能主动降低城池被攻破风险；与 Wave 5 里程碑"守住一次进攻"配套，也是 Wave 6 AI"防守阶段"的前置（AI 届时走同一指令入口）。
 - **入口**：点己方城 → 防守图标（`data-op="defend"`）→ 参数面板（三档投入 + 确认）→ `Command.issue('defend', { cityId, level })`。`COSTS.defend = 1` 已在 `command.js` 预留，无需改政令点表。
-- **投入与加成**（常量集中在 `military.js` 顶部 `PARAMS.defend`，便于调参）：
+- **投入与加成**（常量集中在 `game-config.js` 的 `MILITARY.defend`——遵循 §3.8 配置中心原则，`military.js` 只读不算数值）：
 
-  | 档位 | 投入兵力 | 金币消耗 | 守军战力加成 | 持续 |
+  | 档位 | 投入兵力 | 金币消耗 | 守军战力系数 | 持续 |
   | --- | --- | --- | --- | --- |
-  | 警戒 | 城内 10% | 200 | `defPct +0.10` | 10 日 |
-  | 固守 | 城内 20% | 500 | `defPct +0.20` | 10 日 |
-  | 死守 | 城内 30% | 1000 | `defPct +0.30` | 10 日 |
+  | 警戒 | 守备池 10% | 200 | `defPct +0.10`（0.5→0.6） | 10 日 |
+  | 固守 | 守备池 20% | 500 | `defPct +0.20`（0.5→0.7） | 10 日 |
+  | 死守 | 守备池 30% | 1000 | `defPct +0.30`（0.5→0.8） | 10 日 |
 
-- **效果**：下令即扣兵扣金并置 `city.defend = { until: day + 10, bonus, sentries }`；在 `settleMarch()` 结算攻城时，若 `day <= city.defend.until` 则守方战力用 `(defPct + city.defend.bonus)`，否则退回基础 `defPct`（城墙 `wallBonus` 照常叠加）。到期清零 `defend`，不退还投入兵力（修筑/布防消耗）。
-- **约束**：仅己方城可设防；投兵后城内至少留 1 兵（防搬空）；重复下令允许（刷新档位与到期日，兵力差额多退少补）；关隘暂不支持（沿用天险固定加成，避免双加成）。
-- ** milestones 联动**：设防期间（未到期）成功击退一次进攻 → 解锁 Wave 5"守住一次进攻"里程碑。
+- **效果**：下令即扣兵扣金并置 `city.defend = { level, until: day + durationDays, bonus, sentries }`。`settleMarch()` 结算攻城时，若 `day <= until` 则 **守军 = `city.troops + defend.sentries`（城内 + 布防，兵力守恒）**，战力 = 守军 × `(defPct + bonus)` +（有城墙则 `wallBonus`）；未设防或已到期退回 `troops × defPct`。击退时城内兵力与布防兵**同折至 `loseDefenderPct`**；**城破即姿态清零**（新主不继承）；到期由 `Military.settleDefend()` 清零且**不退还投入兵力**（修筑布防是一次性消耗）。
+  - 口径修正记录：初版按 `city.troops × (defPct + bonus)` 结算，导致"投兵反而削base"——固守与死守的守力同为 1.12×基线、死守被严格支配，故改为守军含布防兵，三档守力回到 1.2×/1.4×/1.6× 单调递增。
+- **约束**：仅己方城可设防；投兵后城内至少留 `minKeep = 1` 兵（防搬空，空城直接拒绝）；重复下令允许（刷新档位与到期日，兵力差额多退少补，**金币按新档全额重付**防零成本续期）；关隘不支持（沿用天险固定加成，避免双加成）。
+- **里程碑联动**：设防期间（未到期）成功击退一次进攻 → `Milestones.notify('defendHold')` 解锁"守住一次进攻"；`military.js` 运行时惰性取全局 `Milestones`，与内联顺序解耦。
+- **界面**：`view-ui.js` 的 `defend` 分支渲染三档按钮（含投/退兵、耗金、加成、置灰原因）+ 当前姿态行 + 旬事件影响行；信息卡（`prototype.js` `renderCard`）出现 `设防 +N% · 至第 X 日` 状态标签，并订阅 `clock:tick` 保证剩余天数按日刷新。
 - **AI 侧边界**：本波次只做玩家指令；Wave 6 的 AI"防守阶段"再复用同一 `defend` 处理器（AI 选薄弱城设防），不在本波次实现。
 
 ### 3.7 人才与外交（Wave 3）
@@ -454,6 +461,22 @@ function frame(now) {
 - **验收**：点己方城 → 防守图标可点 → 选档确认后扣兵扣金、城池进入防御姿态 → AI/玩家来攻时守军战力按加成后数值结算（日志体现）→ 10 日后姿态自动失效、数值回落；重复下令/留兵下限/非己方城/政令点不足均正确拒绝且不扣点；存档读档后防御姿态与到期日保留。挂 4× 倍速不操作时，每旬仍有事件弹出并需处置；里程碑按条件解锁（含设防击退）；事件与防御到期均随暂停一起停。
 - **风险**：防守过强导致 AI 永远打不下玩家城 → 加成上限 0.30 + 持续 10 日 + 投兵扣金三重成本，跑 30 日对照确认攻守平衡；事件打断过快 → 同旬最多 1 件，且提供"全部忽略"托管开关。
 
+> **✅ 实施记录（2026-12-15）**：Wave 5 已完成并通过验收（新增 `tools/verify-wave5.js` 159 项 + 既有 100 / 13 / 75 项回归全 PASS + 页面内 38 项 DOM/几何断言，后者经内置浏览器 `evaluateScript` 逐项跑，非落盘脚本）。
+> - **实际落点**：
+>   1. **配置层**（`game-config.js`）：`MILITARY.defend = { durationDays: 10, tiers: [警戒 10%/200金/+0.10，固守 20%/500/+0.20，死守 30%/1000/+0.30], minKeep: 1 }`；新增 `EVENTS` 分区（`xunDays: 10, chance: 0.55, pendingCap: 3, autoAfterDays: 3` + 6 条 defs，每条带 `weight/target/when/options`）；`MILESTONES` 扩 `kind/target/reward` 四字段；`OPS.defend.enable` 转 true；`STARTING.stateVersion` 2→3（新字段使旧档不兼容，按 §2.1 预授权升版）。
+>   2. **状态层**（`game-state.js`）：`buildCities()` 每城新增 `defend: { until: 0, bonus: 0, sentries: 0 }` 与 `mods: []`；`restoreState()` 补 `events.pending/history` 数组兜底，并为旧结构逐城补默认。
+>   3. **系统层**：`systems/military.js` 新增 `defend()`（校验链 → 扣金扣兵 → 置姿态 → `pushLog` → `emit('city:changed')`）、`CMD.register('defend')`、`settleDefend()`（`day > until` 清零、不退还兵力、幂等）；`settleMarch()` 城池分支读姿态加成并在击退处 `notify('defendHold')`、破城处清零姿态，关隘分支保持天险口径。新增 `systems/events.js`（`settleDay/resolve/skipAll/pending/factor/activeMods/prune` + 可注入 `setRng`）与 `systems/milestones.js`（`notify/evaluate/unlock/list/progress`）。
+>   4. **时钟层**（`clock.js`）：`settleDay()` 由 8 步扩为 10 步，新增 `settleDefend` / `rollEvent` / `settleMilestone` 三个钩子，顺序与 §3.2 一致；三钩子均由 `prototype.js` 注入并各自 `renderLog()`。
+>   5. **装配与视图**：`prototype.js` 的 `settleEconomy()` 在税率/开发度之后乘上 `Events.factor(...)`（金/粮各一次），`renderCard()` 增加「设防 / 旬事件」状态标签并订阅 `clock:tick` 逐日刷新；`view-ui.js` 新增 `defend` 分支面板（三档 + 当前姿态 + 事件影响 + 规则说明）、`#evtPanel` 非阻断浮层（`renderEventPanel` / `onEventClick` / `optionBrief`）与 `onMilestone` Toast，HUD 展开区新增 `#msProgress` 霸业计数；`build-index.js` 登记 2 个新模块（14 → 16 个 JS，内联在 `victory` 之后、`clock` 之前）、新增 `#evtPanel` 节点、HUD 霸业 chip 与帮助面板「防守 · 旬事件 · 霸业里程碑」小节（全部数值由配置插值，无写死文案）；`prototype.css` 加 `.evt-panel` 系列（顶部居中、宽度 `min(340px, 100% − 190px)` 避让信息卡、菜单态隐藏）与 `.ic-tag.st-def/.st-mod`。
+> - **与设计的偏差（4 处）**：
+>   1. **里程碑单独成文件** `systems/milestones.js`（计划文件清单只列 `systems/events.js`）：`events.js` 同时承担随机事件与进度链会是双职责，违反 §0 原则 2；已在模块头注释记录该偏离。
+>   2. **设防常量位置**从"军事模块顶部 `PARAMS.defend`"改为 `CFG.MILITARY.defend`，遵循 §3.8 配置中心原则（模块只读配置）。
+>   3. **守军口径修正**：首版按 `city.troops × (defPct + bonus)` 结算，投兵反而压低 base，算下来固守与死守守力同为 1.12× 基线（死守被严格支配）。改为 `守军 = 城内 + 布防`，三档守力回到 1.2×/1.4×/1.6× 单调递增，同时明确"击退时布防兵同折损、城破姿态清零"（详见 §3.6）。
+>   4. **`chance` 与验收措辞对齐**：验收原文"每旬仍有事件弹出"实为**旬首日 55% 概率命中、同旬最多 1 件**（保持"某一旬平静"的节奏感）。帮助面板与 `OPERATIONS.md §12` 已按配置写出概率与额外条件（市场/势力金门槛），不再表述为"每旬必弹"。
+> - **验证**：`tools/verify-wave5.js` 159 项覆盖 9 节——配置与状态骨架、防守指令三档投入与四类拒绝（非己方城 / 关隘 / 档位无效 / 空城留兵下限 / 金币不足 / 政令点不足，逐条断言拒绝后金・点・兵・姿态四项不变）、多退少补与 `sentries + troops = 池子` 不变量、`settleMarch` 加成翻转胜败与击退折损/城破清姿态/里程碑解锁、到期清理幂等且不退还、旬事件 roll→pending→resolve→factor→逾期/超上限/全部忽略三种托管→AI 即时生效、里程碑 notify/evaluate/奖励夹取/幂等/非玩家忽略、存档往返与旧结构补默认、Clock 十步顺序与暂停冻结。既有 `verify-military` 100 / `verify-routes` 13 / `verify-wave4` 75 无回归；页面内断言：防守图标启用、三档按钮文案与置灰、点档后扣金扣点置姿态、信息卡标签、HUD 霸业 0/4→1/4、事件浮层几何（在舞台内、不与信息卡重叠）与处置/托管/收起、回主菜单浮层隐藏。
+> - **实测中修掉的问题**：① 回归脚本首版把设防靶城划给玩家后又用玩家军队去打它，`settleMarch` 走「进驻」分支根本没打——改为「玩家城设防 + AI 军来攻」；② `troops = 0` 断言写反，实际留兵下限正确拒绝，已改断言拒绝且不扣金/点；③ 五城里程碑第二段循环重复计入已属玩家的城（实际只 4 城），加 `x.owner !== pf.id` 条件；④ 信息卡「余 0 日」读起来像已过期，统一改为「至第 N 日」。
+> - **遗留**：① 事件浮层与防守面板的**视觉截图**仍受限于内置浏览器面板未可见（`visibilityState = hidden` 时 `screenshot` 报 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`），已用 `getBoundingClientRect` + `getComputedStyle` 几何/状态断言替代；② `first_general` 里程碑要等 Wave 3 人才系统接上 `notify('general')`，当前自然保持锁定；③ AI 主动设防按 §3.6 留给 Wave 6；④ 30 日攻守平衡对照建议与 Wave 6 AI 改造一并跑；⑤ §1 架构表原写「`prototype.js` Wave 5 后移除」，实际本波仍由它承担装配（新增三钩子 + `Events.factor` 接入经济结算），已把该行修正为"装配层保留、抽 `main.js` 另行收敛"。未提交。
+
 ### Wave 6 · 深度后置：AI 加权 + 难度 + 科技（M6/M5）
 - **目标**：AI 从"硬编码两家 + 随机"升级为可调参状态机；科技补齐。
 - **依赖**：Wave 1–3。
@@ -479,7 +502,7 @@ function frame(now) {
 
 > 注意：Windows 环境 `python -m http.server` 不可用（exit 127），实测用 Node 静态服务或直接打开 `index.html`（单文件自包含，双击即可运行）。
 >
-> 现有 Node 校验脚本：`tools/verify-routes.js`（路网同源审计：视觉边集合 = 逻辑边集合、无幽灵穿越、`link` ⇔ `neighbors` 对齐、`connects` 派生、占关 vs 绕行门控代价（三边关按「≥ +8 日或不通」、中原要冲按「绕行 > 经关」分层，见 §3.14）、国境门户只经关隘、三方陆上接触面唯一，13 项 + 7 段诊断，**改地图坐标/邻接表必先跑**）、`tools/verify-military.js`（数据/势力城数与地理分区/寻路与关隘门控/`routeBlockers`/行军结算/指令入口，100 项）、`tools/verify-wave4.js`（开局选势力/存档往返与校验/读档补默认/胜负判定分支/开局即流动与 AI 行动面，75 项）。三者都只 require 纯逻辑模块，不依赖 DOM（`verify-wave4.js` 对 `prototype.js` 只做源码文本断言，不加载）；新增波次按同样口径补脚本并把项数写进实施记录。
+> 现有 Node 校验脚本：`tools/verify-routes.js`（路网同源审计：视觉边集合 = 逻辑边集合、无幽灵穿越、`link` ⇔ `neighbors` 对齐、`connects` 派生、占关 vs 绕行门控代价（三边关按「≥ +8 日或不通」、中原要冲按「绕行 > 经关」分层，见 §3.14）、国境门户只经关隘、三方陆上接触面唯一，13 项 + 7 段诊断，**改地图坐标/邻接表必先跑**）、`tools/verify-military.js`（数据/势力城数与地理分区/寻路与关隘门控/`routeBlockers`/行军结算/指令入口，100 项）、`tools/verify-wave4.js`（开局选势力/存档往返与校验/读档补默认/胜负判定分支/开局即流动与 AI 行动面，75 项）、`tools/verify-wave5.js`（防守指令三档投入与拒绝路径/多退少补不变量/结算读加成与城破与里程碑联动/到期清理/旬事件全链与三种托管/里程碑两类判定/存档承载新字段/Clock 十步顺序与暂停冻结，159 项）。五者都只 require 纯逻辑模块，不依赖 DOM（`verify-wave4.js` 对 `prototype.js` 只做源码文本断言，不加载；`verify-wave5.js` 同样不加载 `prototype.js` / `view-ui.js`，时钟用例只 stub `requestAnimationFrame` 并注入钩子以驱动单帧结算）；新增波次按同样口径补脚本并把项数写进实施记录。
 
 ---
 
@@ -519,17 +542,17 @@ Wave 0 (地基)
 - [x] **Wave 2**：玩家出兵可见行军、抵达结算、易主涂色；与 AI 共用逻辑（2026-12-13）
 - [ ] **Wave 3**：40+ 武将池（12 专属立绘+通用换色）可登用/任命；五维影响数值；结盟改变 AI
 - [x] **Wave 4**：主菜单可选势力开局；存档可读且恢复玩家势力；胜负可判；版本校验有效（2026-12-14）
-- [ ] **Wave 5**：防守指令扣兵扣金/加成结算/到期失效/存档保留；旬事件按权触发需处置；里程碑（含设防击退）解锁；随暂停停
+- [x] **Wave 5**：防守指令扣兵扣金/加成结算/到期失效/存档保留；旬事件按权触发需处置；里程碑（含设防击退）解锁；随暂停停（2026-12-15）
 - [ ] **Wave 6**：AI 加权/难度可辨；科技加成生效
 
 ---
 
 ## 9. 下一步
 
-Wave 0、1、2、4 均已完成（见各自实施记录）：玩家能选势力开局、走内政与出兵扩张、被自动存档兜住进度，并在一局结束时看到明确结算——**"完整一局"已可交付**。剩余波次都不阻塞交付。
+Wave 0、1、2、4、5 均已完成（见各自实施记录）：玩家能选势力开局、走内政与出兵扩张、设防守住攻势、每旬处置随机事件并推进霸业里程碑，被自动存档兜住进度，并在一局结束时看到明确结算——**"完整一局"已可交付且不再退化为纯挂机**。剩余波次都不阻塞交付。
 
-- **Wave 5**（推荐先做，依赖已就绪）：防守指令 + 旬事件 + 里程碑，解决"自由发展退化为挂机"；存档层（Wave 4）已能承载 `city.defend` 与事件队列，读档后按当前日判定防御是否仍有效。
+- ~~**Wave 5**~~（**2026-12-15 已交付**）：防守指令 + 旬事件 + 里程碑落地，"自由发展退化为挂机"这一风险已闭环；`city.defend` / `city.mods` / `events` / `milestones` 随状态版本 v3 入档，读档按当前日判定防御是否仍有效。
 - **Wave 3**：新增 `generals-data.js`、`systems/talent.js`、`systems/diplomacy.js`，落地 40+ 武将池（12 专属立绘 + 通用换色，不局限现有 12 将）、登用/任命、五维加成与外交关系（详见 §3.7）；`GS.generals` 已由配置实例化，可直接接加成。
 - **Wave 6**：AI 抽 `ai.js` 做加权/难度/科技，届时把 `aiPhase` 状态机迁入 `GS.factions[].aiCooldown`（`CFG.AI.factions` 与 `isPlayer` 的重复语义已于 2026-12-14 收敛：`aiTick` 按 `isPlayer` 遍历全部势力，配置项已删）。
 
-**防守指令**已排入 Wave 5（见 §3.6 与 Wave 5 步骤），与"守住一次进攻"里程碑同波次交付；Wave 6 的 AI"防守阶段"复用同一 `defend` 指令。波次验收清单（§8）已勾选 Wave 0/1/2/4，其余待交付后补齐。
+**防守指令**随 Wave 5 交付（见 §3.6 与 Wave 5 实施记录），与"守住一次进攻"里程碑同波次落地；Wave 6 的 AI"防守阶段"复用同一 `defend` 指令。波次验收清单（§8）已勾选 Wave 0/1/2/4/5，Wave 3、6 待交付后补齐。
