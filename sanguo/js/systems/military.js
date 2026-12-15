@@ -202,6 +202,41 @@
     return { ok: true, msg: (isGarrison ? '调兵 ' : '出兵 ') + fmt(troops) + ' ' + verbMsg + nodeName(toId) + '，' + days + ' 日后抵达', army: army };
   }
 
+  // ---------- 防守指令（Wave 5，Command 'defend'，规则见 DEVELOPMENT-PLAN §3.6）----------
+  /**
+   * 三档投入换限时守军战力加成：仅己方城池、投兵后城内留 ≥minKeep 兵、势力金币按档全额扣
+   * （重申即重付，防零成本续期），投兵差额多退少补；到期由 clock 的 settleDefend 清零且不退还兵力。
+   */
+  function defend(state, params, faction) {
+    var D = PARAMS.defend;
+    var lv = Math.round(Number(params.level));
+    var tier = D.tiers[lv - 1];
+    if (!tier) return { ok: false, msg: '防守档位无效（1=警戒 / 2=固守 / 3=死守）' };
+    if (GD.passById(params.cityId)) return { ok: false, msg: '关隘沿用天险固定加成，不支持设防' };
+    var city = GS.cityById(params.cityId);
+    if (!city || city.owner !== faction.id) return { ok: false, msg: '只能为本势力城池设防' };
+    var day = state.clock.day;
+    var cur = city.defend || { until: 0, bonus: 0, sentries: 0 };
+    var held = day <= cur.until ? cur.sentries : 0;              // 过期姿态的兵力已随到期消耗掉
+    var pool = city.troops + held;                               // 含已布防兵力的可动员总数（重下令口径稳定）
+    var want = Math.floor(pool * tier.troopsPct);
+    var need = Math.max(0, want - held);
+    if (city.troops - need < D.minKeep) {
+      return { ok: false, msg: '投兵后城内至少留 ' + fmt(D.minKeep) + ' 兵（本档需投 ' + fmt(need) + '，城内仅 ' + fmt(city.troops) + '）' };
+    }
+    if (faction.gold < tier.gold) return { ok: false, msg: '金币不足（需 ' + fmt(tier.gold) + '，现有 ' + fmt(faction.gold) + '）' };
+    faction.gold -= tier.gold;
+    city.troops -= (want - held);                                // 升档补投、降档退回（多退少补）
+    city.defend = { level: lv, until: day + D.durationDays, bonus: tier.bonus, sentries: want };
+    pushLog('第 ' + day + ' 日 · ' + factionName(faction.id) + '·' + nodeName(city.id) +
+      ' ' + tier.label + '设防：投兵 ' + fmt(want) + '、耗金 ' + fmt(tier.gold) + '，守军战力 +' +
+      Math.round(tier.bonus * 100) + '%（至第 ' + city.defend.until + ' 日）');
+    GS.emit('city:changed', { id: city.id, op: 'defend' });
+    return { ok: true, msg: tier.label + '设防：' + nodeName(city.id) + ' 投兵 ' + fmt(want) + ' · −' +
+      fmt(tier.gold) + ' 金 · 守军战力 +' + Math.round(tier.bonus * 100) + '%（至第 ' + city.defend.until + ' 日）',
+      defend: city.defend };
+  }
+
   // ---------- 每日行军推进 + 抵达结算（挂 Clock.updateMarch） ----------
   function settleMarch(state) {
     state = state || GS.getState();
@@ -237,6 +272,8 @@
           src.troops += Math.round(u.troops * PARAMS.winSurvivorPct);
           GS.emit('pass:changed', { id: u.to, from: oldPOwner, to: u.owner });
           pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 攻占 ' + tgtName + '（原属 ' + oldPOwner + '），走廊打通，通行无阻！');
+          var MSP = global.Milestones;                      // 夺关里程碑（配置里 target 指定关隘）
+          if (MSP && MSP.notify) MSP.notify('pass', { passId: u.to, factionId: u.owner });
         } else {
           if (pass) pass.troops = Math.round(pass.troops * PARAMS.passGarrisonFactor);
           src.troops += Math.round(u.troops * PARAMS.loseSurvivorPct);
@@ -256,19 +293,30 @@
         return;
       }
       var hasWall = tgt.buildings.some(function (b) { return (b.type || b) === '城墙'; });
+      // Wave 5 防守姿态：未到期则守军 = 城内兵力 + 布防兵力，战力系数用 (defPct + bonus)，城墙 wallBonus 照常叠加
+      var posture = tgt.defend && day <= tgt.defend.until ? tgt.defend : null;
+      var guard = tgt.troops + (posture ? posture.sentries : 0);
       var atk = u.troops * PARAMS.atkPct;
-      var def = tgt.troops * PARAMS.defPct + (hasWall ? PARAMS.wallBonus : 0);
+      var def = guard * (PARAMS.defPct + (posture ? posture.bonus : 0)) + (hasWall ? PARAMS.wallBonus : 0);
       if (atk > def) {
         var oldF = factionName(tgt.owner);
         tgt.owner = u.owner;                               // GS 动态归属改 → 涂色与旗帜即时反映
         tgt.troops = Math.round(atk * PARAMS.winCapturePct);
+        tgt.defend = { until: 0, bonus: 0, sentries: 0 };  // 城破则布防瓦解，新主不继承姿态
         src.troops += Math.round(u.troops * PARAMS.winSurvivorPct);
         GS.emit('city:changed', { id: tgt.id, from: oldF, to: u.owner });
         pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 攻下 ' + tgtName + '（原属 ' + oldF + '），版图变更！');
       } else {
         tgt.troops = Math.round(tgt.troops * PARAMS.loseDefenderPct);  // 守军折损
+        if (posture) posture.sentries = Math.round(posture.sentries * PARAMS.loseDefenderPct);  // 布防兵同样伤亡
         src.troops += Math.round(u.troops * PARAMS.loseSurvivorPct);
-        pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 进攻 ' + tgtName + ' 受挫，残部退回');
+        pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 进攻 ' + tgtName + ' 受挫' +
+          (posture ? '（' + tgtName + ' 设防，守军战力 +' + Math.round(posture.bonus * 100) + '%）' : '') + '，残部退回');
+        // 设防期间击退来攻 → 解锁「守住一次进攻」里程碑（milestones.js 加载顺序无关，运行时取）
+        if (posture) {
+          var MS = global.Milestones;
+          if (MS && MS.notify) MS.notify('defendHold', { cityId: tgt.id, factionId: tgt.owner });
+        }
       }
     });
     state.armies = remain;
@@ -276,10 +324,32 @@
 
   // ---------- 注册到 Command 统一入口 ----------
   CMD.register('attack', march);
+  CMD.register('defend', defend);
+
+  /**
+   * 每日防御姿态到期清理（挂 Clock 结算链，§3.6）：day > until 即清零，投入兵力不退还
+   * （修筑布防是一次性消耗）；旬事件的产出修正过期由 events.js 自理。
+   */
+  function settleDefend(state) {
+    var day = state.clock.day;
+    var changed = [];
+    state.cities.forEach(function (c) {
+      var d = c.defend;
+      if (d && d.until && day > d.until) {
+        c.defend = { until: 0, bonus: 0, sentries: 0 };
+        pushLog('第 ' + day + ' 日 · ' + nodeName(c.id) + ' 防御姿态到期，守军战力回落基础值');
+        changed.push(c.id);
+      }
+    });
+    changed.forEach(function (id) { GS.emit('city:changed', { id: id, op: 'defend-expire' }); });
+    return changed;
+  }
 
   global.Military = {
     PARAMS: PARAMS,
     march: march,
+    defend: defend,
+    settleDefend: settleDefend,
     settleMarch: settleMarch,
     routeTo: routeTo,          // 出兵面板寻路（目标可达性/最短路线）
     routeBlockers: routeBlockers,  // 不可达目标「需先占领哪些关隘」（面板灰显原因，只读推演）

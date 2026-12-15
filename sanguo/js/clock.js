@@ -16,22 +16,25 @@
   var DAY_MS = CFG.CLOCK.dayMs;                // 1× 下 1 游戏日毫秒（2× 减半、4× 再减半）
   var lastFrame = 0;
   var running = false;
-  var hooks = {};                              // 由装配层注入：settleEconomy/aiTick/updateMarch/checkVictory/onFrame
+  var hooks = {};                              // 由装配层注入：settleEconomy/settleDefend/settleDecree/rollEvent/aiTick/updateMarch/checkVictory/settleMilestone/onFrame
 
   /**
    * 结算单个游戏日：顺序固定，保证可回放（DEVELOPMENT-PLAN §3.2）。
-   * 各系统是可选 hook——Wave 0 只接产出/AI/行军；政令点/旬事件/胜负后续 Wave 接入。
+   * 各系统均为可选 hook，由 prototype.js 的 wire() 注入；Wave 5 起补齐防御到期与旬事件。
+   * 只在未暂停时被调用，因此事件、防御到期与里程碑天然随暂停一起停。
    */
   function settleDay() {
     var s = GS.getState();
     s.clock.day++;                             // 1. 日 +1
-    if (hooks.settleEconomy) hooks.settleEconomy(s);   // 2. 经济结算（产出）
-    if (hooks.settleDecree) hooks.settleDecree(s);     // 3. 政令点恢复（Wave 1）
-    if (hooks.rollEvent) hooks.rollEvent(s);           // 旬事件判定（Wave 5）
-    if (hooks.aiTick) hooks.aiTick(s);                 // 4. AI 决策
-    if (hooks.updateMarch) hooks.updateMarch(s);       // 5. 行军推进
-    if (hooks.checkVictory) hooks.checkVictory(s);     // 6. 胜负检查（Wave 4）
-    GS.emit('clock:tick', { day: s.clock.day });        // 7. emit（视图订阅重绘）
+    if (hooks.settleEconomy) hooks.settleEconomy(s);   // 2. 经济结算（产出，含旬事件系数）
+    if (hooks.settleDefend) hooks.settleDefend(s);     // 3. 防御姿态到期清理（Wave 5）
+    if (hooks.settleDecree) hooks.settleDecree(s);     // 4. 政令点恢复（Wave 1）
+    if (hooks.rollEvent) hooks.rollEvent(s);           // 5. 旬事件判定 + 挂起超时托管（Wave 5）
+    if (hooks.aiTick) hooks.aiTick(s);                 // 6. AI 决策
+    if (hooks.updateMarch) hooks.updateMarch(s);       // 7. 行军推进（含攻城结算）
+    if (hooks.checkVictory) hooks.checkVictory(s);     // 8. 胜负检查（Wave 4）
+    if (hooks.settleMilestone) hooks.settleMilestone(s); // 9. 里程碑扫描（Wave 5，城数类条件）
+    GS.emit('clock:tick', { day: s.clock.day });        // 10. emit（视图订阅重绘）
   }
 
   function frame(now) {

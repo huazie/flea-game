@@ -78,7 +78,11 @@
         food: c.food,
         defense: (c.buildings || []).indexOf('城墙') >= 0 ? 1 : 0,
         buildings: migrateBuildings(c.buildings),
-        governorId: null
+        governorId: null,
+        // Wave 5 防守指令：until=姿态到期游戏日（0=未设防）、bonus=守军战力加成、sentries=已投入布防兵力
+        defend: { until: 0, bonus: 0, sentries: 0 },
+        // Wave 5 旬事件效果：产出系数临时修正 [{ kind, factor, until, label }]，随每日结算过期清理
+        mods: []
       };
     });
   }
@@ -147,6 +151,13 @@
     if (!state.generals) state.generals = [];
     if (!state.milestones) state.milestones = MILESTONE_DEFS.map(function (m) { return { id: m.id, text: m.text, done: false }; });
     if (!state.events) state.events = { pending: [], history: [] };
+    if (!Array.isArray(state.events.pending)) state.events.pending = [];
+    if (!Array.isArray(state.events.history)) state.events.history = [];
+    // Wave 5 新增字段补默认：旧存档（v2）无 defend/mods，读入后按"未设防、无事件修正"运行
+    state.cities.forEach(function (c) {
+      if (!c.defend) c.defend = { until: 0, bonus: 0, sentries: 0 };
+      if (!Array.isArray(c.mods)) c.mods = [];
+    });
     if (!state.fog) state.fog = { enabled: false, visible: {} };
     if (typeof state.clock.accumulator !== 'number') state.clock.accumulator = 0;
     return state;

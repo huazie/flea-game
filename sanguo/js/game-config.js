@@ -14,7 +14,8 @@
  *   MILESTONES 里程碑链
  *   GENERALS   武将数据（12 位_frame；游戏逻辑用，pixel-art.js 的 GENERAL_INFO 供展示页保留）
  *   ECONOMY    内政系统参数（税收/开发/建造/征兵 + 建筑目录）
- *   MILITARY   军事系统参数（行军/战斗/伤亡）
+ *   MILITARY   军事系统参数（行军/战斗/伤亡/防守三档）
+ *   EVENTS     旬事件表（权重/条件/选项与产出系数效果）
  *   DECREE     政令点参数（上限/恢复/各指令消耗）
  *   CLOCK      时钟参数（每游戏日毫秒）
  *   AI         AI 参数（参与势力/阶段阈值/冷却/征兵量）
@@ -111,7 +112,7 @@
     day: 1,
     speed: 1,
     paused: false,
-    stateVersion: 2,
+    stateVersion: 3,        // Wave 5 起：城池新增 defend/mods、事件队列结构变化 → 升版本，旧档读时提示不兼容（§2.1）
     decreePoints: 10,
     lastDecreeDay: 1,
     morale: 70,
@@ -119,12 +120,14 @@
     taxBaseRate: 10          // 税率基准（taxFactor 以 10% 为 1.0）
   };
 
-  // ---------- MILESTONES（里程碑链）----------
+  // ---------- MILESTONES（里程碑链，Wave 5）----------
+  // kind 决定达成方式：pass/general/defendHold 由 systems/milestones.js 的 notify() 触发；
+  // cityCount 每日 evaluate() 扫描己方城数。reward 为达成奖励（金币入势力账本 / 政令点受上限夹取）。
   var MILESTONES = [
-    { id: 'take_hulao',    text: '夺取虎牢关' },
-    { id: 'first_general', text: '招揽第一名将' },
-    { id: 'hold_attack',   text: '守住一次进攻' },
-    { id: 'five_cities',   text: '控制五座城池' }
+    { id: 'take_hulao',    text: '夺取虎牢关',   kind: 'pass',       target: 'hulao', reward: { gold: 800, decree: 1 } },
+    { id: 'first_general', text: '招揽第一名将', kind: 'general',                     reward: { gold: 500 } },
+    { id: 'hold_attack',   text: '守住一次进攻', kind: 'defendHold',                   reward: { gold: 600, decree: 1 } },
+    { id: 'five_cities',   text: '控制五座城池', kind: 'cityCount',  target: 5,       reward: { gold: 1000, decree: 2 } }
   ];
 
   // ---------- GENERALS（武将数据，游戏逻辑用）----------
@@ -174,7 +177,83 @@
     winSurvivorPct: 0.6,
     loseSurvivorPct: 0.5,
     loseDefenderPct: 0.75,     // 败局守军折损系数（原内联 0.75）
-    passGarrisonFactor: 0.75   // 攻关失败守军折损系数（原内联 0.75）
+    passGarrisonFactor: 0.75,  // 攻关失败守军折损系数（原内联 0.75）
+
+    // 防守指令（Wave 5，§3.6）：三档投入——投兵力按城内现有兵力比例、金币立时消耗、
+    // bonus 叠加在 defPct 上；到期由 clock 每日结算清零，投入兵力不退还（修筑布防的代价）。
+    // 重复下令允许：档位与到期日刷新，投兵差额「多退少补」。
+    defend: {
+      durationDays: 10,
+      tiers: [
+        { id: 'alert', label: '警戒', troopsPct: 0.10, gold: 200,  bonus: 0.10 },
+        { id: 'firm',  label: '固守', troopsPct: 0.20, gold: 500,  bonus: 0.20 },
+        { id: 'last',  label: '死守', troopsPct: 0.30, gold: 1000, bonus: 0.30 }
+      ],
+      minKeep: 1              // 投兵后城内至少留 1 兵（防搬空）
+    }
+  };
+
+  // ---------- EVENTS（旬事件，Wave 5，§3.4）----------
+  // 每旬首日（day = 1/11/21…，即 (day-1) % xunDays === 0）按 chance 掷一次；命中后在
+  // weight>0 且 when 条件满足的事件里按权重抽 1 件（同旬最多 1 件）。
+  // 玩家势力事件入 events.pending 等弹窗处置；AI 势力与「全部忽略」托管走 default:true 的选项。
+  // 效果口径：只改产出系数（写 city.mods，带到期日）与民心，goldCost 走势力账本，
+  //           不直接改城池粮/兵底数（避免数值失控，§3.4）。
+  var EVENTS = {
+    xunDays: 10,               // 一旬 = 10 游戏日
+    chance: 0.55,              // 每旬有事件发生的概率（其余旬平静，不打断节奏）
+    pendingCap: 3,             // 玩家挂起队列上限，超出即按默认选项自动了结最早一件
+    autoAfterDays: 3,          // 挂起超过 N 个游戏日未处置 → 按默认选项自动了结（托管兜底）
+    defs: [
+      {
+        id: 'refugees', name: '流民投奔', weight: 20, target: 'rich', when: { minDay: 6 },
+        text: '郡县流民数百户携幼来投，愿入籍屯田。',
+        options: [
+          { text: '接纳屯田', mods: [{ kind: 'food', factor: 1.20, days: 10 }], morale: 3, default: true, log: '流民入籍，{city}粮草产出 +20%（10 日）' },
+          { text: '拒之门外', morale: -4, log: '拒绝流民入境，{city}民心 -4' }
+        ]
+      },
+      {
+        id: 'caravan', name: '商队过境', weight: 18, target: 'trade', when: { minDay: 11, building: '市场' },
+        text: '一行商旅欲借道赴邻郡，愿输税关市以求庇护。',
+        options: [
+          { text: '征税放行', mods: [{ kind: 'gold', factor: 1.25, days: 8 }], log: '向商队征税，{city}金币产出 +25%（8 日）', default: true },
+          { text: '免税招徕', morale: 4, mods: [{ kind: 'gold', factor: 1.12, days: 15 }], log: '免税招徕商旅，{city}民心 +4、金币产出 +12%（15 日）' }
+        ]
+      },
+      {
+        id: 'plague', name: '疫病流行', weight: 14, target: 'rich', when: { minDay: 16 },
+        text: '城中水井染疠，病者日增，田畴几近停耕。',
+        options: [
+          { text: '延医隔离', goldCost: 300, mods: [{ kind: 'food', factor: 0.85, days: 6 }], log: '出资延医隔离，{city}粮草产出 -15%（6 日）', default: true },
+          { text: '听之任之', morale: -8, mods: [{ kind: 'food', factor: 0.60, days: 12 }, { kind: 'gold', factor: 0.75, days: 12 }], log: '疫病蔓延不受，{city}产出大损（12 日）、民心 -8' }
+        ]
+      },
+      {
+        id: 'bandits', name: '黄巾余党', weight: 16, target: 'weak', when: { minDay: 11 },
+        text: '黄巾余党数千掠县，兵锋直指城郊村落。',
+        options: [
+          { text: '坚壁清野', mods: [{ kind: 'food', factor: 0.80, days: 6 }], log: '坚壁清野避其锋，{city}郊野粮草 -20%（6 日）', default: true },
+          { text: '赏勇出剿', goldCost: 400, morale: 5, mods: [{ kind: 'food', factor: 0.90, days: 4 }], log: '赏钱出城急剿，{city}民心 +5、短期粮草 -10%（4 日）' }
+        ]
+      },
+      {
+        id: 'sage', name: '名士求见', weight: 12, target: 'trade', when: { minDay: 21, goldMin: 500 },
+        text: '一位避乱名士携图籍求见，观望主公是否礼贤。',
+        options: [
+          { text: '厚礼留居', goldCost: 500, morale: 5, mods: [{ kind: 'gold', factor: 1.08, days: 15 }, { kind: 'food', factor: 1.08, days: 15 }], log: '礼聘名士劝课农商，{city}农商产出 +8%（15 日）、民心 +5', default: true },
+          { text: '婉言相送', log: '婉拒名士，未有所得' }
+        ]
+      },
+      {
+        id: 'disaster', name: '天灾歉收', weight: 12, target: 'rich', when: { minDay: 21 },
+        text: '连日霖雨溃堤，禾稼浸水，里正请减赋。',
+        options: [
+          { text: '减免赋税', morale: 6, mods: [{ kind: 'gold', factor: 0.75, days: 10 }, { kind: 'food', factor: 0.85, days: 10 }], log: '减免受灾赋税，{city}民心 +6、产出受抑（10 日）', default: true },
+          { text: '照常征缴', morale: -6, mods: [{ kind: 'food', factor: 0.70, days: 10 }], log: '照常征缴，{city}粮草 -30%（10 日）、民心 -6' }
+        ]
+      }
+    ]
   };
 
   // ---------- DECREE（政令点参数）----------
@@ -241,7 +320,7 @@
     { type: 'build',      sprite: 'build',      label: '建造', enable: true },
     { type: 'recruit',   sprite: 'recruit',   label: '征兵', enable: true },
     { type: 'attack',   sprite: 'attack',    label: '出兵', enable: true },
-    { type: 'defend',   sprite: 'defend',    label: '防守', hint: '防守指令后续开放' },
+    { type: 'defend',   sprite: 'defend',    label: '防守', enable: true },
     { type: 'scout',    sprite: 'scout',    label: '侦察', hint: '侦察指令后续开放' },
     { type: 'diplomacy',sprite: 'diplomacy', label: '外交', wave: 3 },
     { type: 'talent',   sprite: 'talent',    label: '招揽', wave: 3 }
@@ -259,6 +338,7 @@
     GENERALS: GENERALS,
     ECONOMY: ECONOMY,
     MILITARY: MILITARY,
+    EVENTS: EVENTS,
     DECREE: DECREE,
     CLOCK: CLOCK,
     AI: AI,
