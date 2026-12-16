@@ -82,7 +82,10 @@
         // Wave 5 防守指令：until=姿态到期游戏日（0=未设防）、bonus=守军战力加成、sentries=已投入布防兵力
         defend: { until: 0, bonus: 0, sentries: 0 },
         // Wave 5 旬事件效果：产出系数临时修正 [{ kind, factor, until, label }]，随每日结算过期清理
-        mods: []
+        mods: [],
+        // Wave 5.2 围城相持：null = 未被围；被围时 { since: 起始游戏日, wallLeft: 城墙加成剩余比 }
+        // （攻方兵力与归属一律从 state.armies 里 phase='siege' 的部队派生，不在此冗余记录）
+        siege: null
       };
     });
   }

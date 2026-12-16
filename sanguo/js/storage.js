@@ -63,6 +63,8 @@
     return {
       version: raw.version,
       savedAt: raw.savedAt,
+      // 版本不符的档 load() 必然拒绝，摘要要如实带出，否则主菜单会拿一个读不出来的旧日数冒充进度
+      compatible: raw.version === GS.STATE_VERSION,
       day: s && s.clock ? s.clock.day : 0,
       status: s ? s.status : 'playing',
       playerFactionId: player ? player.id : null,

@@ -4,7 +4,8 @@
  * 职责：只保留交互（拖动/缩放/点选）、DOM（HUD/卡片/日志/toast）、以及把系统挂载到 Clock。
  * 动态状态一律经 GameState；时钟经 Clock；绘制经 ViewMap。对外 state 兼容导出，避免破坏装配脚本。
  * 明确不做：武将/外交/科技（属后续 Wave）。内政操作（Wave 1）在 view-ui.js；行军结算（Wave 2）迁 systems/military.js，AI 出兵/征兵走 Command.issue；
- * Wave 4 起主菜单/结算界面在 view-ui.js，本层提供 boot 与 applyLoadedState 两个装配入口、胜负钩子与自动存档。
+ * Wave 4 起主菜单/结算界面在 view-ui.js，本层提供 boot 与 applyLoadedState 两个装配入口、胜负钩子与自动存档；
+ * Wave 5.1 起本层还订阅 'battle'，把战况转成地图特效入队、旗帜换色与播报队列（时长与上限一律取 CFG.FX）。
  */
 (function (global) {
   'use strict';
@@ -69,6 +70,8 @@
     // HUD 资源/势力即时刷新：AI 攻城易主、内政操作（税收/征兵等）都走这两个事件
     GS.on('city:changed', renderTopbar);
     GS.on('faction:changed', renderTopbar);
+    // Wave 5.1 战况：抵达结算的每条分支都广播 'battle'，本层转成地图激战场特效 + 战况播报
+    GS.on('battle', onBattle);
     logEl = document.getElementById('eventLog');
     toastEl = document.getElementById('toast');
     ctx = canvas.getContext('2d');
@@ -106,6 +109,12 @@
     document.getElementById('fitBtn').addEventListener('click', fitView);
     // Wave 1：原 data-op 占位 toast 已移除，内政指令由 view-ui.js 的城池操作面板接管。
 
+    // 实时制没有「结束回合」这个落盘点：离开页面前补存一次，否则刷新/关标签只能退回上一个存档触发点。
+    // 终局档由 endGame 写过，这里只补进行中的局。
+    window.addEventListener('pagehide', function () {
+      if (GS_STATE && GS_STATE.status === 'playing') autoSave('离开页面');
+    });
+
     // 帧循环只启一次；重开一局经 Clock.resetAccumulator 复位时间累加
     Clock.start({
       settleEconomy: settleEconomy,
@@ -114,6 +123,7 @@
       rollEvent: rollEventHook,                  // Wave 5：旬事件判定 + 挂起超时托管
       aiTick: aiTick,
       updateMarch: settleMarchHook,              // Wave 2：行军结算迁入 systems/military.js
+      settleSiege: settleSiegeHook,              // Wave 5.2：围城相持每日结算
       checkVictory: checkVictoryHook,            // Wave 4：胜负判定 + 定时存档
       settleMilestone: settleMilestoneHook,      // Wave 5：城数类里程碑每日扫描
       onFrame: onFrame
@@ -133,6 +143,7 @@
     GS_STATE = GS.createInitialState(playerFactionId);
     wire();
     view.selected = null; view.hover = null;
+    resetBattleView();                           // 新局不继承上一局的激战场与旧旗色
     userZoomed = false; fitView();             // 新的一局一律回到全图视角（含再来一局）
     if (cardWrap) cardWrap.classList.remove('open');
 
@@ -157,6 +168,7 @@
   function applyLoadedState() {
     GS_STATE = GS.getState();
     view.selected = null; view.hover = null;
+    resetBattleView();                           // 存档里的归属决定旗色，特效不留旧局残影
     if (cardWrap) cardWrap.classList.remove('open');   // 旧选区随状态实例作废，收起信息卡避免残留
     aiCooldown = {};
     GS_STATE.factions.forEach(function (f) {
@@ -228,6 +240,29 @@
         return GS.cityById(def.id).owner === factionId;
       });
       if (!mine.length) { aiCooldown[factionId] = day + ai.noCityCooldown; return; }
+      // Wave 5.2 围城相持：自家城池被围 → 解围优先于一切常规决策。
+      // 从被围城的己方邻城里挑兵力最多的一座，全军驰援（进驻即抬高守军，settleSiege 重算战力比后围军自退）。
+      var underSiege = mine.filter(function (def) { return !!GS.cityById(def.id).siege; });
+      if (underSiege.length) {
+        var relief = null;
+        underSiege.forEach(function (def) {
+          var donor = null;
+          (def.neighbors || []).forEach(function (id) {
+            var n = GD.cityById(id);
+            var nc = n && GS.cityById(n.id);
+            if (!nc || nc.owner !== factionId || nc.troops < CFG.MILITARY.minTroops) return;
+            if (!donor || nc.troops > donor.troops) donor = { id: id, troops: nc.troops };
+          });
+          if (donor && (!relief || donor.troops > relief.donor.troops)) { relief = { def: def, donor: donor }; }
+        });
+        if (relief) {
+          var rr = global.Command.issue('attack', { cityId: relief.donor.id, toId: relief.def.id, troops: relief.donor.troops }, factionId);
+          if (rr.ok) addLog('第 ' + day + ' 日 · ' + fn + '·' + GD.cityById(relief.donor.id).name + ' 出兵驰援被围的 ' + relief.def.name);
+          renderLog();
+          aiCooldown[factionId] = day + ai.reliefCooldown;   // 解围调援比常规出兵更急，冷却更短
+          return;
+        }
+      }
       var phase = mine.length <= ai.phaseDecisiveMax ? '决战' : (mine.length <= ai.phaseExpandMax ? '扩张' : '发展');
       if (phase === '发展') {
         var def = mine[Math.floor(Math.random() * mine.length)];
@@ -264,6 +299,64 @@
   function settleMarchHook() {
     Military.settleMarch();
     renderLog();
+  }
+
+  // Wave 5.2 围城相持逐日结算（破城/退兵同样只走 systems/military.js）；本层只刷日志 DOM
+  function settleSiegeHook() {
+    Military.settleSiege();
+    renderLog();
+  }
+
+  // ---------- Wave 5.1 · 战况表现（激战场特效 + 战况播报）----------
+  /**
+   * 'battle' 载荷只描述事实（谁打谁、多少兵、结果），渲染参数一律在 view-map.js 里派生。
+   * 本层只做三件事：特效入队（队列是纯视图态，绝不写 GameState）、易主当场把旗帜染成新主色、
+   * 战果送播报队列。播报口径：涉及我方的战事全播；AI 之间只播易主，否则互攻会刷屏。
+   */
+  function onBattle(p) {
+    if (!p || !p.nodeId || !ViewMap.sparkBattle) return;
+    ViewMap.sparkBattle(p);
+    if (p.kind === 'capture') ViewMap.syncFlagFaction(p.nodeId, p.atk);
+    if (!GS_STATE) return;
+    var pid = (GS.playerFaction() || {}).id;
+    if (p.kind !== 'capture' && p.atk !== pid && p.def !== pid) return;
+    var nd = GD.cityById(p.nodeId) || GD.passById(p.nodeId);
+    var name = nd ? nd.name : p.nodeId;
+    var a = facName(p.atk);
+    var head = '第 ' + (p.day || GS_STATE.clock.day) + ' 日 · ';
+    if (p.kind === 'capture') {
+      pushToast(head + a + (p.nodeKind === 'pass' ? ' 夺取关隘 ' : ' 攻下城池 ') + name +
+        '（' + fmt(p.atkTroops) + ' 破 ' + fmt(p.defTroops) + '）');
+    } else if (p.kind === 'repel') {
+      if (p.atk === pid) {
+        // 我方进攻被打退：报清残部有多少、退回哪座城，与地图上的回撤动效同口径
+        var back = GD.cityById(p.fromId) || GD.passById(p.fromId);
+        pushToast(head + a + ' 进攻 ' + name + ' 受挫，残部 ' + fmt(p.survivors || 0) + ' 退回' +
+          (back ? ' ' + back.name : ''));
+      } else {
+        pushToast(head + name + ' 击退 ' + a + ' 来攻，城防保全');
+      }
+    } else if (p.kind === 'siege') {
+      // 围城是持续状态：开始/合围各播一次，逐日推进由地图围城环与信息卡表现，不再逐日刷屏
+      pushToast(head + (p.def === pid
+        ? name + ' 被 ' + a + ' 围攻，可派邻城兵驰援解围'
+        : a + ' 军至 ' + name + ' 城下，强攻不克，转入围城（最长 ' + CFG.SIEGE.maxDays + ' 日）'));
+    } else {
+      pushToast(head + a + ' ' + fmt(p.atkTroops) + ' 进驻 ' + name);
+    }
+  }
+
+  function facName(id) { return (PA && PA.FACTIONS[id] && PA.FACTIONS[id].name) || '中立'; }
+
+  /**
+   * 换局/读档的视图复位：清掉上一局残留的激战场，并把旗帜色对齐当前归属。
+   * flagAnims 只在 ViewMap.prepare 里按静态定义建一次，易主后必须显式同步，否则旗色停在旧主。
+   */
+  function resetBattleView() {
+    if (!ViewMap.clearFx) return;
+    ViewMap.clearFx();
+    if (!GS_STATE) return;
+    GS_STATE.cities.forEach(function (c) { ViewMap.syncFlagFaction(c.id, c.owner); });
   }
 
   // Wave 5 三块新结算：防御到期 / 旬事件 / 里程碑扫描，各自只刷日志（城池与 HUD 由事件订阅刷新）
@@ -311,10 +404,17 @@
   }
 
   function autoSave(reason) {
-    if (!global.GameSave || !GS_STATE) return;
+    if (!global.GameSave) return { ok: false, msg: '存档层未加载' };
+    if (!GS_STATE) return { ok: false, msg: '尚未开局' };
     var r = GameSave.save(GS_STATE);
-    if (r.ok) addLog('第 ' + GS_STATE.clock.day + ' 日 · 自动存档（' + reason + '）');
+    var day = GS_STATE.clock.day;
+    if (r.ok) addLog('第 ' + day + ' 日 · 自动存档（' + reason + '）');
+    else {
+      addLog('第 ' + day + ' 日 · 自动存档失败（' + reason + '）：' + (r.msg || '未知原因'));
+      toast('⚠ 存档写入失败：' + (r.msg || '未知原因'));   // 失败必须可见，否则界面仍在报「已保存」
+    }
     renderLog();
+    return { ok: !!r.ok, day: day, msg: r.msg };
   }
 
   function endGame(status, text) {
@@ -659,6 +759,17 @@
       if (dft && day <= dft.until) {
         chips.push('<span class="ic-tag st-def">设防 +' + Math.round(dft.bonus * 100) + '% · 至第 ' + dft.until + ' 日</span>');
       }
+      // Wave 5.2 围城：被围状态直接从 dyn.siege + phase='siege' 的围军派生（不另设视图字段）
+      if (dyn.siege) {
+        var siegeAtk = {}, siegeTroops = 0;
+        GS_STATE.armies.forEach(function (u) {
+          if (u.phase !== 'siege' || u.to !== dyn.id) return;
+          siegeAtk[u.owner] = 1; siegeTroops += u.troops;
+        });
+        var atkNames = Object.keys(siegeAtk).map(facName).join('、');
+        chips.push('<span class="ic-tag st-siege">被围 第 ' + (day - dyn.siege.since) + '/' +
+          CFG.SIEGE.maxDays + ' 日 · ' + atkNames + ' ' + fmt(siegeTroops) + ' 围城</span>');
+      }
       if (global.Events) {
         global.Events.activeMods(dyn, day).forEach(function (m) {
           chips.push('<span class="ic-tag st-mod">' + (m.kind === 'gold' ? '金钱' : '粮草') + ' ' +
@@ -710,6 +821,26 @@
     toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1800);
   }
 
+  // 战况播报队列：同一个结算日可能多处同时开战，单元素 toast 会互相覆盖，只留最后一条。
+  // 队列上限 CFG.FX.toastQueueCap，被挤掉的条数折叠成「另有 N 处」附在下一次播报尾部；
+  // 间隔略长于 toast 自身 1800ms 驻留，保证每条都完整看见。
+  var toastQueue = [], toastFold = 0, toastPlaying = false;
+  var TOAST_HOLD_MS = 1900;
+  function pushToast(text) {
+    var cap = CFG.FX.toastQueueCap;
+    while (toastQueue.length >= cap) { toastQueue.shift(); toastFold++; }
+    toastQueue.push(text);
+    if (!toastPlaying) drainToast();
+  }
+  function drainToast() {
+    if (!toastQueue.length) { toastPlaying = false; return; }
+    toastPlaying = true;
+    var text = toastQueue.shift();
+    if (toastFold) { text += '（另有 ' + toastFold + ' 处）'; toastFold = 0; }
+    toast(text);
+    setTimeout(drainToast, TOAST_HOLD_MS);
+  }
+
   global.Prototype = {
     init: boot, boot: boot, applyLoadedState: applyLoadedState,
     ensureWired: wire,
@@ -718,9 +849,11 @@
     relayout: function () { resize(); },
     placeCard: placeCard,
     // 供 UI 层在离开对局（返回主菜单）时按同一口径落盘，避免另写一份存档逻辑
-    saveNow: function (reason) { autoSave(reason); },
+    saveNow: function (reason) { return autoSave(reason); },
     getGS: function () { return GS_STATE; },
     isOver: function () { return !!GS_STATE && GS_STATE.status !== 'playing'; },
+    // 只读快照：播报队列长度与被折叠条数（验证脚本据此断言防刷屏策略，不暴露写入口）
+    toastStat: function () { return { queued: toastQueue.length, folded: toastFold, playing: toastPlaying }; },
     setSelectHook: function (fn) { selectHooks.push(fn); }
   };
 })(typeof window !== 'undefined' ? window : global);

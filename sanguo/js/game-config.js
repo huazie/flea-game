@@ -15,11 +15,13 @@
  *   GENERALS   武将数据（12 位_frame；游戏逻辑用，pixel-art.js 的 GENERAL_INFO 供展示页保留）
  *   ECONOMY    内政系统参数（税收/开发/建造/征兵 + 建筑目录）
  *   MILITARY   军事系统参数（行军/战斗/伤亡/防守三档）
+ *   SIEGE      围城相持参数（抵达三档判定/每日损耗/墙磨损/民心压力/最长围城日数）
  *   EVENTS     旬事件表（权重/条件/选项与产出系数效果）
  *   DECREE     政令点参数（上限/恢复/各指令消耗）
  *   CLOCK      时钟参数（每游戏日毫秒）
  *   AI         AI 参数（参与势力/阶段阈值/冷却/征兵量）
  *   PRODUCTION 每日产出系数
+ *   FX         地图战况表现时长（激战场/易主脉冲/来攻预警，视图态）
  *   STORAGE    存档参数（localStorage key / 定时间隔 / 日志上限）
  *   VICTORY    胜负判定参数（城池总数 / 判定日上限）
  *   OPS        操作栏 9 图标定义
@@ -112,7 +114,7 @@
     day: 1,
     speed: 1,
     paused: false,
-    stateVersion: 3,        // Wave 5 起：城池新增 defend/mods、事件队列结构变化 → 升版本，旧档读时提示不兼容（§2.1）
+    stateVersion: 4,        // Wave 5.2 起：城池新增 siege（围城相持）、部队新增 phase='siege' → 升版本，旧档读时提示不兼容（§2.1）
     decreePoints: 10,
     lastDecreeDay: 1,
     morale: 70,
@@ -191,6 +193,24 @@
       ],
       minKeep: 1              // 投兵后城内至少留 1 兵（防搬空）
     }
+  };
+
+  // ---------- 围城相持（Wave 5.2，military.js 共用）----------
+  // 抵达当日只算一次「战力比 R = 攻方战力 ÷ 守方战力」，公式与 settleMarch/settleSiege 同源：
+  //   R ≥ swiftRatio → 当日破城（战力占优即速克，沿用 Wave 2 口径，优势局不变慢）；
+  //   R < withdrawRatio → 兵力悬殊，当日退回（不空耗）；
+  //   其间 → 转入围城相持：守军逐日折损、城墙逐日磨损、民心逐日受压，R 逐日上升，
+  //          达 swiftRatio 即破城；满 maxDays 不克或被援军压回 withdrawRatio 以下则退兵。
+  // 即围城只解决一件事：把「差一点的攻坚」变成「以时间换破城」，而不是另立一套胜负公式。
+  // 注意与 FX.siegeMs 区分：FX 是地图特效时长（视图态），本区是战斗持续规则（GameState）。
+  var SIEGE = {
+    swiftRatio: 1.0,        // 战力比 ≥ 本值 → 当日破城（抵达判定与围城破城共用同一阈值）
+    withdrawRatio: 0.6,     // 战力比 < 本值 → 攻不动，当日退回出发节点（悬殊局不空耗）
+    maxDays: 6,             // 最长围城日数（1× 下 3 分钟），期满不克自动退兵
+    atkDailyLossPct: 0.02,  // 攻方每日损耗系数（攻城伤亡、疫与粮）
+    defDailyLossPct: 0.10,  // 守方每日折损系数（守军伤亡逃亡、粮尽）——围城收益的主要来源
+    wallWearPct: 0.15,      // 城墙加成每日磨损系数（围城筑垒渐次破墙）
+    moraleDailyDrop: 3      // 被围城池民心每日下降（围城压力，经税收影响产出）
   };
 
   // ---------- EVENTS（旬事件，Wave 5，§3.4）----------
@@ -284,7 +304,8 @@
     noTargetCooldown: 10,      // 扩张无目标冷却
     attackCooldownMin: 12,     // 出兵冷却 12 + rand(8)
     attackCooldownSpan: 8,
-    decisiveCooldown: 10       // 决战期冷却
+    decisiveCooldown: 10,      // 决战期冷却
+    reliefCooldown: 3          // 己方城池被围 → 解围优先，每 3 日一次调援（短于常规出兵冷却）
   };
 
   // ---------- PRODUCTION（每日产出系数，原 prototype.js settleEconomy）----------
@@ -298,6 +319,19 @@
     agricultureDivisor: 400,
     taxFactorMoraleFloor: 0.7, // taxFactor = rate/10 * (0.7 + morale/100 * 0.3)
     taxFactorMoraleWeight: 0.3
+  };
+
+  // ---------- FX（地图战况表现，Wave 5.1）----------
+  // 全部是「视图态」时长（真实毫秒），与游戏日无关：暂停时结算链冻结，但已在播的动效照常收尾，
+  // 不会留下未清理的队列。maxConcurrent 防全线开战糊屏，warnLeadDays 决定来攻预警提前量。
+  var FX = {
+    siegeMs: 1600,           // 单处激战场持续时长（impact 动画在其中循环重播）
+    flashMs: 800,            // 城池/关隘易主的势力色脉冲时长
+    floatMs: 1200,           // 战损飘字上浮时长
+    retreatMs: 2600,         // 击退后残部沿原路撤回出发节点的动画时长（须长于 siegeMs）
+    warnLeadDays: 1,         // 敌军 ETA 落在 N 个游戏日内 → 目标节点显示来攻预警
+    maxConcurrent: 6,        // 同屏最多渲染的激战场数，超出只保留最新的
+    toastQueueCap: 4         // 同一结算日多条战况的 toast 排队上限，超出折叠成「另有 N 处」
   };
 
   // ---------- STORAGE（存档，Wave 4）----------
@@ -338,11 +372,13 @@
     GENERALS: GENERALS,
     ECONOMY: ECONOMY,
     MILITARY: MILITARY,
+    SIEGE: SIEGE,
     EVENTS: EVENTS,
     DECREE: DECREE,
     CLOCK: CLOCK,
     AI: AI,
     PRODUCTION: PRODUCTION,
+    FX: FX,
     STORAGE: STORAGE,
     VICTORY: VICTORY,
     OPS: OPS,
