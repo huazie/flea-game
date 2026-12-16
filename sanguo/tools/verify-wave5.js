@@ -67,8 +67,8 @@ ok('事件效果只含 mods/morale/goldCost（不改粮兵底数）', EC.defs.ev
   });
 }));
 ok('里程碑链带 kind 与 reward', CFG.MILESTONES.every(function (m) { return !!m.kind && !!m.reward; }));
-equal('stateVersion 升到 3', CFG.STARTING.stateVersion, 3);
-equal('GS.STATE_VERSION', GS.STATE_VERSION, 3);
+equal('stateVersion 升到 4（Wave 5.2 起城池带 siege）', CFG.STARTING.stateVersion, 4);
+equal('GS.STATE_VERSION', GS.STATE_VERSION, 4);
 
 fresh();
 ok('新建局每城有 defend 空姿态', GS.getState().cities.every(function (c) { return c.defend && c.defend.until === 0 && c.defend.bonus === 0; }));
@@ -203,25 +203,52 @@ var tgt = city('jinan');
 MIL.settleMarch(st);
 equal('无设防时城被攻下', tgt.owner, player().id);
 ok('基线破城日志无「设防」字样', !hasLog('设防，守军战力'), lastLog());
-// 同一支军队、同一座城：死守后守军 =（14000 + 6000）× 80% = 16000 > 11700 → 击退
+// 同一支军队、同一座城：死守后守军 =（14000 + 6000）× 80% = 16000 > 攻方战力 11700 → 当日不克
+// Wave 5.2：战力比 0.73 落在 [withdrawRatio, swiftRatio) 的围城带，不再当日判负，转入围城相持
 st = setupAttack(26000, 20000, 3);
 tgt = city('jinan');
 var held = tgt.defend.sentries, inner = tgt.troops;
+var sinceDay = st.clock.day;
 equal('布防兵力从城内划出', held, Math.floor(20000 * 0.3));
 equal('设防前后守军合计守恒', inner + held, 20000);
 MIL.settleMarch(st);
-equal('死守（守军 × 80%）时击退来攻', tgt.owner, player().id);
+equal('死守（守军 × 80%）使当日不陷落', tgt.owner, player().id);
+equal('抵达不克 → 围军留驻且转围城态', st.armies.length + ':' + st.armies[0].phase, '1:siege');
+ok('战报写明转入围城相持', hasLog('转入围城相持'), lastLog());
+equal('城上被围标记随抵达挂起', tgt.siege && tgt.siege.since, sinceDay);
+equal('转围城当日不追加单日败退折损', tgt.troops, inner);
+ok('相持未终局不解锁「守住一次进攻」', !row('hold_attack').done);
+// 相持推进：守军（含布防兵）逐日折损、民心逐日受压，战力比被磨平后破城
+var fallDay = 0, guardSeen = [];
+for (var i = 0; i <= CFG.SIEGE.maxDays; i++) {
+  st.clock.day = sinceDay + 1 + i;
+  MIL.settleSiege(st);
+  guardSeen.push(city('jinan').troops + city('jinan').defend.sentries);
+  if (!st.armies.length) { fallDay = st.clock.day; break; }
+}
+equal('死守把当日丢城撑成 4 日相持后破城', fallDay - sinceDay, 4);
+equal('破城归属攻方 AI', city('jinan').owner, AI_ID);
+ok('守军逐日折损（相持期单调下降）', guardSeen.every(function (v, i) {
+  return i === 0 || v < guardSeen[i - 1];
+}), guardSeen.join('>'));
+// 悬殊兵力（战力比 < withdrawRatio）仍是当日击退：Wave 5 的单日折损与里程碑口径只在悬殊局保留
+st = setupAttack(12000, 20000, 3);
+tgt = city('jinan');
+held = tgt.defend.sentries; inner = tgt.troops;
+MIL.settleMarch(st);
+equal('悬殊兵力当日击退（归属未变）', tgt.owner, player().id);
 equal('击退后城内兵力折至 75%', tgt.troops, Math.round(inner * CFG.MILITARY.loseDefenderPct));
 equal('击退后布防兵同样折损', tgt.defend.sentries, Math.round(held * CFG.MILITARY.loseDefenderPct));
 ok('战报写明设防加成', hasLog('设防，守军战力 +30%'), lastLog());
 ok('设防击退解锁「守住一次进攻」', row('hold_attack').done);
-equal('击退后残部退回出发城', city('chengdu').troops, 200000 + Math.round(26000 * CFG.MILITARY.loseSurvivorPct));
+equal('击退后残部退回出发城', city('chengdu').troops, 200000 + Math.round(12000 * CFG.MILITARY.loseSurvivorPct));
 equal('结算后行军队列清空', st.armies.length, 0);
-// 最低档也翻转这场战斗：加成来自姿态本身
+// 最低档同样改变结局：无姿态当日破城，警戒则转入相持（加成来自姿态本身）
 st = setupAttack(26000, 20000, 1);
 tgt = city('jinan');
 MIL.settleMarch(st);
-equal('警戒（守军 × 60% = 12000）同样击退', tgt.owner, player().id);
+equal('警戒（守军 × 60% = 12000）使当日不克', tgt.owner, player().id);
+equal('警戒档同样转入围城相持', st.armies[0].phase, 'siege');
 // 城破则布防瓦解（攻方压倒性兵力）
 st = setupAttack(80000, 20000, 3);
 tgt = city('jinan');
@@ -448,6 +475,7 @@ Clock.start({
   rollEvent: function () { calls.push('event'); },
   aiTick: function () { calls.push('ai'); },
   updateMarch: function () { calls.push('march'); },
+  settleSiege: function () { calls.push('siege'); },   // Wave 5.2：围城相持逐日结算（行军之后）
   checkVictory: function () { calls.push('victory'); },
   settleMilestone: function () { calls.push('milestone'); },
   onFrame: function () {}
@@ -458,7 +486,7 @@ equal('暂停时不推进任何结算', calls.length, 0);
 equal('暂停时 accumulator 不扣减（不丢时间）', s.clock.accumulator, CFG.CLOCK.dayMs);
 s.clock.paused = false;
 frameFn(1001);
-equal('恢复后按固定顺序结算', calls.join('>'), 'economy>defend>decree>event>ai>march>victory>milestone');
+equal('恢复后按固定顺序结算', calls.join('>'), 'economy>defend>decree>event>ai>march>siege>victory>milestone');
 ok('日期已推进', s.clock.day > 1, 'day=' + s.clock.day);
 Clock.stop();
 console.log('\n----------------------------------------');

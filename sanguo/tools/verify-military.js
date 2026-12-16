@@ -221,7 +221,8 @@ eq('攻城胜：目标易主 wei', owner(s, 'jiangling'), 'wei');
 eq('攻城胜：留驻 = 战力×40%', city(s, 'jiangling').troops, Math.round(90000 * 0.45 * 0.4));
 eq('攻城胜：幸存 60% 退回', city(s, 'xiangyang').troops, sourceB + Math.round(90000 * 0.6));
 ok('攻城胜：战报含攻下', s.log.some(function (l) { return l.indexOf('攻下') >= 0; }));
-// 5c 城墙加成：江陵有墙 +8000、江夏无墙，同样 45000 兵一败一胜
+// 5c 城墙加成：江陵有墙 +8000、江夏无墙，同样 45000 兵一不克一速克
+//     （Wave 5.2 口径：含墙 R=0.81 落在围城带，当日不陷落、归属不变；无墙 R=1.27 ≥ swiftRatio 当日得手）
 reset(); s = GS.getState(); s.clock.day = 4;
 var a3 = marchArmy(s, 'xiangyang', 'jiangling', 45000, 4); // 战力 20250 < 25000（含墙）
 MIL.settleMarch(s);

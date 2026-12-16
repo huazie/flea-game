@@ -109,6 +109,26 @@ var r4 = Save.load();
 ok('结构缺失（无 factions/cities）→ 拒绝', !r4.ok && r4.reason === 'incompatible', r4.msg);
 eq('  运行状态依旧未变', GS.getState(), cur2);
 
+// readMeta 带兼容标记：主菜单不能拿读不出来的旧档冒充当前进度
+raw.version = GS.STATE_VERSION;
+ls.setItem(CFG.STORAGE.key, JSON.stringify(raw));
+eq('版本相符 → readMeta().compatible 为真', Save.readMeta().compatible, true);
+raw.version = GS.STATE_VERSION - 1;
+ls.setItem(CFG.STORAGE.key, JSON.stringify(raw));
+var metaOld = Save.readMeta();
+ok('版本不符 → readMeta().compatible 为假（主菜单据此置灰「继续作战」）',
+  metaOld.compatible === false && metaOld.day === 45, JSON.stringify(metaOld));
+raw.version = GS.STATE_VERSION;
+ls.setItem(CFG.STORAGE.key, JSON.stringify(raw));
+
+// 落盘失败只返回结果不抛异常，由调用方如实提示（否则界面仍在报「已保存」）
+var brokenLs = memBackend();
+brokenLs.setItem = function () { throw new Error('QuotaExceeded'); };
+Save.setBackend(brokenLs);
+var rBad = Save.save(GS.getState());
+ok('setItem 抛错 → save 返回 ok:false 并带原因', !rBad.ok && /QuotaExceeded/.test(rBad.msg), rBad.msg);
+Save.setBackend(ls);
+
 ls.setItem(CFG.STORAGE.key, '{not json');
 ok('JSON 损坏 → readMeta 返回 null', Save.readMeta() === null);
 var r5 = Save.load();
