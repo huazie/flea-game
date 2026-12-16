@@ -48,7 +48,7 @@
   var SIEGEP = global.GameConfig.SIEGE;         // 围城日数上限（进度牌只读展示，判定全在 military.js）
   var fxList = [];
   var fxMs = 0;
-  var KIND_RANK = { capture: 3, repel: 2, siege: 2, reinforce: 1 };   // 同节点并发战果取更重的一条
+  var KIND_RANK = { capture: 3, repel: 2, siege: 2, riot: 1, reinforce: 1 };   // 同节点并发战果取更重的一条
 
   // ---------- 初始化：创建画布局部资源（从 prototype.js 迁来） ----------
   function prepare(context) {
@@ -85,6 +85,7 @@
     if (at >= 0 && (KIND_RANK[fxList[at].kind] || 0) > (KIND_RANK[info.kind] || 0)) return;
     var fx = {
       nodeId: info.nodeId, nodeKind: info.nodeKind || 'city', kind: info.kind || 'repel',
+      via: info.via || null,                              // capture 的子原因（surrender=开降），只影响战果条文案
       atk: info.atk, def: info.def || null, atkTroops: info.atkTroops || 0,
       defTroops: info.defTroops || 0, born: fxMs, anim: new AN.Animator('impact'),
       fromId: info.fromId || null, survivors: info.survivors || 0,
@@ -100,7 +101,7 @@
   /** 只读快照（供断言与调试，返回副本不动内部队列） */
   function battleFx() {
     return fxList.map(function (f) {
-      return { nodeId: f.nodeId, nodeKind: f.nodeKind, kind: f.kind, atk: f.atk, def: f.def,
+      return { nodeId: f.nodeId, nodeKind: f.nodeKind, kind: f.kind, via: f.via, atk: f.atk, def: f.def,
         atkTroops: f.atkTroops, defTroops: f.defTroops, fromId: f.fromId, survivors: f.survivors,
         age: fxMs - f.born, life: fxLife(f) };
     });
@@ -742,12 +743,14 @@
       var atkMain = (PA.FACTIONS[f.atk] || {}).main || 'd';
       var defMain = f.def ? ((PA.FACTIONS[f.def] || {}).main || 'd') : '5';
       var fighting = age < FXC.siegeMs;                // 击退条目活到回撤结束，交锋画面只占前段
+      // 民变是城内自发（无外部攻守），与进驻一样不画冲击帧与对峙牌，只飘一条结果
+      var external = f.kind !== 'reinforce' && f.kind !== 'riot';
 
       // 1. 冲击波（pixel-anim 的 impact 帧，画在城楼顶）
-      if (f.kind !== 'reinforce' && fighting) f.anim.draw(ctx, t.x, t.y + 2, 3);
+      if (external && fighting) f.anim.draw(ctx, t.x, t.y + 2, 3);
 
       // 2. 攻（斜刀）守（盾）对峙：左右各一枚墨底小牌，顶条取各自势力主色
-      if (f.kind !== 'reinforce' && fighting) {
+      if (external && fighting) {
         drawClashMark(t.x - 20, t.y + 16 - beat, 'attack', f.atk, atkMain);
         drawClashMark(t.x + TILE + 4, t.y + 16 + beat, 'defend', f.def, defMain);
       }
@@ -755,19 +758,22 @@
       // 3. 战果条：墨底金字写结果，两侧兵力按各自势力色（缩写 k），随 age 上浮并在窗口末段淡出
       if (age < FXC.floatMs) {
         var rise = (age / FXC.floatMs) * 10;
-        var label = f.kind === 'capture' ? (f.nodeKind === 'pass' ? '夺关' : '易主')
-          : f.kind === 'reinforce' ? '进驻' : f.kind === 'siege' ? '合围' : '击退';
+        var label = f.kind === 'capture' ? (f.via === 'surrender' ? '开降' : (f.nodeKind === 'pass' ? '夺关' : '易主'))
+          : f.kind === 'reinforce' ? '进驻' : f.kind === 'siege' ? '合围' : f.kind === 'riot' ? '民变' : '击退';
         var lx = t.x + TILE / 2, ly = t.y - 22 - rise;
         ctx.font = 'bold 10px "Courier New", monospace';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        var w = f.kind === 'reinforce' ? 46 : 76;
+        var w = (f.kind === 'reinforce' || f.kind === 'riot') ? 46 : 76;
         ctx.globalAlpha = age > FXC.floatMs * 0.6 ? 0.55 : 1;
         ctx.fillStyle = P['0'];
         ctx.fillRect(lx - w / 2, ly - 8, w, 16);
         ctx.fillStyle = f.kind === 'capture' ? P[atkMain] : P['d'];
         ctx.fillRect(lx - w / 2, ly - 8, w, 2);
         ctx.fillStyle = P['f'];
-        ctx.fillText(label + (f.kind === 'reinforce' ? '' : ' ' + abbrev(f.atkTroops) + '·' + abbrev(f.defTroops)), lx, ly + 1);
+        // 民变只报城内残兵（无外部攻方部队），进驻不报兵力，其余报攻守两侧
+        var nums = f.kind === 'reinforce' ? '' : f.kind === 'riot' ? ' ' + abbrev(f.defTroops)
+          : ' ' + abbrev(f.atkTroops) + '·' + abbrev(f.defTroops);
+        ctx.fillText(label + nums, lx, ly + 1);
         ctx.globalAlpha = 1;
       }
 

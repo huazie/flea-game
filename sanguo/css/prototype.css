@@ -307,6 +307,9 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 .ic-tag.st-mod { background: var(--px-gold); color: var(--px-ink); }
 /* Wave 5.2 围城相持：被围情报用红底（与"受敌"语义一致），压过设防/事件标签的优先级 */
 .ic-tag.st-siege { background: var(--px-red); color: var(--px-paper); }
+/* Wave 5.3 围城时间线：民心（灰底，久围崩到阈值即生变/开降）与多家争城（橙底，围军互耗） */
+.ic-tag.st-morale { background: var(--px-slate); color: var(--px-paper); }
+.ic-tag.st-rival { background: var(--px-orange); color: var(--px-ink); }
 .ic-note { font-size: 11px; color: var(--px-ink); line-height: 1.7; margin-top: 6px; }
 
 /* ---------------------------------------------------------------------------
