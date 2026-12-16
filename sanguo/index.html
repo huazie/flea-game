@@ -408,6 +408,8 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 /* Wave 5 城池状态标签：设防姿态（绿）与旬事件产出修正（金），与建筑/相邻标签区分开 */
 .ic-tag.st-def { background: var(--px-forest); color: var(--px-paper); }
 .ic-tag.st-mod { background: var(--px-gold); color: var(--px-ink); }
+/* Wave 5.2 围城相持：被围情报用红底（与"受敌"语义一致），压过设防/事件标签的优先级 */
+.ic-tag.st-siege { background: var(--px-red); color: var(--px-paper); }
 .ic-note { font-size: 11px; color: var(--px-ink); line-height: 1.7; margin-top: 6px; }
 
 /* ---------------------------------------------------------------------------
@@ -501,6 +503,21 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 /* 防守面板里的旬事件影响行：与说明文字区分，数值随事件即时变化 */
 .od-hint.od-on b { color: var(--px-red); }
 .od-hint.od-mods { color: var(--px-gold); }
+/* Wave 5.2 出兵后果预判条（§3.9 三档）：配色与围城规则同义——速克绿 / 相持金 / 难支红，
+   位置在兵数输入之上，兵数一改由 refreshOutlook 原地改写，不重绘整个面板 */
+.od-out {
+  margin-top: 4px; padding: 3px 5px; font-size: 9.5px; line-height: 1.45;
+  border: 2px solid var(--px-ink); background: var(--px-ink); color: var(--px-paper);
+  box-shadow: 2px 2px 0 rgba(27, 27, 41, .14);
+}
+.od-out b { display: block; }
+.od-out i { display: block; font-style: normal; font-size: 9px; color: var(--px-sand); }
+.od-out.swift { background: var(--px-forest); }
+.od-out.swift i { color: var(--px-paper); }
+.od-out.siege { background: var(--px-gold); color: var(--px-ink); }
+.od-out.siege i { color: var(--px-ink); }
+.od-out.hopeless { background: var(--px-red); }
+.od-out.hopeless i { color: var(--px-paper); }
 .op-empty { font-size: 10px; color: var(--px-slate); text-align: center; padding: 6px; }
 
 /* 帮助面板（模态框，含事件日志） */
@@ -882,6 +899,7 @@ body:not(.game-active) .evt-panel { display: none; }
 #stage.force-landscape .ops-bar { gap: 3px; }
 #stage.force-landscape .op-btn { padding: 4px 1px; }
 #stage.force-landscape .od-hint { font-size: 9px; }
+#stage.force-landscape .od-out { font-size: 9px; }
 #stage.force-landscape .od-pick { padding: 4px 5px 5px; }
 /* 横屏逻辑宽=物理高，(max-width:560px) 的 100vw-96px 口径失真；按 stage 逻辑宽放宽（预留 48px 给逻辑右上角 ? 按钮），保证速度/城/势力全显示一行放得下 */
 #stage.force-landscape .hud { max-width: calc(100% - 48px); }
@@ -908,6 +926,7 @@ body:not(.game-active) .evt-panel { display: none; }
   .ops-bar { gap: 3px; }
   .op-btn { padding: 4px 1px; }
   .od-hint { font-size: 9px; }
+  .od-out { font-size: 9px; }
   .od-pick { padding: 4px 5px 5px; }
   .float-card::-webkit-scrollbar { width: 10px; }
 }
@@ -925,7 +944,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       <span class="tb-block"><span class="tb-label">第</span><span class="tb-value" id="gameDay">1</span><span class="tb-label">日</span></span>
       <span class="tb-block tb-extra"><span class="tb-label">速度</span><span class="tb-value" id="speedBadge">1×</span></span>
       <span class="tb-block tb-extra"><span class="tb-label">城</span><span class="tb-value" id="cityCount">0</span></span>
-      <span class="tb-block tb-extra hud-faction"><span class="tb-value" id="factionName">魏</span></span>
+      <span class="tb-block tb-extra hud-faction"><span class="tb-label">势力</span><span class="tb-value" id="factionName">魏</span></span>
       <span class="hud-flag" id="hudFlag" title="当前势力"></span>
       <span class="hud-caret">▾</span>
     </button>
@@ -994,7 +1013,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           <div class="help-line"><b>拖动 / 滑动平移</b> — 按住地图拖动查看，手机端单指滑动；双指捏合时由两指中点带动地图；「铺满」下地图**横向铺满画面**（左右不留底纹、也不横向拖），上下方向拖拉看北南两端；放大后拖到边缘，那一侧的木框会贴住画面边</div>
           <div class="help-line"><b>缩放</b> — 滚轮、手机双指捏合/张开，或点 +/− 按钮（捏合以两指中点为锚，地图跟着手指走）；「铺满」回到横向铺满视角（缩小到该倍率以下可看整幅地图），转屏/进出全屏会自动重排（手动缩放过则保留倍率）</div>
           <div class="help-line"><b>点选详情</b> — 点城池/关隘，右侧弹出的卡片看兵力·粮钱·建筑·相邻</div>
-          <div class="help-line"><b>展开详情</b> — 点左上 HUD 展开速度·城池·金粮兵·霸业进度；再点一次收起</div>
+          <div class="help-line"><b>展开详情</b> — 点左上 HUD 展开速度·城池·势力·金粮兵·霸业进度；再点一次收起</div>
           <div class="help-line"><b>手机横屏</b> — 竖屏打开自动转为横屏；横握手机即为正向，方向反了点顶部「翻转」，顶部提示条可点「收起▲」让出画面</div>
         </div>
       </div>
@@ -1029,6 +1048,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           <div class="help-line"><b>从关隘出兵</b> — 占领后选关隘，驻军可作出发节点；点未占关隘可反向选出发地攻打（无可达出发节点时出兵置灰，原因取该关的连通城）</div>
           <div class="help-line"><b>选兵数</b> — 快捷档只填充输入框，可自定义；至少 1000 兵，出征即扣兵、扣 1 政令点</div>
           <div class="help-line"><b>行军战斗</b> — 走道路最短路线，按格数计日（1 格/日），仅经己方走廊；胜留驻 40%战力、退回 60%兵，败守军折至 75%、残部退回 50%</div>
+          <div class="help-line"><b>围城相持</b> — 兵至城下不再一帧定胜负：战力比 ≥ 1 当日破城，&lt; 0.6 当日退回，其间转入围城（最长 6 日，1× 约 3.0 分钟）。相持期间围军每日损 2%、守军日损 10%、城墙日磨 15%、民心日降 3，时间站在攻方一边；守军援至把战力比压回 0.6 以下则围军自退，期满不克亦退。关隘无民心粮草可耗，仍是当日结算</div>
+          <div class="help-line"><b>围城表现</b> — 被围城池在地图上挂攻方主色的合围环与城侧营寨，右侧进度牌写「围 n/6」+ 围军合计 + 守军剩余条；信息卡同步「被围 第 n/N 日 · 攻方兵力」，出兵面板按你填的兵数即时预判「可速克 / 围城相持 / 难以得手」。己方城被围时 AI 会优先从邻城调兵驰援</div>
+          <div class="help-line"><b>激战表现</b> — 抵达开打当场在目标节点铺约 1.6 秒激战场：城头冲击帧、左右攻守对峙牌、上浮战果条（易主 / 夺关 / 击退 / 进驻 + 双方兵力），占领瞬间再叠一圈新主色的易主脉冲并即时改旗色；打不下来时残部沿原路退回出发节点（约 2.6 秒的撤回虚线与残兵牌），玩家与 AI 的仗都同一套表现</div>
+          <div class="help-line"><b>来攻预警</b> — 敌军将在 1 日内抵达且目标不是你的地盘时，该城/关右上角挂一枚攻方主色的「来攻」角标，同目标多路合并计数；同屏最多 6 处激战场，战报队列 4 条，超出折叠成「另有 N 处」</div>
           <div class="help-line"><b>待开放</b> — 侦察 / 外交 / 招揽 / 武将 / 科技将在后续版本开放</div>
         </div>
       </div>
@@ -1048,7 +1071,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         <h3>主菜单 · 存档与胜负</h3>
         <div class="help-grid">
           <div class="help-line"><b>选势力开局</b> — 标题画面点魏/蜀/吴择一，再按「开局」进入对局并<b>立即按 1× 流动</b>；选定即为玩家，其余两家交给 AI</div>
-          <div class="help-line"><b>自动存档</b> — 每 30 游戏日、以及城池易主/势力覆灭/终局时自动写入浏览器本地</div>
+          <div class="help-line"><b>自动存档</b> — 每 30 游戏日、城池/关隘易主、势力覆灭/终局、返回主菜单与离开页面（刷新/关标签）时自动写入浏览器本地；写不进去会当场告诉你，不会假称已保存</div>
           <div class="help-line"><b>返回主菜单</b> — 对局中点右上「←」回到标题画面：时间暂停并即时存档，之后可「继续作战」接回，或换势力重开；要回站点游戏中心，在标题画面点「游戏中心」</div>
           <div class="help-line"><b>继续 / 删除</b> — 标题画面「继续作战」读取存档（读档后默认暂停），可随时删除存档</div>
           <div class="help-line"><b>胜负判定</b> — 占满 18 城即胜；领地尽失判负；第 365 日仍未分胜负按城池数定胜</div>
@@ -1142,11 +1165,13 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
  *   GENERALS   武将数据（12 位_frame；游戏逻辑用，pixel-art.js 的 GENERAL_INFO 供展示页保留）
  *   ECONOMY    内政系统参数（税收/开发/建造/征兵 + 建筑目录）
  *   MILITARY   军事系统参数（行军/战斗/伤亡/防守三档）
+ *   SIEGE      围城相持参数（抵达三档判定/每日损耗/墙磨损/民心压力/最长围城日数）
  *   EVENTS     旬事件表（权重/条件/选项与产出系数效果）
  *   DECREE     政令点参数（上限/恢复/各指令消耗）
  *   CLOCK      时钟参数（每游戏日毫秒）
  *   AI         AI 参数（参与势力/阶段阈值/冷却/征兵量）
  *   PRODUCTION 每日产出系数
+ *   FX         地图战况表现时长（激战场/易主脉冲/来攻预警，视图态）
  *   STORAGE    存档参数（localStorage key / 定时间隔 / 日志上限）
  *   VICTORY    胜负判定参数（城池总数 / 判定日上限）
  *   OPS        操作栏 9 图标定义
@@ -1239,7 +1264,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     day: 1,
     speed: 1,
     paused: false,
-    stateVersion: 3,        // Wave 5 起：城池新增 defend/mods、事件队列结构变化 → 升版本，旧档读时提示不兼容（§2.1）
+    stateVersion: 4,        // Wave 5.2 起：城池新增 siege（围城相持）、部队新增 phase='siege' → 升版本，旧档读时提示不兼容（§2.1）
     decreePoints: 10,
     lastDecreeDay: 1,
     morale: 70,
@@ -1318,6 +1343,24 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       ],
       minKeep: 1              // 投兵后城内至少留 1 兵（防搬空）
     }
+  };
+
+  // ---------- 围城相持（Wave 5.2，military.js 共用）----------
+  // 抵达当日只算一次「战力比 R = 攻方战力 ÷ 守方战力」，公式与 settleMarch/settleSiege 同源：
+  //   R ≥ swiftRatio → 当日破城（战力占优即速克，沿用 Wave 2 口径，优势局不变慢）；
+  //   R < withdrawRatio → 兵力悬殊，当日退回（不空耗）；
+  //   其间 → 转入围城相持：守军逐日折损、城墙逐日磨损、民心逐日受压，R 逐日上升，
+  //          达 swiftRatio 即破城；满 maxDays 不克或被援军压回 withdrawRatio 以下则退兵。
+  // 即围城只解决一件事：把「差一点的攻坚」变成「以时间换破城」，而不是另立一套胜负公式。
+  // 注意与 FX.siegeMs 区分：FX 是地图特效时长（视图态），本区是战斗持续规则（GameState）。
+  var SIEGE = {
+    swiftRatio: 1.0,        // 战力比 ≥ 本值 → 当日破城（抵达判定与围城破城共用同一阈值）
+    withdrawRatio: 0.6,     // 战力比 < 本值 → 攻不动，当日退回出发节点（悬殊局不空耗）
+    maxDays: 6,             // 最长围城日数（1× 下 3 分钟），期满不克自动退兵
+    atkDailyLossPct: 0.02,  // 攻方每日损耗系数（攻城伤亡、疫与粮）
+    defDailyLossPct: 0.10,  // 守方每日折损系数（守军伤亡逃亡、粮尽）——围城收益的主要来源
+    wallWearPct: 0.15,      // 城墙加成每日磨损系数（围城筑垒渐次破墙）
+    moraleDailyDrop: 3      // 被围城池民心每日下降（围城压力，经税收影响产出）
   };
 
   // ---------- EVENTS（旬事件，Wave 5，§3.4）----------
@@ -1411,7 +1454,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     noTargetCooldown: 10,      // 扩张无目标冷却
     attackCooldownMin: 12,     // 出兵冷却 12 + rand(8)
     attackCooldownSpan: 8,
-    decisiveCooldown: 10       // 决战期冷却
+    decisiveCooldown: 10,      // 决战期冷却
+    reliefCooldown: 3          // 己方城池被围 → 解围优先，每 3 日一次调援（短于常规出兵冷却）
   };
 
   // ---------- PRODUCTION（每日产出系数，原 prototype.js settleEconomy）----------
@@ -1425,6 +1469,19 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     agricultureDivisor: 400,
     taxFactorMoraleFloor: 0.7, // taxFactor = rate/10 * (0.7 + morale/100 * 0.3)
     taxFactorMoraleWeight: 0.3
+  };
+
+  // ---------- FX（地图战况表现，Wave 5.1）----------
+  // 全部是「视图态」时长（真实毫秒），与游戏日无关：暂停时结算链冻结，但已在播的动效照常收尾，
+  // 不会留下未清理的队列。maxConcurrent 防全线开战糊屏，warnLeadDays 决定来攻预警提前量。
+  var FX = {
+    siegeMs: 1600,           // 单处激战场持续时长（impact 动画在其中循环重播）
+    flashMs: 800,            // 城池/关隘易主的势力色脉冲时长
+    floatMs: 1200,           // 战损飘字上浮时长
+    retreatMs: 2600,         // 击退后残部沿原路撤回出发节点的动画时长（须长于 siegeMs）
+    warnLeadDays: 1,         // 敌军 ETA 落在 N 个游戏日内 → 目标节点显示来攻预警
+    maxConcurrent: 6,        // 同屏最多渲染的激战场数，超出只保留最新的
+    toastQueueCap: 4         // 同一结算日多条战况的 toast 排队上限，超出折叠成「另有 N 处」
   };
 
   // ---------- STORAGE（存档，Wave 4）----------
@@ -1465,11 +1522,13 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     GENERALS: GENERALS,
     ECONOMY: ECONOMY,
     MILITARY: MILITARY,
+    SIEGE: SIEGE,
     EVENTS: EVENTS,
     DECREE: DECREE,
     CLOCK: CLOCK,
     AI: AI,
     PRODUCTION: PRODUCTION,
+    FX: FX,
     STORAGE: STORAGE,
     VICTORY: VICTORY,
     OPS: OPS,
@@ -2258,7 +2317,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         // Wave 5 防守指令：until=姿态到期游戏日（0=未设防）、bonus=守军战力加成、sentries=已投入布防兵力
         defend: { until: 0, bonus: 0, sentries: 0 },
         // Wave 5 旬事件效果：产出系数临时修正 [{ kind, factor, until, label }]，随每日结算过期清理
-        mods: []
+        mods: [],
+        // Wave 5.2 围城相持：null = 未被围；被围时 { since: 起始游戏日, wallLeft: 城墙加成剩余比 }
+        // （攻方兵力与归属一律从 state.armies 里 phase='siege' 的部队派生，不在此冗余记录）
+        siege: null
       };
     });
   }
@@ -2433,6 +2495,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     return {
       version: raw.version,
       savedAt: raw.savedAt,
+      // 版本不符的档 load() 必然拒绝，摘要要如实带出，否则主菜单会拿一个读不出来的旧日数冒充进度
+      compatible: raw.version === GS.STATE_VERSION,
       day: s && s.clock ? s.clock.day : 0,
       status: s ? s.status : 'playing',
       playerFactionId: player ? player.id : null,
@@ -2749,10 +2813,13 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 /**
  * 三国策略游戏 · 军事系统（Wave 2 · military）
  * 依赖：game-config.js（军事参数）、game-state.js、command.js、game-data.js、pixel-art.js（势力名）
- * 职责：attack 出兵（march）/ 每日行军推进与战斗结算（settleMarch）。
+ * 职责：attack 出兵（march）/ 每日行军推进与抵达结算（settleMarch）/ 围城相持每日结算（settleSiege）。
  *      输入 (state, params, faction)，返回 { ok, msg, ... }，只改 GameState，不碰 DOM。
- *      战报（出兵/攻下/受挫/进驻）统一由本系统写入 GS.log——AI 与玩家共用一套格式。
- * 公式常量集中在 game-config.js 的 MILITARY，便于一处调参。
+ *      战报（出兵/攻下/受挫/进驻/围城）统一由本系统写入 GS.log——AI 与玩家共用一套格式。
+ * 公式常量集中在 game-config.js 的 MILITARY，围城规则集中在 SIEGE，便于一处调参。
+ * 抵达判定三档（Wave 5.2，§3.9）：战力比 ≥ swiftRatio 当日速克、< withdrawRatio 当日退回、
+ * 其间转围城相持（army.phase='siege' + city.siege，双方逐日损耗后重算，可破城可退兵）。
+ * 关隘仍单日结算：关口无民心/粮草可耗，天险一战定胜负，围城只适用于城池。
  */
 (function (global) {
   'use strict';
@@ -2766,6 +2833,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 
   // ---------- 可调参数（来自统一配置中心，PARAMS 别名保持对外 API） ----------
   var PARAMS = CFG.MILITARY;
+  var SIEGEP = CFG.SIEGE;                 // 围城相持规则（Wave 5.2）
 
   var armySeq = 0;           // army id 序号：4× 快进连发多路兵防 id 碰撞
 
@@ -2778,6 +2846,47 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (s.log.length > 12) s.log.shift();
   }
   function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  /**
+   * 战况广播（Wave 5.1）：行军抵达结算与围城终局的每条分支都发一次 'battle'，供视图层在目标节点铺
+   * 激战场 / 战损飘字 / 易主脉冲，并决定战况 toast。载荷只描述事实（谁打谁、多少兵、结果），
+   * 不含任何渲染参数；def 为 null 表示中立守军。kind：reinforce 进驻 / capture 攻下 / siege 转入围城 / repel 被击退。
+   * repel 额外带回撤事实：fromId 归建节点、survivors 残部兵力、path 原行军路线（视图沿同一条路倒序退回）；
+   * siege 同样带 fromId / path（围军从哪儿来，退兵时视图仍要画同一条路）。
+   */
+  function emitBattle(p) { GS.emit('battle', p); }
+
+  /** 原行军路线快照（repel 载荷）：拷贝一份，避免视图持有的引用被后续结算改动 */
+  function marchPath(u) {
+    return (u.path && u.path.length > 1 ? u.path : [u.from, u.to]).slice();
+  }
+
+  /**
+   * 守方现状（settleMarch 抵达判定、settleSiege 每日重算、assaultOutlook 面板预判的共同公式来源）：
+   * guard = 城内兵力 + 未到期布防兵力；def = guard ×（基础 defPct + 设防 bonus）+ 城墙加成 × 剩余比。
+   * wallLeft 只在围城期间 <1（城墙逐日磨损），单日结算恒为 1，与 Wave 5 口径完全一致。
+   * forceWall=true 用于关隘：无建筑列表但天险与城墙同级（保持原 defP 算法不变）。
+   */
+  function defenseOf(tgt, day, wallLeft, forceWall) {
+    var hasWall = !!forceWall || (tgt.buildings || []).some(function (b) { return (b.type || b) === '城墙'; });
+    var posture = tgt.defend && tgt.defend.until && day <= tgt.defend.until ? tgt.defend : null;
+    var guard = tgt.troops + (posture ? posture.sentries : 0);
+    var wall = hasWall ? PARAMS.wallBonus * (wallLeft == null ? 1 : wallLeft) : 0;
+    return {
+      guard: guard, posture: posture, hasWall: hasWall,
+      def: guard * (PARAMS.defPct + (posture ? posture.bonus : 0)) + wall
+    };
+  }
+  /** 战力比：守方战力为 0（空城无墙）视为无穷优势，直接走速克 */
+  function atkRatio(atk, def) { return def > 0 ? atk / def : Infinity; }
+  /** 该城是否已有围军（factionId 省略 = 任意势力），供并军与 siege 清理判定 */
+  function hasBesieger(armies, cityId, factionId) {
+    for (var i = 0; i < (armies || []).length; i++) {
+      var a = armies[i];
+      if (a.phase === 'siege' && a.to === cityId && (!factionId || a.owner === factionId)) return a;
+    }
+    return null;
+  }
 
   // ---------- 路网图：城↔城（CITY_DEFS.neighbors，剔除关隘 id）+ 城↔关（PASS_DEFS.link） ----------
   // 邻接按无向图规范化（数据曾出现城侧 neighbors 单向缺反向），缺反向边自动补齐；
@@ -2933,6 +3042,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       owner: faction.id, fromId: params.cityId, toId: toId,
       troops: troops, generalId: params.generalId || null,
       progress: 0, path: path,
+      phase: 'march',                     // march 在途 / siege 围城相持（抵达不克后置为 siege，见 settleSiege）
       from: params.cityId, to: toId, eta: day + days       // 兼容旧字段名
     };
     state.armies.push(army);
@@ -2985,12 +3095,93 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       defend: city.defend };
   }
 
+  // ---------- 抵达与围城的共用终局结算（抽成函数以保证单日速克与围城破城走同一条链路）----------
+  /**
+   * 城池陷落：易主 + 新主按战力留驻 + 攻方残部归建 + 布防瓦解。
+   * siegeDays > 0 表示经围城相持后破城（战报带相持日数）；事件序保持「先 city:changed 再 battle」。
+   */
+  function captureCity(u, src, tgt, d, atk, day, siegeDays) {
+    var defOwner = tgt.owner;                            // 城破前的归属，供战况事件报原主
+    var oldF = factionName(defOwner);
+    tgt.owner = u.owner;                                 // GS 动态归属改 → 涂色与旗帜即时反映
+    tgt.troops = Math.round(atk * PARAMS.winCapturePct);
+    tgt.defend = { until: 0, bonus: 0, sentries: 0 };    // 城破则布防瓦解，新主不继承姿态
+    tgt.siege = null;                                    // 围城随破城结束
+    src.troops += Math.round(u.troops * PARAMS.winSurvivorPct);
+    GS.emit('city:changed', { id: tgt.id, from: oldF, to: u.owner });
+    emitBattle({ nodeId: tgt.id, nodeKind: 'city', atk: u.owner, def: defOwner, kind: 'capture',
+      atkTroops: u.troops, defTroops: d.guard, day: day });
+    pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 攻下 ' + nodeName(tgt.id) + '（原属 ' + oldF + '）' +
+      (siegeDays ? '，相持 ' + siegeDays + ' 日城破' : '') + '，版图变更！');
+  }
+
+  /**
+   * 攻方退兵（当日难支 / 围城期满不克 / 援军至被压回 / 攻方力竭）：统一走击退链路，
+   * 视图据此铺残部回撤（fromId + survivors + path 三项事实与单日击退完全同构）。
+   * opts.melee = true（单日败退）：守军按 loseDefenderPct 追加一次交锋折损、攻方只余半数残部；
+   * opts.melee = false（围城终局）：损耗已在相持逐日发生，此处不二次扣兵，残部全数归建，
+   *   defLoss 取「围城起始守军 − 现守军」，战报带相持日数与原因。
+   */
+  function repelCity(u, src, tgt, d, day, opts) {
+    var defLoss;
+    if (opts.melee) {
+      defLoss = tgt.troops - Math.round(tgt.troops * PARAMS.loseDefenderPct);
+      tgt.troops = Math.round(tgt.troops * PARAMS.loseDefenderPct);          // 守军折损
+      if (d.posture) d.posture.sentries = Math.round(d.posture.sentries * PARAMS.loseDefenderPct);  // 布防兵同样伤亡
+    } else {
+      defLoss = Math.max(0, (((tgt.siege || {}).guard0) || d.guard) - d.guard);
+    }
+    var survivors = Math.round(u.troops * (opts.melee ? PARAMS.loseSurvivorPct : 1));
+    src.troops += survivors;
+    tgt.siege = null;
+    emitBattle({ nodeId: tgt.id, nodeKind: 'city', atk: u.owner, def: tgt.owner, kind: 'repel',
+      atkTroops: u.troops, defTroops: d.guard, defLoss: defLoss, day: day,
+      fromId: src.id, survivors: survivors, path: marchPath(u) });
+    pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 进攻 ' + nodeName(tgt.id) + ' 受挫' +
+      (d.posture ? '（' + nodeName(tgt.id) + ' 设防，守军战力 +' + Math.round(d.posture.bonus * 100) + '%）' : '') +
+      (opts.days ? '，相持 ' + opts.days + ' 日' + (opts.why ? '·' + opts.why : '不克') : '') + '，残部退回');
+    // 设防期间击退来攻 → 解锁「守住一次进攻」里程碑（milestones.js 加载顺序无关，运行时取）
+    if (d.posture) {
+      var MS = global.Milestones;
+      if (MS && MS.notify) MS.notify('defendHold', { cityId: tgt.id, factionId: tgt.owner });
+    }
+  }
+
+  /**
+   * 转入围城相持：围军留驻目标节点（phase='siege'，仍留在 state.armies 里，撤退/破城时才出列），
+   * 城上挂 siege 计时（since 起始日 / wallLeft 城墙剩余比 / guard0 相持起始守军，供战损口径）。
+   */
+  function beginSiege(u, src, tgt, d, day) {
+    u.phase = 'siege';
+    u.progress = 1;
+    u.eta = day;                                       // 已抵达：行军插值与来攻预警都不再按在途处理
+    tgt.siege = { since: day, wallLeft: 1, guard0: d.guard };
+    pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + '·' + nodeName(src.id) + ' 军至 ' + nodeName(tgt.id) +
+      ' 城下，强攻不克，转入围城相持（最长 ' + SIEGEP.maxDays + ' 日）');
+    GS.emit('city:changed', { id: tgt.id, op: 'siege' });
+    emitBattle({ nodeId: tgt.id, nodeKind: 'city', atk: u.owner, def: tgt.owner, kind: 'siege',
+      atkTroops: u.troops, defTroops: d.guard, day: day });
+  }
+
+  /** 第二路抵达同一被围城：兵力并入先到的围军（一城一势力一围军），归建沿用主力路线，避免同处多条战报 */
+  function mergeSiege(v, u, tgt, day) {
+    v.troops += u.troops;
+    pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + '·' + nodeName(u.fromId || u.from) + ' 又至 ' +
+      fmt(u.troops) + ' 兵，与城下军合围 ' + nodeName(tgt.id) + '，攻方共 ' + fmt(v.troops) + ' 兵');
+    GS.emit('city:changed', { id: tgt.id, op: 'siege' });
+    emitBattle({ nodeId: tgt.id, nodeKind: 'city', atk: u.owner, def: tgt.owner, kind: 'siege',
+      atkTroops: v.troops, defTroops: tgt.troops + ((tgt.defend && day <= tgt.defend.until) ? tgt.defend.sentries : 0),
+      day: day });
+  }
+
   // ---------- 每日行军推进 + 抵达结算（挂 Clock.updateMarch） ----------
   function settleMarch(state) {
     state = state || GS.getState();
     var day = state.clock.day;
     var remain = [];
     state.armies.forEach(function (u) {
+      // 围城中的部队不再走抵达结算：留驻目标节点，自次日起由 settleSiege 逐日相持
+      if (u.phase === 'siege') { u.progress = 1; remain.push(u); return; }
       var span = routeDays(u.path && u.path.length > 1 ? u.path : [u.from, u.to]);
       // 行军全程进度（视图按 path 多段插值用）
       u.progress = Math.min(1, Math.max(0, (span - (u.eta - day)) / span));
@@ -3006,25 +3197,35 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         if (pass && pass.owner === u.owner) {
           pass.troops += u.troops;
           pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + '·' + fmt(u.troops) + ' 兵进驻 ' + tgtName + '，驻军增至 ' + fmt(pass.troops));
+          emitBattle({ nodeId: u.to, nodeKind: 'pass', atk: u.owner, def: u.owner, kind: 'reinforce',
+            atkTroops: u.troops, defTroops: pass.troops, day: day });
           return;
         }
         var garrison = pass ? pass.troops : 0;
         var atkP = u.troops * PARAMS.atkPct;
-        var defP = garrison * PARAMS.defPct + PARAMS.wallBonus;   // 关隘天险 = 墙加成同级
+        // 关隘天险 = 墙加成同级（走 defenseOf，与城池判定、面板预判同一套数）
+        var defP = pass ? defenseOf(pass, day, 1, true).def : PARAMS.wallBonus;
         if (atkP > defP) {
-          var oldPOwner = pass && pass.owner ? factionName(pass.owner) : '中立';
+          var defPOwner = pass ? pass.owner : null;               // 交战前归属（capture 事件要报原主）
+          var oldPOwner = defPOwner ? factionName(defPOwner) : '中立';
           if (pass) {
             pass.owner = u.owner;
             pass.troops = Math.round(atkP * PARAMS.winCapturePct); // 胜方留驻关隘
           }
           src.troops += Math.round(u.troops * PARAMS.winSurvivorPct);
           GS.emit('pass:changed', { id: u.to, from: oldPOwner, to: u.owner });
+          emitBattle({ nodeId: u.to, nodeKind: 'pass', atk: u.owner, def: defPOwner, kind: 'capture',
+            atkTroops: u.troops, defTroops: garrison, day: day });
           pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 攻占 ' + tgtName + '（原属 ' + oldPOwner + '），走廊打通，通行无阻！');
           var MSP = global.Milestones;                      // 夺关里程碑（配置里 target 指定关隘）
           if (MSP && MSP.notify) MSP.notify('pass', { passId: u.to, factionId: u.owner });
         } else {
           if (pass) pass.troops = Math.round(pass.troops * PARAMS.passGarrisonFactor);
-          src.troops += Math.round(u.troops * PARAMS.loseSurvivorPct);
+          var pSurvivors = Math.round(u.troops * PARAMS.loseSurvivorPct);
+          src.troops += pSurvivors;
+          emitBattle({ nodeId: u.to, nodeKind: 'pass', atk: u.owner, def: pass ? pass.owner : null, kind: 'repel',
+            atkTroops: u.troops, defTroops: garrison, day: day,
+            fromId: srcId, survivors: pSurvivors, path: marchPath(u) });
           pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 进攻 ' + tgtName + ' 受挫，关隘天险难破，残部退回');
         }
         return;
@@ -3038,36 +3239,115 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         tgt.troops += u.troops;
         pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + '·' + fmt(u.troops) + ' 兵进驻 ' + tgtName);
         GS.emit('city:changed', { id: tgt.id, op: 'garrison' });
+        emitBattle({ nodeId: tgt.id, nodeKind: 'city', atk: u.owner, def: u.owner, kind: 'reinforce',
+          atkTroops: u.troops, defTroops: tgt.troops, day: day });
         return;
       }
-      var hasWall = tgt.buildings.some(function (b) { return (b.type || b) === '城墙'; });
-      // Wave 5 防守姿态：未到期则守军 = 城内兵力 + 布防兵力，战力系数用 (defPct + bonus)，城墙 wallBonus 照常叠加
-      var posture = tgt.defend && day <= tgt.defend.until ? tgt.defend : null;
-      var guard = tgt.troops + (posture ? posture.sentries : 0);
+      // ---------- 抵达判定三档（Wave 5.2 §3.9）：速克 / 围城相持 / 难支退回 ----------
+      var d = defenseOf(tgt, day, 1);
       var atk = u.troops * PARAMS.atkPct;
-      var def = guard * (PARAMS.defPct + (posture ? posture.bonus : 0)) + (hasWall ? PARAMS.wallBonus : 0);
-      if (atk > def) {
-        var oldF = factionName(tgt.owner);
-        tgt.owner = u.owner;                               // GS 动态归属改 → 涂色与旗帜即时反映
-        tgt.troops = Math.round(atk * PARAMS.winCapturePct);
-        tgt.defend = { until: 0, bonus: 0, sentries: 0 };  // 城破则布防瓦解，新主不继承姿态
-        src.troops += Math.round(u.troops * PARAMS.winSurvivorPct);
-        GS.emit('city:changed', { id: tgt.id, from: oldF, to: u.owner });
-        pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 攻下 ' + tgtName + '（原属 ' + oldF + '），版图变更！');
+      var ratio = atkRatio(atk, d.def);
+      var veteran = hasBesieger(state.armies, tgt.id, u.owner);   // 本势力已在围 → 并军合围，不重算判定
+      if (veteran) { mergeSiege(veteran, u, tgt, day); return; }  // 兵力已并入主力围军，本支出列
+      if (ratio >= SIEGEP.swiftRatio) { captureCity(u, src, tgt, d, atk, day, 0); return; }
+      if (ratio < SIEGEP.withdrawRatio) { repelCity(u, src, tgt, d, day, { melee: true }); return; }
+      beginSiege(u, src, tgt, d, day);
+      remain.push(u);                          // 围军留在队列里（phase='siege'），破城或退兵时才出列
+    });
+    state.armies = remain;
+  }
+
+  /**
+   * 围城相持每日结算（挂 Clock 结算链，行军推进之后、胜负判定之前）：
+   * 每支持续围军做一次消耗交换后重算战力比，判破城 / 退兵 / 继续相持。
+   * 时间站在攻方一边：守军按 defDailyLossPct 折损（伤亡、逃亡、断粮），城墙按 wallWearPct 磨损，
+   * 民心按 moraleDailyDrop 受压（经税收间接削产出）；攻方只按 atkDailyLossPct 缓慢失血。
+   * 四种终局：① 战力比重新 ≥ swiftRatio → 破城（与抵达速克同一阈值，围城只是把战力差磨平）
+   * ② 援军入场把战力比压回 withdrawRatio 以下 → 退兵
+   * ③ 相持满 maxDays 日不克 → 退兵 ④ 围军跌破 minTroops → 力竭退兵。
+   * ①复用 captureCity、②③④复用 repelCity，所以单日战与围城战的易主/回撤/里程碑/事件序完全同源。
+   * 目标中途易主为我方 → 撤围进驻（围军出列）；城上无围军即清 siege 标记。关隘不参与围城。
+   * 返回本日终局的城池 id 列表（供上层与校验脚本观测）。
+   */
+  function settleSiege(state) {
+    state = state || GS.getState();
+    var day = state.clock.day;
+    var remain = [];
+    var ended = [];
+    state.armies.forEach(function (u) {
+      if (u.phase !== 'siege') { remain.push(u); return; }
+      var tgt = GS.cityById(u.to);
+      var srcId = u.fromId || u.from;
+      var src = GS.cityById(srcId) || GS.passById(srcId);
+      if (!tgt || !src) { u.phase = null; remain.push(u); return; }          // 数据异常：交回行军结算兜底
+      if (!tgt.siege) tgt.siege = { since: day, wallLeft: 1, guard0: tgt.troops };  // 读档兜底，不让围城无起算日
+
+      // 友军先破了这座城 → 撤围进驻，围军并入守军
+      if (tgt.owner === u.owner) {
+        tgt.troops += u.troops;
+        pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + '·' + fmt(u.troops) + ' 兵随 ' + nodeName(tgt.id) + ' 易主撤围进驻');
+        GS.emit('city:changed', { id: tgt.id, op: 'garrison' });
+        emitBattle({ nodeId: tgt.id, nodeKind: 'city', atk: u.owner, def: u.owner, kind: 'reinforce',
+          atkTroops: u.troops, defTroops: tgt.troops, day: day });
+        ended.push(tgt.id);
+        return;
+      }
+
+      // 1. 本日消耗交换（同一天多路围军各自结算：守军、城墙、民心按路数叠加承压，围得越紧崩得越快）
+      u.troops = Math.round(u.troops * (1 - SIEGEP.atkDailyLossPct));
+      tgt.troops = Math.round(tgt.troops * (1 - SIEGEP.defDailyLossPct));
+      var held = tgt.defend && tgt.defend.until && day <= tgt.defend.until ? tgt.defend : null;
+      if (held) held.sentries = Math.round(held.sentries * (1 - SIEGEP.defDailyLossPct));   // 布防兵同样消耗
+      tgt.morale = Math.max(0, Math.min(100, (tgt.morale || 0) - SIEGEP.moraleDailyDrop));
+      tgt.siege.wallLeft = Math.max(0, tgt.siege.wallLeft * (1 - SIEGEP.wallWearPct));
+
+      var days = day - tgt.siege.since;                    // 相持已历日数（抵达当日 0，次日起计）
+      var d = defenseOf(tgt, day, tgt.siege.wallLeft);
+      var ratio = atkRatio(u.troops * PARAMS.atkPct, d.def);
+
+      // 2. 终局判定：破城 → 力竭/援至退兵 → 期满退兵，其余继续相持
+      if (ratio >= SIEGEP.swiftRatio) {
+        captureCity(u, src, tgt, d, u.troops * PARAMS.atkPct, day, days);
+        ended.push(tgt.id);
+      } else if (u.troops < PARAMS.minTroops) {
+        repelCity(u, src, tgt, d, day, { days: days, why: '攻方力竭' }); ended.push(tgt.id);
+      } else if (ratio < SIEGEP.withdrawRatio) {
+        repelCity(u, src, tgt, d, day, { days: days, why: '守军援至' }); ended.push(tgt.id);
+      } else if (days >= SIEGEP.maxDays) {
+        repelCity(u, src, tgt, d, day, { days: days }); ended.push(tgt.id);
       } else {
-        tgt.troops = Math.round(tgt.troops * PARAMS.loseDefenderPct);  // 守军折损
-        if (posture) posture.sentries = Math.round(posture.sentries * PARAMS.loseDefenderPct);  // 布防兵同样伤亡
-        src.troops += Math.round(u.troops * PARAMS.loseSurvivorPct);
-        pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 进攻 ' + tgtName + ' 受挫' +
-          (posture ? '（' + tgtName + ' 设防，守军战力 +' + Math.round(posture.bonus * 100) + '%）' : '') + '，残部退回');
-        // 设防期间击退来攻 → 解锁「守住一次进攻」里程碑（milestones.js 加载顺序无关，运行时取）
-        if (posture) {
-          var MS = global.Milestones;
-          if (MS && MS.notify) MS.notify('defendHold', { cityId: tgt.id, factionId: tgt.owner });
-        }
+        GS.emit('city:changed', { id: tgt.id, op: 'siege' });   // 相持中：视图围城环与信息卡按日刷新
+        remain.push(u);
       }
     });
     state.armies = remain;
+    // 城上已无围军（破城 / 退兵 / 进驻）→ 清被围标记，围城环与信息卡不留残影
+    state.cities.forEach(function (c) {
+      if (c.siege && !hasBesieger(remain, c.id, null)) c.siege = null;
+    });
+    return ended;
+  }
+
+  /**
+   * 出兵面板预判（§3.9）：抵达当日属速克 swift / 围城 siege / 难支 hopeless。
+   * 与 settleMarch 共用 defenseOf + atkRatio + SIEGE 阈值，绝不在视图层另算一套；
+   * 目标城已在围时（同势力）再派兵只会合围，标记 merged=true，面板据此说明「与城下军合围」。
+   */
+  function assaultOutlook(state, fromId, toId, troops, factionId) {
+    var st = state || GS.getState();
+    var isPass = !!GD.passById(toId);
+    var tgt = isPass ? GS.passById(toId) : GS.cityById(toId);
+    if (!tgt) return null;
+    var wallLeft = (!isPass && tgt.siege) ? tgt.siege.wallLeft : 1;
+    var d = defenseOf(tgt, st.clock.day, wallLeft, isPass);
+    var ratio = atkRatio((troops || 0) * PARAMS.atkPct, d.def);
+    var kind = ratio >= SIEGEP.swiftRatio ? 'swift'
+      : (isPass || ratio < SIEGEP.withdrawRatio) ? 'hopeless' : 'siege';
+    return {
+      kind: kind, ratio: ratio, guard: d.guard, def: d.def, isPass: isPass,
+      maxDays: kind === 'siege' ? SIEGEP.maxDays : 0,
+      merged: !isPass && !!hasBesieger(st.armies, toId, factionId || (GS.playerFaction() || {}).id)
+    };
   }
 
   // ---------- 注册到 Command 统一入口 ----------
@@ -3095,10 +3375,14 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 
   global.Military = {
     PARAMS: PARAMS,
+    SIEGE: SIEGEP,          // 围城相持参数别名（对外只读，配置仍是唯一来源）
     march: march,
     defend: defend,
     settleDefend: settleDefend,
     settleMarch: settleMarch,
+    settleSiege: settleSiege,          // Wave 5.2 围城每日结算（挂 Clock 结算链）
+    assaultOutlook: assaultOutlook,    // 出兵面板预判（与抵达判定同源）
+    defenseOf: defenseOf,              // 守方现状（面板/断言复用，避免另算一套）
     routeTo: routeTo,          // 出兵面板寻路（目标可达性/最短路线）
     routeBlockers: routeBlockers,  // 不可达目标「需先占领哪些关隘」（面板灰显原因，只读推演）
     routeLegs: routeLegs,      // 逐段天数（视图按段分配行军进度）
@@ -3607,11 +3891,12 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   var DAY_MS = CFG.CLOCK.dayMs;                // 1× 下 1 游戏日毫秒（2× 减半、4× 再减半）
   var lastFrame = 0;
   var running = false;
-  var hooks = {};                              // 由装配层注入：settleEconomy/settleDefend/settleDecree/rollEvent/aiTick/updateMarch/checkVictory/settleMilestone/onFrame
+  var hooks = {};                              // 由装配层注入：settleEconomy/settleDefend/settleDecree/rollEvent/aiTick/updateMarch/settleSiege/checkVictory/settleMilestone/onFrame
 
   /**
    * 结算单个游戏日：顺序固定，保证可回放（DEVELOPMENT-PLAN §3.2）。
-   * 各系统均为可选 hook，由 prototype.js 的 wire() 注入；Wave 5 起补齐防御到期与旬事件。
+   * 各系统均为可选 hook，由 prototype.js 的 wire() 注入；Wave 5 起补齐防御到期与旬事件，
+   * Wave 5.2 起在行军推进之后插入围城相持结算（当日抵达的援军先并入驻军，再算战力比）。
    * 只在未暂停时被调用，因此事件、防御到期与里程碑天然随暂停一起停。
    */
   function settleDay() {
@@ -3621,11 +3906,12 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (hooks.settleDefend) hooks.settleDefend(s);     // 3. 防御姿态到期清理（Wave 5）
     if (hooks.settleDecree) hooks.settleDecree(s);     // 4. 政令点恢复（Wave 1）
     if (hooks.rollEvent) hooks.rollEvent(s);           // 5. 旬事件判定 + 挂起超时托管（Wave 5）
-    if (hooks.aiTick) hooks.aiTick(s);                 // 6. AI 决策
-    if (hooks.updateMarch) hooks.updateMarch(s);       // 7. 行军推进（含攻城结算）
-    if (hooks.checkVictory) hooks.checkVictory(s);     // 8. 胜负检查（Wave 4）
-    if (hooks.settleMilestone) hooks.settleMilestone(s); // 9. 里程碑扫描（Wave 5，城数类条件）
-    GS.emit('clock:tick', { day: s.clock.day });        // 10. emit（视图订阅重绘）
+    if (hooks.aiTick) hooks.aiTick(s);                 // 6. AI 决策（含己方被围 → 调援解围）
+    if (hooks.updateMarch) hooks.updateMarch(s);       // 7. 行军推进（含抵达三档判定）
+    if (hooks.settleSiege) hooks.settleSiege(s);       // 8. 围城相持每日结算（Wave 5.2）
+    if (hooks.checkVictory) hooks.checkVictory(s);     // 9. 胜负检查（Wave 4）
+    if (hooks.settleMilestone) hooks.settleMilestone(s); // 10. 里程碑扫描（Wave 5，城数类条件）
+    GS.emit('clock:tick', { day: s.clock.day });        // 11. emit（视图订阅重绘）
   }
 
   function frame(now) {
@@ -3665,9 +3951,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 /**
  * 三国策略游戏 · 地图视图层（Wave 0 抽离）
  * 依赖：game-config.js（时钟 dayMs）/ pixel-art.js / pixel-anim.js / game-data.js / game-state.js
- * 职责：地形/道路/桥/领土/城关/选中角标/装裱木框的纯绘制。
+ * 职责：地形/道路/桥/领土/城关/选中角标/装裱木框的纯绘制，外加战况特效层
+ *      （来攻预警、激战场、易主脉冲——Wave 5.1，队列是本模块的视图态，不进 GameState）。
  * 原则：从 GameData 取静态地形/坐标，从 GameState 取动态归属（owner），
- *       视图只读、不改状态；绘制逻辑与抽离前逐字一致，避免视觉回归。
+ *       视图只读、不改状态（特效层同理：外部经 sparkBattle 推入，视图自己计时与回收）；
+ *       绘制逻辑与抽离前逐字一致，避免视觉回归；特效只复用既有 sprite 与动画帧，不动像素资产。
  */
 (function (global) {
   'use strict';
@@ -3702,6 +3990,16 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   var backdrop = null;                          // 地图外绫绢底纹 CanvasPattern
   var riverPhase, flagAnims = {};
 
+  // ---------- 战况特效（Wave 5.1，纯视图态）----------
+  // 抵达结算是瞬时的一帧，而"激战"是过程：特效只存在本模块队列里，绝不写进 GameState
+  //（状态/展示分离，DEVELOPMENT-PLAN §0 原则）。计时用 updateAnim 累加的真实毫秒，
+  // 所以暂停时结算链冻结、已在播的动效仍会正常收尾，不留残影。
+  var FXC = global.GameConfig.FX;
+  var SIEGEP = global.GameConfig.SIEGE;         // 围城日数上限（进度牌只读展示，判定全在 military.js）
+  var fxList = [];
+  var fxMs = 0;
+  var KIND_RANK = { capture: 3, repel: 2, siege: 2, reinforce: 1 };   // 同节点并发战果取更重的一条
+
   // ---------- 初始化：创建画布局部资源（从 prototype.js 迁来） ----------
   function prepare(context) {
     ctx = context;
@@ -3712,8 +4010,56 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   }
 
   function updateAnim(dt) {
+    fxMs += dt;
     riverPhase.update(dt);
     Object.keys(flagAnims).forEach(function (k) { flagAnims[k].update(dt); });
+    // 特效队列：过期即回收，impact 是一次性动画，激战窗口内反复 reset 重播
+    for (var i = fxList.length - 1; i >= 0; i--) {
+      var f = fxList[i];
+      if (fxMs - f.born > fxLife(f)) { fxList.splice(i, 1); continue; }
+      f.anim.update(dt);
+      if (f.anim.done) f.anim.reset();
+    }
+  }
+
+  /** 队列条目寿命：被击退的一路要看完整段回撤，其余按激战时长 */
+  function fxLife(f) {
+    return (f.kind === 'repel' && f.fromId) ? FXC.retreatMs : FXC.siegeMs;
+  }
+
+  /** 战况入队：military.js 抵达结算广播 'battle' 时由装配层调用 */
+  function sparkBattle(info) {
+    if (!info || !info.nodeId) return;
+    var at = -1;
+    for (var i = 0; i < fxList.length; i++) if (fxList[i].nodeId === info.nodeId) { at = i; break; }
+    if (at >= 0 && (KIND_RANK[fxList[at].kind] || 0) > (KIND_RANK[info.kind] || 0)) return;
+    var fx = {
+      nodeId: info.nodeId, nodeKind: info.nodeKind || 'city', kind: info.kind || 'repel',
+      atk: info.atk, def: info.def || null, atkTroops: info.atkTroops || 0,
+      defTroops: info.defTroops || 0, born: fxMs, anim: new AN.Animator('impact'),
+      fromId: info.fromId || null, survivors: info.survivors || 0,
+      path: (info.path && info.path.length > 1) ? info.path.slice() : null
+    };
+    if (at >= 0) fxList[at] = fx; else fxList.push(fx);
+    if (fxList.length > FXC.maxConcurrent) {
+      fxList.sort(function (a, b) { return a.born - b.born; });
+      fxList.splice(0, fxList.length - FXC.maxConcurrent);
+    }
+  }
+
+  /** 只读快照（供断言与调试，返回副本不动内部队列） */
+  function battleFx() {
+    return fxList.map(function (f) {
+      return { nodeId: f.nodeId, nodeKind: f.nodeKind, kind: f.kind, atk: f.atk, def: f.def,
+        atkTroops: f.atkTroops, defTroops: f.defTroops, fromId: f.fromId, survivors: f.survivors,
+        age: fxMs - f.born, life: fxLife(f) };
+    });
+  }
+
+  /** 节点瓦片的世界坐标原点（城与关隘同为 48×48 瓦片） */
+  function nodeTile(nodeId) {
+    var nd = GD.cityById(nodeId) || GD.passById(nodeId);
+    return nd ? { x: nd.gx * TILE, y: nd.gy * TILE, node: nd } : null;
   }
 
   // 城池易主后用 GameState 的当前归属同步旗帜色（视图只读 GS，不改状态）
@@ -3859,7 +4205,15 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     drawMarchRoutes(GS);
 
     // 5. 行军部队（Wave 2）：GS.armies 沿 path 插值绘制（势力旗 + 兵力牌）
-    (GS.armies || []).forEach(function (u) { drawMarchUnit(u); });
+    //    围军（phase='siege'）不画在路上——它已抵达并扎营，改由 5.4 围城层表现
+    (GS.armies || []).forEach(function (u) { if (u.phase !== 'siege') drawMarchUnit(u); });
+
+    // 5.4 围城相持（Wave 5.2）：从 GS.cities[].siege + phase='siege' 的围军派生的**持续**表现
+    drawSiegeLayer(GS);
+
+    // 5.5 战况（Wave 5.1）：来攻预警在激战场之下，两者都画在部队之上、高亮括号之下
+    drawApproachWarn(GS);
+    drawBattleFx(GS);
 
     // 6. 高亮
     if (selected) drawHighlight(selected, PA.PALETTE['f'], 3);
@@ -4116,30 +4470,290 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     var P = PA.PALETTE, main = PA.FACTIONS[u.owner] ? PA.FACTIONS[u.owner].main : 'd';
     // 方向拖尾：沿当前折线小段方向（贴路），指向出发城
     var bx = Math.sign(pts[i0][0] - pts[i1][0]), by = Math.sign(pts[i0][1] - pts[i1][1]);
-    ctx.fillStyle = P['0'];
-    ctx.fillRect(x + bx * 14 - 1, y + by * 14 - 1, 3, 3);
-    ctx.fillRect(x + bx * 18 - 1, y + by * 18 - 1, 2, 2);
+    drawArmyMarker(x, y, main, abbrev(u.troops), bx, by);
+  }
+
+  /**
+   * 一枚部队标记：墨底影子 + 势力旗 + 墨底金字兵力牌（千位缩写），(bx,by) 为指向来路的拖尾方向。
+   * 行军部队与击退残部共用同一画法，保证「在路上的兵」在地图上是同一种东西。
+   */
+  function drawArmyMarker(x, y, mainKey, label, bx, by) {
+    var P = PA.PALETTE;
+    if (bx || by) {
+      ctx.fillStyle = P['0'];
+      ctx.fillRect(x + bx * 14 - 1, y + by * 14 - 1, 3, 3);
+      ctx.fillRect(x + bx * 18 - 1, y + by * 18 - 1, 2, 2);
+    }
     // 影子
     ctx.fillStyle = P['0'];
     ctx.fillRect(x - 10, y + 13, 25, 3);
     // 旗杆 + 旗面（势力主色，墨色包边）
     ctx.fillStyle = P['0'];
     ctx.fillRect(x - 7, y - 15, 3, 27);
-    ctx.fillStyle = P[main];
+    ctx.fillStyle = P[mainKey] || P['d'];
     ctx.fillRect(x - 4, y - 14, 10, 6);
     ctx.fillStyle = P['0'];
     ctx.fillRect(x - 4, y - 9, 10, 1);
-    // 兵力牌：墨底金边金字，兵力千位缩写（32,000 → 32k）
+    // 兵力牌：墨底金边金字
     ctx.fillStyle = P['0'];
     ctx.fillRect(x - 12, y + 1, 25, 12);
     ctx.fillStyle = P['d'];
     ctx.fillRect(x - 12, y + 1, 25, 1);
     ctx.font = 'bold 9px "Courier New", monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    var label = u.troops >= 1000 ? (Math.round(u.troops / 100) / 10) + 'k' : String(u.troops);
     ctx.fillStyle = P['f'];
     ctx.fillText(label, x + 1, y + 8);
   }
+
+  /**
+   * 残部退回（Wave 5.1）：击退的部队在结算当帧就从 GS.armies 里移除，行军虚线与兵牌同帧消失，
+   * 看上去像凭空蒸发。这里改用 battle 事件带的 fromId/path/survivors 在视图层补一段可见过程——
+   * 残部沿**原行军路线正序折线**倒着退回出发节点，身后留一条渐隐尾迹，头部一枚势力旗 + 残兵数。
+   * 折线口径与 drawMarchRoutes 完全同源（roadPath 方向不对称，倒序现算会走岔路）。
+   */
+  function drawRetreat(f, age) {
+    var P = PA.PALETTE;
+    var ids = (f.path && f.path.length > 1) ? f.path : [f.fromId, f.nodeId];
+    var cells = [], last = null;
+    for (var s = 0; s < ids.length - 1; s++) {
+      var pts = GD.roadPath(ids[s], ids[s + 1]);
+      for (var i = 0; i < pts.length; i++) {
+        var q = pts[i][0] + ',' + pts[i][1];
+        if (q === last) continue;
+        cells.push(pts[i]); last = q;
+      }
+    }
+    if (cells.length < 2) return;
+    var endI = cells.length - 1;                        // 行军终点＝被击退处
+    var pos = endI * (1 - Math.min(1, age / FXC.retreatMs));
+    var atkMain = (PA.FACTIONS[f.atk] || {}).main || 'd';
+    // 尾迹：残部位置 → 战场，越靠近战场越淡（那段路已经被放弃）
+    var span = Math.max(1, cells.length - 1 - pos);
+    for (var j = Math.floor(pos) + 1; j < cells.length; j++) {
+      var cx = cells[j][0] * TILE + TILE / 2;
+      var cy = cells[j][1] * TILE + TILE / 2;
+      ctx.globalAlpha = Math.max(0.1, 0.6 - ((j - pos) / span) * 0.45);
+      ctx.fillStyle = P['0'];
+      ctx.fillRect(cx - 2, cy - 2, 5, 5);
+      ctx.fillStyle = P[atkMain];
+      ctx.fillRect(cx - 1, cy - 1, 3, 3);
+    }
+    // 归建标记：沿相邻两格插值，拖尾指向战场（退回的反方向）
+    var i0 = Math.min(cells.length - 1, Math.max(0, Math.floor(pos)));
+    var i1 = Math.min(cells.length - 1, i0 + 1);
+    var fr = pos - i0;
+    var gx = cells[i0][0] + (cells[i1][0] - cells[i0][0]) * fr;
+    var gy = cells[i0][1] + (cells[i1][1] - cells[i0][1]) * fr;
+    var bx = Math.sign(cells[i1][0] - cells[i0][0]), by = Math.sign(cells[i1][1] - cells[i0][1]);
+    ctx.globalAlpha = age > FXC.retreatMs * 0.86 ? 0.5 : 1;   // 到点前收一下，不硬切
+    drawArmyMarker(Math.round(gx * TILE + TILE / 2), Math.round(gy * TILE + TILE / 2),
+      atkMain, abbrev(f.survivors), bx, by);
+    ctx.globalAlpha = 1;
+  }
+
+  /**
+   * 来攻预警：ETA 落在 FX.warnLeadDays 之内的敌军，在目标节点右上角挂一枚攻方主色的「来攻」角标。
+   * 完全从 GS.armies 的 eta/accumulator 派生（与行军插值同源），不新增任何状态字段；
+   * 同目标多路并成一条并标倍数，免得三城围攻时角标糊成一团。
+   */
+  function drawApproachWarn(GS) {
+    var P = PA.PALETTE;
+    var dayF = GS.clock.day + GS.clock.accumulator / DAY_MS;
+    var seen = {};
+    (GS.armies || []).forEach(function (u) {
+      if (u.phase === 'siege') return;          // 已在城下围城的部队不是"来攻"，由围城层表现
+      if (u.eta - dayF > FXC.warnLeadDays) return;
+      var dyn = GS_API.cityById(u.to) || (GS_API.passById ? GS_API.passById(u.to) : null);
+      if (!dyn || dyn.owner === u.owner) return;      // 己方进驻不是威胁
+      var s = seen[u.to];
+      if (s) s.n++; else seen[u.to] = { n: 1, atk: u.owner };
+    });
+    Object.keys(seen).forEach(function (id) {
+      var t = nodeTile(id);
+      if (!t) return;
+      var s = seen[id];
+      var main = (PA.FACTIONS[s.atk] || {}).main || 'd';
+      var bx = t.x + TILE - 30, by = t.y - 10;
+      var blink = Math.floor(fxMs / 420) % 2;          // 硬边闪烁（换色不用 alpha），保持像素风
+      ctx.fillStyle = P['0'];
+      ctx.fillRect(bx - 1, by - 1, 32 + 1, 15);
+      ctx.fillStyle = P[main];
+      ctx.fillRect(bx, by, 30, 2);
+      ctx.fillStyle = blink ? P['1'] : P['0'];
+      ctx.fillRect(bx, by + 2, 30, 11);
+      ctx.font = 'bold 9px "Courier New", monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = P['8'];                          // 橙 = 敌情
+      var txt = s.n > 1 ? '来攻×' + s.n : '来攻';
+      ctx.fillText(txt, bx + 15, by + 8);
+    });
+  }
+
+  /**
+   * 按被围城池聚合围军（phase='siege'）：一城一组，配色取兵力最多的一路。
+   * 关隘不参与围城（无民心/粮草可耗，抵达仍单日结算），所以这里只会聚到城池。
+   */
+  function groupSieges(GS) {
+    var map = {}, order = [];
+    (GS.armies || []).forEach(function (u) {
+      if (u.phase !== 'siege') return;
+      var g = map[u.to];
+      if (!g) { g = map[u.to] = { id: u.to, atk: u.owner, atkTroops: 0, troops: 0, paths: 0 }; order.push(g); }
+      g.troops += u.troops; g.paths++;
+      if (u.troops > g.atkTroops) { g.atkTroops = u.troops; g.atk = u.owner; }
+    });
+    return order;
+  }
+
+  /**
+   * 围城相持层（Wave 5.2）：围城是**持续状态**（GS.cities[].siege + phase='siege' 的围军），
+   * 不是一次性战果，所以每帧从状态派生绘制、绝不进 fxList 队列（状态与特效各归各层）。
+   * 三段信息：① 沿瓦片外缘跳动的攻方主色合围环 ② 城侧营寨（复用 barracks 像素，零新增素材）
+   * ③ 右侧进度牌「围 n/N」+ 围军合计 + 守军剩余条，一眼看出是快破城还是快退兵。
+   */
+  function drawSiegeLayer(GS) {
+    var P = PA.PALETTE;
+    var groups = groupSieges(GS);
+    if (!groups.length) return;
+    var day = GS.clock.day;
+    var pulse = Math.floor(fxMs / 700) % 2;              // 硬边跳动，不用 alpha，保持像素风
+    groups.forEach(function (g) {
+      var c = GS_API.cityById(g.id), t = nodeTile(g.id);
+      if (!c || !t || !c.siege) return;
+      var main = (PA.FACTIONS[g.atk] || {}).main || 'd';
+      var defMain = (PA.FACTIONS[c.owner] || {}).main || '5';
+
+      // ① 合围环：四边各 3 枚主色短划（外扩 1px 墨底托边），随脉搏整体偏移
+      var ring = [[6, -4], [20, -4], [34, -4], [6, TILE + 1], [20, TILE + 1], [34, TILE + 1],
+        [-4, 8], [-4, 22], [-4, 36], [TILE + 1, 8], [TILE + 1, 22], [TILE + 1, 36]];
+      ctx.fillStyle = P['0'];
+      ring.forEach(function (p) { ctx.fillRect(t.x + p[0] - 1, t.y + p[1] - pulse, 7, 5); });
+      ctx.fillStyle = P[main];
+      ring.forEach(function (p) { ctx.fillRect(t.x + p[0], t.y + p[1] - pulse, 5, 3); });
+
+      // ② 营寨：城左两枚 barracks（最多画出两路，其余并进牌上的合计兵力）
+      var camps = Math.min(2, g.paths);
+      for (var i = 0; i < camps; i++) {
+        var cx = t.x - 18, cy = t.y + (i ? -2 : 24);
+        ctx.fillStyle = P['0'];
+        ctx.fillRect(cx - 2, cy - 2, 20, 20);
+        PA.draw(ctx, 'barracks', cx, cy, 1, g.atk);
+      }
+
+      // ③ 进度牌：墨底 + 攻方主色顶条 + 围 n/N + 围军合计 + 守军剩余条（避开右上「来攻」角标）
+      var bx = t.x + TILE + 4, by = t.y - 6, bw = 40;
+      var days = Math.max(0, day - (c.siege.since || day));
+      var held = c.defend && c.defend.until && day <= c.defend.until ? c.defend : null;
+      var guard = c.troops + (held ? held.sentries : 0);
+      var left = c.siege.guard0 ? Math.max(0, Math.min(1, guard / c.siege.guard0)) : 1;
+      ctx.fillStyle = P['0'];
+      ctx.fillRect(bx, by, bw, 28);
+      ctx.fillStyle = P[main];
+      ctx.fillRect(bx, by, bw, 2);
+      ctx.font = 'bold 9px "Courier New", monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = P['f'];
+      ctx.fillText('围' + days + '/' + SIEGEP.maxDays, bx + bw / 2, by + 10);
+      ctx.fillStyle = P[main];
+      ctx.fillText(abbrev(g.troops) + (g.paths > 1 ? '×' + g.paths : ''), bx + bw / 2, by + 19);
+      // 守军剩余条：满条 = 合围当日守备兵力，随逐日折损变短（时间站在攻方一边）
+      ctx.fillStyle = P['1'];
+      ctx.fillRect(bx + 2, by + 24, bw - 4, 3);
+      ctx.fillStyle = P[defMain];
+      ctx.fillRect(bx + 2, by + 24, Math.max(1, Math.round((bw - 4) * left)), 3);
+    });
+  }
+
+  /** 围城层只读快照（断言与调试用）：全部从 GameState 派生，不含任何渲染参数 */
+  function siegeView() {
+    var GS = GS_API.getState();
+    if (!GS || !GS.armies) return [];
+    var day = GS.clock.day;
+    return groupSieges(GS).map(function (g) {
+      var c = GS_API.cityById(g.id) || {};
+      var held = c.defend && c.defend.until && day <= c.defend.until ? c.defend : null;
+      var guard = (c.troops || 0) + (held ? held.sentries : 0);
+      return {
+        id: g.id, atk: g.atk, paths: g.paths, troops: g.troops,
+        days: c.siege ? day - (c.siege.since || day) : 0, maxDays: SIEGEP.maxDays,
+        guardLeft: c.siege && c.siege.guard0 ? guard / c.siege.guard0 : 1
+      };
+    });
+  }
+
+  /** 战况特效：冲击帧 + 攻守对峙牌 + 战损飘字 + 易主脉冲 + 击退残部回撤，全部按 age 计时 */
+  function drawBattleFx(GS) {
+    var P = PA.PALETTE;
+    fxList.forEach(function (f) {
+      var t = nodeTile(f.nodeId);
+      if (!t) return;
+      var age = fxMs - f.born;
+      var beat = Math.floor(age / 130) % 2;            // 对砍节拍：两牌交替上下 1px
+      var atkMain = (PA.FACTIONS[f.atk] || {}).main || 'd';
+      var defMain = f.def ? ((PA.FACTIONS[f.def] || {}).main || 'd') : '5';
+      var fighting = age < FXC.siegeMs;                // 击退条目活到回撤结束，交锋画面只占前段
+
+      // 1. 冲击波（pixel-anim 的 impact 帧，画在城楼顶）
+      if (f.kind !== 'reinforce' && fighting) f.anim.draw(ctx, t.x, t.y + 2, 3);
+
+      // 2. 攻（斜刀）守（盾）对峙：左右各一枚墨底小牌，顶条取各自势力主色
+      if (f.kind !== 'reinforce' && fighting) {
+        drawClashMark(t.x - 20, t.y + 16 - beat, 'attack', f.atk, atkMain);
+        drawClashMark(t.x + TILE + 4, t.y + 16 + beat, 'defend', f.def, defMain);
+      }
+
+      // 3. 战果条：墨底金字写结果，两侧兵力按各自势力色（缩写 k），随 age 上浮并在窗口末段淡出
+      if (age < FXC.floatMs) {
+        var rise = (age / FXC.floatMs) * 10;
+        var label = f.kind === 'capture' ? (f.nodeKind === 'pass' ? '夺关' : '易主')
+          : f.kind === 'reinforce' ? '进驻' : f.kind === 'siege' ? '合围' : '击退';
+        var lx = t.x + TILE / 2, ly = t.y - 22 - rise;
+        ctx.font = 'bold 10px "Courier New", monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        var w = f.kind === 'reinforce' ? 46 : 76;
+        ctx.globalAlpha = age > FXC.floatMs * 0.6 ? 0.55 : 1;
+        ctx.fillStyle = P['0'];
+        ctx.fillRect(lx - w / 2, ly - 8, w, 16);
+        ctx.fillStyle = f.kind === 'capture' ? P[atkMain] : P['d'];
+        ctx.fillRect(lx - w / 2, ly - 8, w, 2);
+        ctx.fillStyle = P['f'];
+        ctx.fillText(label + (f.kind === 'reinforce' ? '' : ' ' + abbrev(f.atkTroops) + '·' + abbrev(f.defTroops)), lx, ly + 1);
+        ctx.globalAlpha = 1;
+      }
+
+      // 4. 易主脉冲：占领瞬间从节点外扩的硬色方框（主色 → 沙色收尾，两阶段代替渐隐）
+      if (f.kind === 'capture' && age < FXC.flashMs) {
+        var k = age / FXC.flashMs;
+        var grow = Math.round(4 + k * 12);
+        ctx.strokeStyle = k < 0.5 ? P[atkMain] : P['5'];
+        ctx.lineWidth = 3;
+        ctx.strokeRect(t.x - grow, t.y - grow, TILE + grow * 2, TILE + 8 + grow * 2);
+        ctx.lineWidth = 1;                              // 笔宽不外泄，避免影响后续 stroke
+        if (k < 0.4) {                                  // 首帧内闪一层墨底，强化"破城"的一下
+          ctx.fillStyle = P['0'];
+          ctx.globalAlpha = 0.35;
+          ctx.fillRect(t.x, t.y, TILE, TILE - 12);
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      // 5. 击退残部：沿原路退回出发节点（战场只占前段，回撤铺满整条寿命）
+      if (f.kind === 'repel' && f.fromId) drawRetreat(f, age);
+    });
+  }
+
+  /** 一枚对峙标记：墨底 + 势力色顶条 + 现成 sprite（16px 原尺寸，无新增素材） */
+  function drawClashMark(x, y, sprite, factionId, mainKey) {
+    var P = PA.PALETTE;
+    ctx.fillStyle = P['0'];
+    ctx.fillRect(x - 1, y - 1, 18, 18);
+    PA.draw(ctx, sprite, x, y, 1, factionId);
+    ctx.fillStyle = P[mainKey] || P['d'];
+    ctx.fillRect(x, y + 15, 16, 2);
+  }
+
+  /** 兵力缩写：32000 → 32k，与行军兵力牌同口径 */
+  function abbrev(n) { return n >= 1000 ? (Math.round(n / 100) / 10) + 'k' : String(n); }
 
   /** 像素角标：四角 L 形括号，底边下延包住名牌，落在整个区块的左下/右下角。 */
   function drawHighlight(node, color, lw) {
@@ -4164,9 +4778,14 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     });
   }
 
+  /** 换局/回主菜单时清空特效队列，避免上一局的激战场残留到新局地图上 */
+  function clearFx() { fxList.length = 0; }
+
   global.ViewMap = {
     TILE: TILE, MAP_W: MAP_W, MAP_H: MAP_H, ART: ART,
     prepare: prepare, updateAnim: updateAnim, syncFlagFaction: syncFlagFaction,
+    sparkBattle: sparkBattle, battleFx: battleFx, clearFx: clearFx,
+    siegeView: siegeView,
     draw: draw
   };
 })(typeof window !== 'undefined' ? window : global);
@@ -4177,7 +4796,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
  * 职责：只保留交互（拖动/缩放/点选）、DOM（HUD/卡片/日志/toast）、以及把系统挂载到 Clock。
  * 动态状态一律经 GameState；时钟经 Clock；绘制经 ViewMap。对外 state 兼容导出，避免破坏装配脚本。
  * 明确不做：武将/外交/科技（属后续 Wave）。内政操作（Wave 1）在 view-ui.js；行军结算（Wave 2）迁 systems/military.js，AI 出兵/征兵走 Command.issue；
- * Wave 4 起主菜单/结算界面在 view-ui.js，本层提供 boot 与 applyLoadedState 两个装配入口、胜负钩子与自动存档。
+ * Wave 4 起主菜单/结算界面在 view-ui.js，本层提供 boot 与 applyLoadedState 两个装配入口、胜负钩子与自动存档；
+ * Wave 5.1 起本层还订阅 'battle'，把战况转成地图特效入队、旗帜换色与播报队列（时长与上限一律取 CFG.FX）。
  */
 (function (global) {
   'use strict';
@@ -4242,6 +4862,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     // HUD 资源/势力即时刷新：AI 攻城易主、内政操作（税收/征兵等）都走这两个事件
     GS.on('city:changed', renderTopbar);
     GS.on('faction:changed', renderTopbar);
+    // Wave 5.1 战况：抵达结算的每条分支都广播 'battle'，本层转成地图激战场特效 + 战况播报
+    GS.on('battle', onBattle);
     logEl = document.getElementById('eventLog');
     toastEl = document.getElementById('toast');
     ctx = canvas.getContext('2d');
@@ -4279,6 +4901,12 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     document.getElementById('fitBtn').addEventListener('click', fitView);
     // Wave 1：原 data-op 占位 toast 已移除，内政指令由 view-ui.js 的城池操作面板接管。
 
+    // 实时制没有「结束回合」这个落盘点：离开页面前补存一次，否则刷新/关标签只能退回上一个存档触发点。
+    // 终局档由 endGame 写过，这里只补进行中的局。
+    window.addEventListener('pagehide', function () {
+      if (GS_STATE && GS_STATE.status === 'playing') autoSave('离开页面');
+    });
+
     // 帧循环只启一次；重开一局经 Clock.resetAccumulator 复位时间累加
     Clock.start({
       settleEconomy: settleEconomy,
@@ -4287,6 +4915,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       rollEvent: rollEventHook,                  // Wave 5：旬事件判定 + 挂起超时托管
       aiTick: aiTick,
       updateMarch: settleMarchHook,              // Wave 2：行军结算迁入 systems/military.js
+      settleSiege: settleSiegeHook,              // Wave 5.2：围城相持每日结算
       checkVictory: checkVictoryHook,            // Wave 4：胜负判定 + 定时存档
       settleMilestone: settleMilestoneHook,      // Wave 5：城数类里程碑每日扫描
       onFrame: onFrame
@@ -4306,6 +4935,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     GS_STATE = GS.createInitialState(playerFactionId);
     wire();
     view.selected = null; view.hover = null;
+    resetBattleView();                           // 新局不继承上一局的激战场与旧旗色
     userZoomed = false; fitView();             // 新的一局一律回到全图视角（含再来一局）
     if (cardWrap) cardWrap.classList.remove('open');
 
@@ -4330,6 +4960,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   function applyLoadedState() {
     GS_STATE = GS.getState();
     view.selected = null; view.hover = null;
+    resetBattleView();                           // 存档里的归属决定旗色，特效不留旧局残影
     if (cardWrap) cardWrap.classList.remove('open');   // 旧选区随状态实例作废，收起信息卡避免残留
     aiCooldown = {};
     GS_STATE.factions.forEach(function (f) {
@@ -4401,6 +5032,29 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         return GS.cityById(def.id).owner === factionId;
       });
       if (!mine.length) { aiCooldown[factionId] = day + ai.noCityCooldown; return; }
+      // Wave 5.2 围城相持：自家城池被围 → 解围优先于一切常规决策。
+      // 从被围城的己方邻城里挑兵力最多的一座，全军驰援（进驻即抬高守军，settleSiege 重算战力比后围军自退）。
+      var underSiege = mine.filter(function (def) { return !!GS.cityById(def.id).siege; });
+      if (underSiege.length) {
+        var relief = null;
+        underSiege.forEach(function (def) {
+          var donor = null;
+          (def.neighbors || []).forEach(function (id) {
+            var n = GD.cityById(id);
+            var nc = n && GS.cityById(n.id);
+            if (!nc || nc.owner !== factionId || nc.troops < CFG.MILITARY.minTroops) return;
+            if (!donor || nc.troops > donor.troops) donor = { id: id, troops: nc.troops };
+          });
+          if (donor && (!relief || donor.troops > relief.donor.troops)) { relief = { def: def, donor: donor }; }
+        });
+        if (relief) {
+          var rr = global.Command.issue('attack', { cityId: relief.donor.id, toId: relief.def.id, troops: relief.donor.troops }, factionId);
+          if (rr.ok) addLog('第 ' + day + ' 日 · ' + fn + '·' + GD.cityById(relief.donor.id).name + ' 出兵驰援被围的 ' + relief.def.name);
+          renderLog();
+          aiCooldown[factionId] = day + ai.reliefCooldown;   // 解围调援比常规出兵更急，冷却更短
+          return;
+        }
+      }
       var phase = mine.length <= ai.phaseDecisiveMax ? '决战' : (mine.length <= ai.phaseExpandMax ? '扩张' : '发展');
       if (phase === '发展') {
         var def = mine[Math.floor(Math.random() * mine.length)];
@@ -4437,6 +5091,64 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   function settleMarchHook() {
     Military.settleMarch();
     renderLog();
+  }
+
+  // Wave 5.2 围城相持逐日结算（破城/退兵同样只走 systems/military.js）；本层只刷日志 DOM
+  function settleSiegeHook() {
+    Military.settleSiege();
+    renderLog();
+  }
+
+  // ---------- Wave 5.1 · 战况表现（激战场特效 + 战况播报）----------
+  /**
+   * 'battle' 载荷只描述事实（谁打谁、多少兵、结果），渲染参数一律在 view-map.js 里派生。
+   * 本层只做三件事：特效入队（队列是纯视图态，绝不写 GameState）、易主当场把旗帜染成新主色、
+   * 战果送播报队列。播报口径：涉及我方的战事全播；AI 之间只播易主，否则互攻会刷屏。
+   */
+  function onBattle(p) {
+    if (!p || !p.nodeId || !ViewMap.sparkBattle) return;
+    ViewMap.sparkBattle(p);
+    if (p.kind === 'capture') ViewMap.syncFlagFaction(p.nodeId, p.atk);
+    if (!GS_STATE) return;
+    var pid = (GS.playerFaction() || {}).id;
+    if (p.kind !== 'capture' && p.atk !== pid && p.def !== pid) return;
+    var nd = GD.cityById(p.nodeId) || GD.passById(p.nodeId);
+    var name = nd ? nd.name : p.nodeId;
+    var a = facName(p.atk);
+    var head = '第 ' + (p.day || GS_STATE.clock.day) + ' 日 · ';
+    if (p.kind === 'capture') {
+      pushToast(head + a + (p.nodeKind === 'pass' ? ' 夺取关隘 ' : ' 攻下城池 ') + name +
+        '（' + fmt(p.atkTroops) + ' 破 ' + fmt(p.defTroops) + '）');
+    } else if (p.kind === 'repel') {
+      if (p.atk === pid) {
+        // 我方进攻被打退：报清残部有多少、退回哪座城，与地图上的回撤动效同口径
+        var back = GD.cityById(p.fromId) || GD.passById(p.fromId);
+        pushToast(head + a + ' 进攻 ' + name + ' 受挫，残部 ' + fmt(p.survivors || 0) + ' 退回' +
+          (back ? ' ' + back.name : ''));
+      } else {
+        pushToast(head + name + ' 击退 ' + a + ' 来攻，城防保全');
+      }
+    } else if (p.kind === 'siege') {
+      // 围城是持续状态：开始/合围各播一次，逐日推进由地图围城环与信息卡表现，不再逐日刷屏
+      pushToast(head + (p.def === pid
+        ? name + ' 被 ' + a + ' 围攻，可派邻城兵驰援解围'
+        : a + ' 军至 ' + name + ' 城下，强攻不克，转入围城（最长 ' + CFG.SIEGE.maxDays + ' 日）'));
+    } else {
+      pushToast(head + a + ' ' + fmt(p.atkTroops) + ' 进驻 ' + name);
+    }
+  }
+
+  function facName(id) { return (PA && PA.FACTIONS[id] && PA.FACTIONS[id].name) || '中立'; }
+
+  /**
+   * 换局/读档的视图复位：清掉上一局残留的激战场，并把旗帜色对齐当前归属。
+   * flagAnims 只在 ViewMap.prepare 里按静态定义建一次，易主后必须显式同步，否则旗色停在旧主。
+   */
+  function resetBattleView() {
+    if (!ViewMap.clearFx) return;
+    ViewMap.clearFx();
+    if (!GS_STATE) return;
+    GS_STATE.cities.forEach(function (c) { ViewMap.syncFlagFaction(c.id, c.owner); });
   }
 
   // Wave 5 三块新结算：防御到期 / 旬事件 / 里程碑扫描，各自只刷日志（城池与 HUD 由事件订阅刷新）
@@ -4484,10 +5196,17 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   }
 
   function autoSave(reason) {
-    if (!global.GameSave || !GS_STATE) return;
+    if (!global.GameSave) return { ok: false, msg: '存档层未加载' };
+    if (!GS_STATE) return { ok: false, msg: '尚未开局' };
     var r = GameSave.save(GS_STATE);
-    if (r.ok) addLog('第 ' + GS_STATE.clock.day + ' 日 · 自动存档（' + reason + '）');
+    var day = GS_STATE.clock.day;
+    if (r.ok) addLog('第 ' + day + ' 日 · 自动存档（' + reason + '）');
+    else {
+      addLog('第 ' + day + ' 日 · 自动存档失败（' + reason + '）：' + (r.msg || '未知原因'));
+      toast('⚠ 存档写入失败：' + (r.msg || '未知原因'));   // 失败必须可见，否则界面仍在报「已保存」
+    }
     renderLog();
+    return { ok: !!r.ok, day: day, msg: r.msg };
   }
 
   function endGame(status, text) {
@@ -4832,6 +5551,17 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       if (dft && day <= dft.until) {
         chips.push('<span class="ic-tag st-def">设防 +' + Math.round(dft.bonus * 100) + '% · 至第 ' + dft.until + ' 日</span>');
       }
+      // Wave 5.2 围城：被围状态直接从 dyn.siege + phase='siege' 的围军派生（不另设视图字段）
+      if (dyn.siege) {
+        var siegeAtk = {}, siegeTroops = 0;
+        GS_STATE.armies.forEach(function (u) {
+          if (u.phase !== 'siege' || u.to !== dyn.id) return;
+          siegeAtk[u.owner] = 1; siegeTroops += u.troops;
+        });
+        var atkNames = Object.keys(siegeAtk).map(facName).join('、');
+        chips.push('<span class="ic-tag st-siege">被围 第 ' + (day - dyn.siege.since) + '/' +
+          CFG.SIEGE.maxDays + ' 日 · ' + atkNames + ' ' + fmt(siegeTroops) + ' 围城</span>');
+      }
       if (global.Events) {
         global.Events.activeMods(dyn, day).forEach(function (m) {
           chips.push('<span class="ic-tag st-mod">' + (m.kind === 'gold' ? '金钱' : '粮草') + ' ' +
@@ -4883,6 +5613,26 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1800);
   }
 
+  // 战况播报队列：同一个结算日可能多处同时开战，单元素 toast 会互相覆盖，只留最后一条。
+  // 队列上限 CFG.FX.toastQueueCap，被挤掉的条数折叠成「另有 N 处」附在下一次播报尾部；
+  // 间隔略长于 toast 自身 1800ms 驻留，保证每条都完整看见。
+  var toastQueue = [], toastFold = 0, toastPlaying = false;
+  var TOAST_HOLD_MS = 1900;
+  function pushToast(text) {
+    var cap = CFG.FX.toastQueueCap;
+    while (toastQueue.length >= cap) { toastQueue.shift(); toastFold++; }
+    toastQueue.push(text);
+    if (!toastPlaying) drainToast();
+  }
+  function drainToast() {
+    if (!toastQueue.length) { toastPlaying = false; return; }
+    toastPlaying = true;
+    var text = toastQueue.shift();
+    if (toastFold) { text += '（另有 ' + toastFold + ' 处）'; toastFold = 0; }
+    toast(text);
+    setTimeout(drainToast, TOAST_HOLD_MS);
+  }
+
   global.Prototype = {
     init: boot, boot: boot, applyLoadedState: applyLoadedState,
     ensureWired: wire,
@@ -4891,9 +5641,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     relayout: function () { resize(); },
     placeCard: placeCard,
     // 供 UI 层在离开对局（返回主菜单）时按同一口径落盘，避免另写一份存档逻辑
-    saveNow: function (reason) { autoSave(reason); },
+    saveNow: function (reason) { return autoSave(reason); },
     getGS: function () { return GS_STATE; },
     isOver: function () { return !!GS_STATE && GS_STATE.status !== 'playing'; },
+    // 只读快照：播报队列长度与被折叠条数（验证脚本据此断言防刷屏策略，不暴露写入口）
+    toastStat: function () { return { queued: toastQueue.length, folded: toastFold, playing: toastPlaying }; },
     setSelectHook: function (fn) { selectHooks.push(fn); }
   };
 })(typeof window !== 'undefined' ? window : global);
@@ -5068,11 +5820,51 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (anchor !== pick) targets.insertBefore(pick, anchor);
   }
 
+  /**
+   * 出兵后果预判（Wave 5.2 §3.9）：一律调 Military.assaultOutlook，与抵达结算同一套数，
+   * 视图层绝不自己再算一遍战力比。三档即围城规则的三档：当日速克 / 转入围城 / 悬殊难支；
+   * 关隘不参与围城，所以 assaultOutlook 对关隘只给速克与难支两档。
+   * 兵数一改就重算（见 refreshOutlook），免得填完兵看不出后果、出兵变成猜谜。
+   */
+  function outlookText(o) {
+    if (!o) return null;
+    var ratio = isFinite(o.ratio) ? o.ratio.toFixed(2) : '∞';
+    var head = o.kind === 'swift' ? '可速克：抵达当日破' + (o.isPass ? '关' : '城')
+      : o.kind === 'siege' ? '围城相持：强攻不克，转入围城（最长 ' + o.maxDays + ' 日）逐日耗守'
+      : '难以得手：敌守势远强，硬攻只折兵';
+    var tail = '战力比 ' + ratio + '（速克 ≥ ' + CFG.SIEGE.swiftRatio + '、退回 < ' + CFG.SIEGE.withdrawRatio + '）' +
+      ' · 守备战力 ' + fmt(Math.round(o.def)) + ' · 守军 ' + fmt(o.guard) +
+      (o.merged ? ' · 城下已有己方围军，本次并兵合围' : '');
+    return { cls: o.kind, head: head, tail: tail };
+  }
+
+  /** 预判条 HTML：from/to 挂在节点上，供兵数变化时原地刷新（不整块重绘，保住输入框焦点） */
+  function outlookBar(fromId, toId, troops) {
+    var t = outlookText(MIL.assaultOutlook(GS.getState(), fromId, toId, troops, playerId()));
+    if (!t) return '';
+    return '<div class="od-out ' + t.cls + '" data-out-from="' + fromId + '" data-out-to="' + toId + '">' +
+      '<b>' + t.head + '</b><i>' + t.tail + '</i></div>';
+  }
+
+  /** 输入框/快捷档改兵数 → 只重算预判条文本 */
+  function refreshOutlook() {
+    if (!hostEl) return;
+    var bar = hostEl.querySelector('.od-out'), inp = hostEl.querySelector('#odTroops');
+    if (!bar || !inp) return;
+    var t = outlookText(MIL.assaultOutlook(GS.getState(),
+      bar.getAttribute('data-out-from'), bar.getAttribute('data-out-to'),
+      Math.floor(+inp.value || 0), playerId()));
+    if (!t) return;
+    bar.className = 'od-out ' + t.cls;
+    bar.innerHTML = '<b>' + t.head + '</b><i>' + t.tail + '</i>';
+  }
+
   // 兵数选择片段：输入框 + 快捷档 + 提示。作为列表容器的绝对定位子元素，
   // 位置由 positionPick() 对齐到被点按钮所在行下方，左对齐、宽度撑满容器。
-  function troopPicker(maxTroops, half, confirmLabel, modeAttr, hintHtml, selectedName) {
+  function troopPicker(maxTroops, half, confirmLabel, modeAttr, hintHtml, selectedName, outlookHtml) {
     return '<div class="od-pick">' +
       (selectedName ? '<div class="od-title">已选：<i>' + selectedName + '</i></div>' : '') +
+      (outlookHtml || '') +
       '<div class="od-numrow">' +
         '<input id="odTroops" class="od-num" type="number" inputmode="numeric" min="1000" max="' + maxTroops + '" step="500" value="' + half + '">' +
         '<button class="od-btn od-confirm" data-act="attack" ' + modeAttr + '>' + confirmLabel + '</button>' +
@@ -5164,8 +5956,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         }).join('');
         var pickHtml = '';
         if (selSrc) {
-          var hint = '从 ' + selSrc.name + ' 行军 ' + selSrc.days + ' 日攻关（天险守势强：驻军战力 50% + 8000）；占领后走廊打通，可通行调兵。单次至少 1,000 兵。';
-          pickHtml = troopPicker(selSrc.troops, Math.round(selSrc.troops / 2), '出兵', 'data-srcmode="1"', hint, selSrc.name);
+          var hint = '从 ' + selSrc.name + ' 行军 ' + selSrc.days + ' 日攻关（天险守势强：驻军战力 ' +
+            Math.round(MIL.PARAMS.defPct * 100) + '% + ' + fmt(MIL.PARAMS.wallBonus) + '）；占领后走廊打通，可通行调兵。单次至少 ' + fmt(MIL.PARAMS.minTroops) + ' 兵。';
+          pickHtml = troopPicker(selSrc.troops, Math.round(selSrc.troops / 2), '出兵', 'data-srcmode="1"', hint, selSrc.name,
+            outlookBar(selSrc.id, city.id, Math.round(selSrc.troops / 2)));
         }
         var outP = '<div class="od-title">攻打 ' + city.name + '（守军 ' + city.troops + ' · 连通 ' + city.connects + ' · 政令点 ' + CMD.costOf('attack') + '）</div>' +
           '<div class="od-btns od-targets">' + sHtml + pickHtml + '</div>';
@@ -5200,12 +5994,15 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         var days = MIL.routeDays(path);                     // 天数由寻路结果给出，不再按跳数估
         var mine = isPass ? (ps && ps.owner === playerId()) : (dyn && dyn.owner === playerId());
         var fac = mine ? 'own' : (isPass ? 'pass' : (dyn && dyn.owner ? dyn.owner : 'other'));
+        // Wave 5.2 围城标记：己方城被围 → 提示这是驰援解围的入口；敌城相持中 → 说明已有军在围
+        var siegeHint = '';
+        if (!isPass && dyn && dyn.siege) siegeHint = mine ? ' · 被围·可驰援' : ' · 相持中';
         targets.push({
           id: n.id,
           name: n.name,
           btn: n.name + '<i> ' + (isPass ? (mine ? '关隘 · 调兵进驻' : '关隘 · 占领')
             : (mine ? '调兵进驻' : '兵' + (dyn ? dyn.troops : '?')))
-            + ' · ' + days + '日</i>',
+            + ' · ' + days + '日' + siegeHint + '</i>',
           days: days,
           mine: mine, isPass: isPass, fac: fac
         });
@@ -5243,15 +6040,19 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       if (sel) {
         var isGarrison = sel.mine;
         var isPassTgt = sel.isPass;
+        var half = Math.round(city.troops / 2);
         var hint = isPassTgt
           ? (isGarrison
-            ? '行军 ' + sel.days + ' 日进驻关隘，抵达后并入守军驻防。单次至少 1,000 兵。'
-            : '行军 ' + sel.days + ' 日攻关隘（天险守势强：驻军战力 50% + 8000）；占领后走廊打通，可通行调兵。单次至少 1,000 兵。')
+            ? '行军 ' + sel.days + ' 日进驻关隘，抵达后并入守军驻防。单次至少 ' + fmt(MIL.PARAMS.minTroops) + ' 兵。'
+            : '行军 ' + sel.days + ' 日攻关隘（天险守势强：驻军战力 ' + Math.round(MIL.PARAMS.defPct * 100) + '% + ' + fmt(MIL.PARAMS.wallBonus) +
+              '，关隘不参与围城，胜负当日见分晓）。单次至少 ' + fmt(MIL.PARAMS.minTroops) + ' 兵。')
           : isGarrison
-            ? '行军 ' + sel.days + ' 日进驻目标城，抵达后并入守军。单次至少 1,000 兵。'
-            : '行军 ' + sel.days + ' 日抵达；守军有城墙则守势 +8000。出征即扣兵，败退残部约半数归城。单次至少 1,000 兵。';
+            ? '行军 ' + sel.days + ' 日进驻目标城，抵达后并入守军。单次至少 ' + fmt(MIL.PARAMS.minTroops) + ' 兵。'
+            : '行军 ' + sel.days + ' 日抵达；战力占优当日破城，差一档则转入围城相持，守军有城墙则守势 +' + fmt(MIL.PARAMS.wallBonus) +
+              '。出征即扣兵，败退残部约半数归城。单次至少 ' + fmt(MIL.PARAMS.minTroops) + ' 兵。';
         var label = isPassTgt ? '占关' : (isGarrison ? '调兵' : '出兵');
-        pickHtml = troopPicker(city.troops, Math.round(city.troops / 2), label, 'data-custom="1"', hint, sel.name);
+        pickHtml = troopPicker(city.troops, half, label, 'data-custom="1"', hint, sel.name,
+          isGarrison ? '' : outlookBar(city.id, sel.id, half));
       }
       var out = '<div class="od-title">出兵（' + (city.isPass ? '驻军 ' : '城内 ') + city.troops + ' 兵 · 政令点 ' + CMD.costOf('attack') + '）</div>' +
         '<div class="od-btns od-targets">' + tHtml + pickHtml + '</div>';
@@ -5294,11 +6095,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       renderOpsPanel();
       return;
     }
-    // 快捷档：只填充输入框，不直接出兵
+    // 快捷档：只填充输入框，不直接出兵（顺带刷新预判条）
     var fill = btn.getAttribute('data-fill');
     if (fill) {
       var inp = hostEl.querySelector('#odTroops');
-      if (inp) inp.value = fill;
+      if (inp) { inp.value = fill; refreshOutlook(); }
       return;
     }
     var act = btn.getAttribute('data-act');
@@ -5349,6 +6150,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (!hostEl || uiInited) return;
     uiInited = true;
     hostEl.addEventListener('click', onOpsClick);
+    // Wave 5.2：手改兵数即时刷新出兵后果预判（原地更新，不重绘面板抢输入框焦点）
+    hostEl.addEventListener('input', function (e) {
+      if (e.target && e.target.id === 'odTroops') refreshOutlook();
+    });
     GS.on('city:changed', renderOpsPanel);
     GS.on('faction:changed', renderOpsPanel);
     // 点选城池后刷新操作面板（含政令点）；换城清进攻目标与反向出发节点
@@ -5517,6 +6322,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       pickedFaction = def ? def.id : CFG.FACTIONS[0].id;
     }
     var meta = global.GameSave ? GameSave.readMeta() : null;
+    // 存档不兼容（版本/结构）时不拿旧日数冒充进度：按钮置灰并把原因写在副标上
+    var resumable = !!meta && meta.compatible !== false;
+    var saveSub = !meta ? '暂无存档'
+      : !resumable ? '存档版本不兼容 · 需重开'
+      : '第 ' + meta.day + ' 日 · ' + meta.playerFactionName + (meta.status !== 'playing' ? ' · 已终局' : '');
     ui.innerHTML =
       '<div class="ms-brand">' +
         '<b class="ms-title">三分天下</b>' +
@@ -5526,13 +6336,13 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       '<div class="ms-factions">' + CFG.FACTIONS.map(factionCard).join('') + '</div>' +
       '<div class="ms-actions">' +
         '<button class="ms-btn ms-go" data-menu="start">开局</button>' +
-        '<button class="ms-btn ms-meta" data-menu="continue"' + (meta ? '' : ' disabled') + '>继续作战<i>' +
-          (meta ? '第 ' + meta.day + ' 日 · ' + meta.playerFactionName + (meta.status !== 'playing' ? ' · 已终局' : '')
-                : '暂无存档') + '</i></button>' +
+        '<button class="ms-btn ms-meta" data-menu="continue"' + (resumable ? '' : ' disabled') + '>继续作战<i>' +
+          saveSub + '</i></button>' +
       '</div>' +
       '<div class="ms-tools">' +
         '<button class="ms-btn" data-menu="help">操作说明</button>' +
-        (meta ? '<button class="ms-btn ms-danger ms-meta" data-menu="deletesave">删除存档<i>第 ' + meta.day + ' 日</i></button>' : '') +
+        (meta ? '<button class="ms-btn ms-danger ms-meta" data-menu="deletesave">删除存档<i>' +
+          (resumable ? '第 ' + meta.day + ' 日' : '不兼容档') + '</i></button>' : '') +
         '<button class="ms-btn" data-menu="home">游戏中心</button>' +
       '</div>' +
       '<p class="ms-foot">择一势力开局，其余两家交给 AI 自主征兵出兵；1 游戏日约 ' +
@@ -5594,11 +6404,13 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     var st = global.Prototype ? global.Prototype.getGS() : null;
     if (!st) return;
     st.clock.paused = true;
-    global.Prototype.saveNow('返回主菜单');
+    var sv = global.Prototype.saveNow('返回主菜单');
     activeOp = null; attackTarget = null; attackSrc = null;
     closeMenu();
     openMenu();
-    toast('已返回主菜单 · 进度已保存');
+    // 提示按落盘结果说：写入失败时不能说「已保存」，否则菜单里的旧日数看起来像进度回退
+    toast(sv && sv.ok ? '已返回主菜单 · 进度已保存（第 ' + sv.day + ' 日）'
+                      : '已返回主菜单 · 本次进度未落盘：' + ((sv && sv.msg) || '存档写入失败'));
   }
 
   /** 进入对局的公共收尾：显示对局控件、暂停等待玩家布置 */

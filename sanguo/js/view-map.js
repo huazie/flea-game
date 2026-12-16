@@ -1,9 +1,11 @@
 /**
  * 三国策略游戏 · 地图视图层（Wave 0 抽离）
  * 依赖：game-config.js（时钟 dayMs）/ pixel-art.js / pixel-anim.js / game-data.js / game-state.js
- * 职责：地形/道路/桥/领土/城关/选中角标/装裱木框的纯绘制。
+ * 职责：地形/道路/桥/领土/城关/选中角标/装裱木框的纯绘制，外加战况特效层
+ *      （来攻预警、激战场、易主脉冲——Wave 5.1，队列是本模块的视图态，不进 GameState）。
  * 原则：从 GameData 取静态地形/坐标，从 GameState 取动态归属（owner），
- *       视图只读、不改状态；绘制逻辑与抽离前逐字一致，避免视觉回归。
+ *       视图只读、不改状态（特效层同理：外部经 sparkBattle 推入，视图自己计时与回收）；
+ *       绘制逻辑与抽离前逐字一致，避免视觉回归；特效只复用既有 sprite 与动画帧，不动像素资产。
  */
 (function (global) {
   'use strict';
@@ -38,6 +40,16 @@
   var backdrop = null;                          // 地图外绫绢底纹 CanvasPattern
   var riverPhase, flagAnims = {};
 
+  // ---------- 战况特效（Wave 5.1，纯视图态）----------
+  // 抵达结算是瞬时的一帧，而"激战"是过程：特效只存在本模块队列里，绝不写进 GameState
+  //（状态/展示分离，DEVELOPMENT-PLAN §0 原则）。计时用 updateAnim 累加的真实毫秒，
+  // 所以暂停时结算链冻结、已在播的动效仍会正常收尾，不留残影。
+  var FXC = global.GameConfig.FX;
+  var SIEGEP = global.GameConfig.SIEGE;         // 围城日数上限（进度牌只读展示，判定全在 military.js）
+  var fxList = [];
+  var fxMs = 0;
+  var KIND_RANK = { capture: 3, repel: 2, siege: 2, reinforce: 1 };   // 同节点并发战果取更重的一条
+
   // ---------- 初始化：创建画布局部资源（从 prototype.js 迁来） ----------
   function prepare(context) {
     ctx = context;
@@ -48,8 +60,56 @@
   }
 
   function updateAnim(dt) {
+    fxMs += dt;
     riverPhase.update(dt);
     Object.keys(flagAnims).forEach(function (k) { flagAnims[k].update(dt); });
+    // 特效队列：过期即回收，impact 是一次性动画，激战窗口内反复 reset 重播
+    for (var i = fxList.length - 1; i >= 0; i--) {
+      var f = fxList[i];
+      if (fxMs - f.born > fxLife(f)) { fxList.splice(i, 1); continue; }
+      f.anim.update(dt);
+      if (f.anim.done) f.anim.reset();
+    }
+  }
+
+  /** 队列条目寿命：被击退的一路要看完整段回撤，其余按激战时长 */
+  function fxLife(f) {
+    return (f.kind === 'repel' && f.fromId) ? FXC.retreatMs : FXC.siegeMs;
+  }
+
+  /** 战况入队：military.js 抵达结算广播 'battle' 时由装配层调用 */
+  function sparkBattle(info) {
+    if (!info || !info.nodeId) return;
+    var at = -1;
+    for (var i = 0; i < fxList.length; i++) if (fxList[i].nodeId === info.nodeId) { at = i; break; }
+    if (at >= 0 && (KIND_RANK[fxList[at].kind] || 0) > (KIND_RANK[info.kind] || 0)) return;
+    var fx = {
+      nodeId: info.nodeId, nodeKind: info.nodeKind || 'city', kind: info.kind || 'repel',
+      atk: info.atk, def: info.def || null, atkTroops: info.atkTroops || 0,
+      defTroops: info.defTroops || 0, born: fxMs, anim: new AN.Animator('impact'),
+      fromId: info.fromId || null, survivors: info.survivors || 0,
+      path: (info.path && info.path.length > 1) ? info.path.slice() : null
+    };
+    if (at >= 0) fxList[at] = fx; else fxList.push(fx);
+    if (fxList.length > FXC.maxConcurrent) {
+      fxList.sort(function (a, b) { return a.born - b.born; });
+      fxList.splice(0, fxList.length - FXC.maxConcurrent);
+    }
+  }
+
+  /** 只读快照（供断言与调试，返回副本不动内部队列） */
+  function battleFx() {
+    return fxList.map(function (f) {
+      return { nodeId: f.nodeId, nodeKind: f.nodeKind, kind: f.kind, atk: f.atk, def: f.def,
+        atkTroops: f.atkTroops, defTroops: f.defTroops, fromId: f.fromId, survivors: f.survivors,
+        age: fxMs - f.born, life: fxLife(f) };
+    });
+  }
+
+  /** 节点瓦片的世界坐标原点（城与关隘同为 48×48 瓦片） */
+  function nodeTile(nodeId) {
+    var nd = GD.cityById(nodeId) || GD.passById(nodeId);
+    return nd ? { x: nd.gx * TILE, y: nd.gy * TILE, node: nd } : null;
   }
 
   // 城池易主后用 GameState 的当前归属同步旗帜色（视图只读 GS，不改状态）
@@ -195,7 +255,15 @@
     drawMarchRoutes(GS);
 
     // 5. 行军部队（Wave 2）：GS.armies 沿 path 插值绘制（势力旗 + 兵力牌）
-    (GS.armies || []).forEach(function (u) { drawMarchUnit(u); });
+    //    围军（phase='siege'）不画在路上——它已抵达并扎营，改由 5.4 围城层表现
+    (GS.armies || []).forEach(function (u) { if (u.phase !== 'siege') drawMarchUnit(u); });
+
+    // 5.4 围城相持（Wave 5.2）：从 GS.cities[].siege + phase='siege' 的围军派生的**持续**表现
+    drawSiegeLayer(GS);
+
+    // 5.5 战况（Wave 5.1）：来攻预警在激战场之下，两者都画在部队之上、高亮括号之下
+    drawApproachWarn(GS);
+    drawBattleFx(GS);
 
     // 6. 高亮
     if (selected) drawHighlight(selected, PA.PALETTE['f'], 3);
@@ -452,30 +520,290 @@
     var P = PA.PALETTE, main = PA.FACTIONS[u.owner] ? PA.FACTIONS[u.owner].main : 'd';
     // 方向拖尾：沿当前折线小段方向（贴路），指向出发城
     var bx = Math.sign(pts[i0][0] - pts[i1][0]), by = Math.sign(pts[i0][1] - pts[i1][1]);
-    ctx.fillStyle = P['0'];
-    ctx.fillRect(x + bx * 14 - 1, y + by * 14 - 1, 3, 3);
-    ctx.fillRect(x + bx * 18 - 1, y + by * 18 - 1, 2, 2);
+    drawArmyMarker(x, y, main, abbrev(u.troops), bx, by);
+  }
+
+  /**
+   * 一枚部队标记：墨底影子 + 势力旗 + 墨底金字兵力牌（千位缩写），(bx,by) 为指向来路的拖尾方向。
+   * 行军部队与击退残部共用同一画法，保证「在路上的兵」在地图上是同一种东西。
+   */
+  function drawArmyMarker(x, y, mainKey, label, bx, by) {
+    var P = PA.PALETTE;
+    if (bx || by) {
+      ctx.fillStyle = P['0'];
+      ctx.fillRect(x + bx * 14 - 1, y + by * 14 - 1, 3, 3);
+      ctx.fillRect(x + bx * 18 - 1, y + by * 18 - 1, 2, 2);
+    }
     // 影子
     ctx.fillStyle = P['0'];
     ctx.fillRect(x - 10, y + 13, 25, 3);
     // 旗杆 + 旗面（势力主色，墨色包边）
     ctx.fillStyle = P['0'];
     ctx.fillRect(x - 7, y - 15, 3, 27);
-    ctx.fillStyle = P[main];
+    ctx.fillStyle = P[mainKey] || P['d'];
     ctx.fillRect(x - 4, y - 14, 10, 6);
     ctx.fillStyle = P['0'];
     ctx.fillRect(x - 4, y - 9, 10, 1);
-    // 兵力牌：墨底金边金字，兵力千位缩写（32,000 → 32k）
+    // 兵力牌：墨底金边金字
     ctx.fillStyle = P['0'];
     ctx.fillRect(x - 12, y + 1, 25, 12);
     ctx.fillStyle = P['d'];
     ctx.fillRect(x - 12, y + 1, 25, 1);
     ctx.font = 'bold 9px "Courier New", monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    var label = u.troops >= 1000 ? (Math.round(u.troops / 100) / 10) + 'k' : String(u.troops);
     ctx.fillStyle = P['f'];
     ctx.fillText(label, x + 1, y + 8);
   }
+
+  /**
+   * 残部退回（Wave 5.1）：击退的部队在结算当帧就从 GS.armies 里移除，行军虚线与兵牌同帧消失，
+   * 看上去像凭空蒸发。这里改用 battle 事件带的 fromId/path/survivors 在视图层补一段可见过程——
+   * 残部沿**原行军路线正序折线**倒着退回出发节点，身后留一条渐隐尾迹，头部一枚势力旗 + 残兵数。
+   * 折线口径与 drawMarchRoutes 完全同源（roadPath 方向不对称，倒序现算会走岔路）。
+   */
+  function drawRetreat(f, age) {
+    var P = PA.PALETTE;
+    var ids = (f.path && f.path.length > 1) ? f.path : [f.fromId, f.nodeId];
+    var cells = [], last = null;
+    for (var s = 0; s < ids.length - 1; s++) {
+      var pts = GD.roadPath(ids[s], ids[s + 1]);
+      for (var i = 0; i < pts.length; i++) {
+        var q = pts[i][0] + ',' + pts[i][1];
+        if (q === last) continue;
+        cells.push(pts[i]); last = q;
+      }
+    }
+    if (cells.length < 2) return;
+    var endI = cells.length - 1;                        // 行军终点＝被击退处
+    var pos = endI * (1 - Math.min(1, age / FXC.retreatMs));
+    var atkMain = (PA.FACTIONS[f.atk] || {}).main || 'd';
+    // 尾迹：残部位置 → 战场，越靠近战场越淡（那段路已经被放弃）
+    var span = Math.max(1, cells.length - 1 - pos);
+    for (var j = Math.floor(pos) + 1; j < cells.length; j++) {
+      var cx = cells[j][0] * TILE + TILE / 2;
+      var cy = cells[j][1] * TILE + TILE / 2;
+      ctx.globalAlpha = Math.max(0.1, 0.6 - ((j - pos) / span) * 0.45);
+      ctx.fillStyle = P['0'];
+      ctx.fillRect(cx - 2, cy - 2, 5, 5);
+      ctx.fillStyle = P[atkMain];
+      ctx.fillRect(cx - 1, cy - 1, 3, 3);
+    }
+    // 归建标记：沿相邻两格插值，拖尾指向战场（退回的反方向）
+    var i0 = Math.min(cells.length - 1, Math.max(0, Math.floor(pos)));
+    var i1 = Math.min(cells.length - 1, i0 + 1);
+    var fr = pos - i0;
+    var gx = cells[i0][0] + (cells[i1][0] - cells[i0][0]) * fr;
+    var gy = cells[i0][1] + (cells[i1][1] - cells[i0][1]) * fr;
+    var bx = Math.sign(cells[i1][0] - cells[i0][0]), by = Math.sign(cells[i1][1] - cells[i0][1]);
+    ctx.globalAlpha = age > FXC.retreatMs * 0.86 ? 0.5 : 1;   // 到点前收一下，不硬切
+    drawArmyMarker(Math.round(gx * TILE + TILE / 2), Math.round(gy * TILE + TILE / 2),
+      atkMain, abbrev(f.survivors), bx, by);
+    ctx.globalAlpha = 1;
+  }
+
+  /**
+   * 来攻预警：ETA 落在 FX.warnLeadDays 之内的敌军，在目标节点右上角挂一枚攻方主色的「来攻」角标。
+   * 完全从 GS.armies 的 eta/accumulator 派生（与行军插值同源），不新增任何状态字段；
+   * 同目标多路并成一条并标倍数，免得三城围攻时角标糊成一团。
+   */
+  function drawApproachWarn(GS) {
+    var P = PA.PALETTE;
+    var dayF = GS.clock.day + GS.clock.accumulator / DAY_MS;
+    var seen = {};
+    (GS.armies || []).forEach(function (u) {
+      if (u.phase === 'siege') return;          // 已在城下围城的部队不是"来攻"，由围城层表现
+      if (u.eta - dayF > FXC.warnLeadDays) return;
+      var dyn = GS_API.cityById(u.to) || (GS_API.passById ? GS_API.passById(u.to) : null);
+      if (!dyn || dyn.owner === u.owner) return;      // 己方进驻不是威胁
+      var s = seen[u.to];
+      if (s) s.n++; else seen[u.to] = { n: 1, atk: u.owner };
+    });
+    Object.keys(seen).forEach(function (id) {
+      var t = nodeTile(id);
+      if (!t) return;
+      var s = seen[id];
+      var main = (PA.FACTIONS[s.atk] || {}).main || 'd';
+      var bx = t.x + TILE - 30, by = t.y - 10;
+      var blink = Math.floor(fxMs / 420) % 2;          // 硬边闪烁（换色不用 alpha），保持像素风
+      ctx.fillStyle = P['0'];
+      ctx.fillRect(bx - 1, by - 1, 32 + 1, 15);
+      ctx.fillStyle = P[main];
+      ctx.fillRect(bx, by, 30, 2);
+      ctx.fillStyle = blink ? P['1'] : P['0'];
+      ctx.fillRect(bx, by + 2, 30, 11);
+      ctx.font = 'bold 9px "Courier New", monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = P['8'];                          // 橙 = 敌情
+      var txt = s.n > 1 ? '来攻×' + s.n : '来攻';
+      ctx.fillText(txt, bx + 15, by + 8);
+    });
+  }
+
+  /**
+   * 按被围城池聚合围军（phase='siege'）：一城一组，配色取兵力最多的一路。
+   * 关隘不参与围城（无民心/粮草可耗，抵达仍单日结算），所以这里只会聚到城池。
+   */
+  function groupSieges(GS) {
+    var map = {}, order = [];
+    (GS.armies || []).forEach(function (u) {
+      if (u.phase !== 'siege') return;
+      var g = map[u.to];
+      if (!g) { g = map[u.to] = { id: u.to, atk: u.owner, atkTroops: 0, troops: 0, paths: 0 }; order.push(g); }
+      g.troops += u.troops; g.paths++;
+      if (u.troops > g.atkTroops) { g.atkTroops = u.troops; g.atk = u.owner; }
+    });
+    return order;
+  }
+
+  /**
+   * 围城相持层（Wave 5.2）：围城是**持续状态**（GS.cities[].siege + phase='siege' 的围军），
+   * 不是一次性战果，所以每帧从状态派生绘制、绝不进 fxList 队列（状态与特效各归各层）。
+   * 三段信息：① 沿瓦片外缘跳动的攻方主色合围环 ② 城侧营寨（复用 barracks 像素，零新增素材）
+   * ③ 右侧进度牌「围 n/N」+ 围军合计 + 守军剩余条，一眼看出是快破城还是快退兵。
+   */
+  function drawSiegeLayer(GS) {
+    var P = PA.PALETTE;
+    var groups = groupSieges(GS);
+    if (!groups.length) return;
+    var day = GS.clock.day;
+    var pulse = Math.floor(fxMs / 700) % 2;              // 硬边跳动，不用 alpha，保持像素风
+    groups.forEach(function (g) {
+      var c = GS_API.cityById(g.id), t = nodeTile(g.id);
+      if (!c || !t || !c.siege) return;
+      var main = (PA.FACTIONS[g.atk] || {}).main || 'd';
+      var defMain = (PA.FACTIONS[c.owner] || {}).main || '5';
+
+      // ① 合围环：四边各 3 枚主色短划（外扩 1px 墨底托边），随脉搏整体偏移
+      var ring = [[6, -4], [20, -4], [34, -4], [6, TILE + 1], [20, TILE + 1], [34, TILE + 1],
+        [-4, 8], [-4, 22], [-4, 36], [TILE + 1, 8], [TILE + 1, 22], [TILE + 1, 36]];
+      ctx.fillStyle = P['0'];
+      ring.forEach(function (p) { ctx.fillRect(t.x + p[0] - 1, t.y + p[1] - pulse, 7, 5); });
+      ctx.fillStyle = P[main];
+      ring.forEach(function (p) { ctx.fillRect(t.x + p[0], t.y + p[1] - pulse, 5, 3); });
+
+      // ② 营寨：城左两枚 barracks（最多画出两路，其余并进牌上的合计兵力）
+      var camps = Math.min(2, g.paths);
+      for (var i = 0; i < camps; i++) {
+        var cx = t.x - 18, cy = t.y + (i ? -2 : 24);
+        ctx.fillStyle = P['0'];
+        ctx.fillRect(cx - 2, cy - 2, 20, 20);
+        PA.draw(ctx, 'barracks', cx, cy, 1, g.atk);
+      }
+
+      // ③ 进度牌：墨底 + 攻方主色顶条 + 围 n/N + 围军合计 + 守军剩余条（避开右上「来攻」角标）
+      var bx = t.x + TILE + 4, by = t.y - 6, bw = 40;
+      var days = Math.max(0, day - (c.siege.since || day));
+      var held = c.defend && c.defend.until && day <= c.defend.until ? c.defend : null;
+      var guard = c.troops + (held ? held.sentries : 0);
+      var left = c.siege.guard0 ? Math.max(0, Math.min(1, guard / c.siege.guard0)) : 1;
+      ctx.fillStyle = P['0'];
+      ctx.fillRect(bx, by, bw, 28);
+      ctx.fillStyle = P[main];
+      ctx.fillRect(bx, by, bw, 2);
+      ctx.font = 'bold 9px "Courier New", monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = P['f'];
+      ctx.fillText('围' + days + '/' + SIEGEP.maxDays, bx + bw / 2, by + 10);
+      ctx.fillStyle = P[main];
+      ctx.fillText(abbrev(g.troops) + (g.paths > 1 ? '×' + g.paths : ''), bx + bw / 2, by + 19);
+      // 守军剩余条：满条 = 合围当日守备兵力，随逐日折损变短（时间站在攻方一边）
+      ctx.fillStyle = P['1'];
+      ctx.fillRect(bx + 2, by + 24, bw - 4, 3);
+      ctx.fillStyle = P[defMain];
+      ctx.fillRect(bx + 2, by + 24, Math.max(1, Math.round((bw - 4) * left)), 3);
+    });
+  }
+
+  /** 围城层只读快照（断言与调试用）：全部从 GameState 派生，不含任何渲染参数 */
+  function siegeView() {
+    var GS = GS_API.getState();
+    if (!GS || !GS.armies) return [];
+    var day = GS.clock.day;
+    return groupSieges(GS).map(function (g) {
+      var c = GS_API.cityById(g.id) || {};
+      var held = c.defend && c.defend.until && day <= c.defend.until ? c.defend : null;
+      var guard = (c.troops || 0) + (held ? held.sentries : 0);
+      return {
+        id: g.id, atk: g.atk, paths: g.paths, troops: g.troops,
+        days: c.siege ? day - (c.siege.since || day) : 0, maxDays: SIEGEP.maxDays,
+        guardLeft: c.siege && c.siege.guard0 ? guard / c.siege.guard0 : 1
+      };
+    });
+  }
+
+  /** 战况特效：冲击帧 + 攻守对峙牌 + 战损飘字 + 易主脉冲 + 击退残部回撤，全部按 age 计时 */
+  function drawBattleFx(GS) {
+    var P = PA.PALETTE;
+    fxList.forEach(function (f) {
+      var t = nodeTile(f.nodeId);
+      if (!t) return;
+      var age = fxMs - f.born;
+      var beat = Math.floor(age / 130) % 2;            // 对砍节拍：两牌交替上下 1px
+      var atkMain = (PA.FACTIONS[f.atk] || {}).main || 'd';
+      var defMain = f.def ? ((PA.FACTIONS[f.def] || {}).main || 'd') : '5';
+      var fighting = age < FXC.siegeMs;                // 击退条目活到回撤结束，交锋画面只占前段
+
+      // 1. 冲击波（pixel-anim 的 impact 帧，画在城楼顶）
+      if (f.kind !== 'reinforce' && fighting) f.anim.draw(ctx, t.x, t.y + 2, 3);
+
+      // 2. 攻（斜刀）守（盾）对峙：左右各一枚墨底小牌，顶条取各自势力主色
+      if (f.kind !== 'reinforce' && fighting) {
+        drawClashMark(t.x - 20, t.y + 16 - beat, 'attack', f.atk, atkMain);
+        drawClashMark(t.x + TILE + 4, t.y + 16 + beat, 'defend', f.def, defMain);
+      }
+
+      // 3. 战果条：墨底金字写结果，两侧兵力按各自势力色（缩写 k），随 age 上浮并在窗口末段淡出
+      if (age < FXC.floatMs) {
+        var rise = (age / FXC.floatMs) * 10;
+        var label = f.kind === 'capture' ? (f.nodeKind === 'pass' ? '夺关' : '易主')
+          : f.kind === 'reinforce' ? '进驻' : f.kind === 'siege' ? '合围' : '击退';
+        var lx = t.x + TILE / 2, ly = t.y - 22 - rise;
+        ctx.font = 'bold 10px "Courier New", monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        var w = f.kind === 'reinforce' ? 46 : 76;
+        ctx.globalAlpha = age > FXC.floatMs * 0.6 ? 0.55 : 1;
+        ctx.fillStyle = P['0'];
+        ctx.fillRect(lx - w / 2, ly - 8, w, 16);
+        ctx.fillStyle = f.kind === 'capture' ? P[atkMain] : P['d'];
+        ctx.fillRect(lx - w / 2, ly - 8, w, 2);
+        ctx.fillStyle = P['f'];
+        ctx.fillText(label + (f.kind === 'reinforce' ? '' : ' ' + abbrev(f.atkTroops) + '·' + abbrev(f.defTroops)), lx, ly + 1);
+        ctx.globalAlpha = 1;
+      }
+
+      // 4. 易主脉冲：占领瞬间从节点外扩的硬色方框（主色 → 沙色收尾，两阶段代替渐隐）
+      if (f.kind === 'capture' && age < FXC.flashMs) {
+        var k = age / FXC.flashMs;
+        var grow = Math.round(4 + k * 12);
+        ctx.strokeStyle = k < 0.5 ? P[atkMain] : P['5'];
+        ctx.lineWidth = 3;
+        ctx.strokeRect(t.x - grow, t.y - grow, TILE + grow * 2, TILE + 8 + grow * 2);
+        ctx.lineWidth = 1;                              // 笔宽不外泄，避免影响后续 stroke
+        if (k < 0.4) {                                  // 首帧内闪一层墨底，强化"破城"的一下
+          ctx.fillStyle = P['0'];
+          ctx.globalAlpha = 0.35;
+          ctx.fillRect(t.x, t.y, TILE, TILE - 12);
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      // 5. 击退残部：沿原路退回出发节点（战场只占前段，回撤铺满整条寿命）
+      if (f.kind === 'repel' && f.fromId) drawRetreat(f, age);
+    });
+  }
+
+  /** 一枚对峙标记：墨底 + 势力色顶条 + 现成 sprite（16px 原尺寸，无新增素材） */
+  function drawClashMark(x, y, sprite, factionId, mainKey) {
+    var P = PA.PALETTE;
+    ctx.fillStyle = P['0'];
+    ctx.fillRect(x - 1, y - 1, 18, 18);
+    PA.draw(ctx, sprite, x, y, 1, factionId);
+    ctx.fillStyle = P[mainKey] || P['d'];
+    ctx.fillRect(x, y + 15, 16, 2);
+  }
+
+  /** 兵力缩写：32000 → 32k，与行军兵力牌同口径 */
+  function abbrev(n) { return n >= 1000 ? (Math.round(n / 100) / 10) + 'k' : String(n); }
 
   /** 像素角标：四角 L 形括号，底边下延包住名牌，落在整个区块的左下/右下角。 */
   function drawHighlight(node, color, lw) {
@@ -500,9 +828,14 @@
     });
   }
 
+  /** 换局/回主菜单时清空特效队列，避免上一局的激战场残留到新局地图上 */
+  function clearFx() { fxList.length = 0; }
+
   global.ViewMap = {
     TILE: TILE, MAP_W: MAP_W, MAP_H: MAP_H, ART: ART,
     prepare: prepare, updateAnim: updateAnim, syncFlagFaction: syncFlagFaction,
+    sparkBattle: sparkBattle, battleFx: battleFx, clearFx: clearFx,
+    siegeView: siegeView,
     draw: draw
   };
 })(typeof window !== 'undefined' ? window : global);

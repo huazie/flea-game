@@ -168,11 +168,51 @@
     if (anchor !== pick) targets.insertBefore(pick, anchor);
   }
 
+  /**
+   * 出兵后果预判（Wave 5.2 §3.9）：一律调 Military.assaultOutlook，与抵达结算同一套数，
+   * 视图层绝不自己再算一遍战力比。三档即围城规则的三档：当日速克 / 转入围城 / 悬殊难支；
+   * 关隘不参与围城，所以 assaultOutlook 对关隘只给速克与难支两档。
+   * 兵数一改就重算（见 refreshOutlook），免得填完兵看不出后果、出兵变成猜谜。
+   */
+  function outlookText(o) {
+    if (!o) return null;
+    var ratio = isFinite(o.ratio) ? o.ratio.toFixed(2) : '∞';
+    var head = o.kind === 'swift' ? '可速克：抵达当日破' + (o.isPass ? '关' : '城')
+      : o.kind === 'siege' ? '围城相持：强攻不克，转入围城（最长 ' + o.maxDays + ' 日）逐日耗守'
+      : '难以得手：敌守势远强，硬攻只折兵';
+    var tail = '战力比 ' + ratio + '（速克 ≥ ' + CFG.SIEGE.swiftRatio + '、退回 < ' + CFG.SIEGE.withdrawRatio + '）' +
+      ' · 守备战力 ' + fmt(Math.round(o.def)) + ' · 守军 ' + fmt(o.guard) +
+      (o.merged ? ' · 城下已有己方围军，本次并兵合围' : '');
+    return { cls: o.kind, head: head, tail: tail };
+  }
+
+  /** 预判条 HTML：from/to 挂在节点上，供兵数变化时原地刷新（不整块重绘，保住输入框焦点） */
+  function outlookBar(fromId, toId, troops) {
+    var t = outlookText(MIL.assaultOutlook(GS.getState(), fromId, toId, troops, playerId()));
+    if (!t) return '';
+    return '<div class="od-out ' + t.cls + '" data-out-from="' + fromId + '" data-out-to="' + toId + '">' +
+      '<b>' + t.head + '</b><i>' + t.tail + '</i></div>';
+  }
+
+  /** 输入框/快捷档改兵数 → 只重算预判条文本 */
+  function refreshOutlook() {
+    if (!hostEl) return;
+    var bar = hostEl.querySelector('.od-out'), inp = hostEl.querySelector('#odTroops');
+    if (!bar || !inp) return;
+    var t = outlookText(MIL.assaultOutlook(GS.getState(),
+      bar.getAttribute('data-out-from'), bar.getAttribute('data-out-to'),
+      Math.floor(+inp.value || 0), playerId()));
+    if (!t) return;
+    bar.className = 'od-out ' + t.cls;
+    bar.innerHTML = '<b>' + t.head + '</b><i>' + t.tail + '</i>';
+  }
+
   // 兵数选择片段：输入框 + 快捷档 + 提示。作为列表容器的绝对定位子元素，
   // 位置由 positionPick() 对齐到被点按钮所在行下方，左对齐、宽度撑满容器。
-  function troopPicker(maxTroops, half, confirmLabel, modeAttr, hintHtml, selectedName) {
+  function troopPicker(maxTroops, half, confirmLabel, modeAttr, hintHtml, selectedName, outlookHtml) {
     return '<div class="od-pick">' +
       (selectedName ? '<div class="od-title">已选：<i>' + selectedName + '</i></div>' : '') +
+      (outlookHtml || '') +
       '<div class="od-numrow">' +
         '<input id="odTroops" class="od-num" type="number" inputmode="numeric" min="1000" max="' + maxTroops + '" step="500" value="' + half + '">' +
         '<button class="od-btn od-confirm" data-act="attack" ' + modeAttr + '>' + confirmLabel + '</button>' +
@@ -264,8 +304,10 @@
         }).join('');
         var pickHtml = '';
         if (selSrc) {
-          var hint = '从 ' + selSrc.name + ' 行军 ' + selSrc.days + ' 日攻关（天险守势强：驻军战力 50% + 8000）；占领后走廊打通，可通行调兵。单次至少 1,000 兵。';
-          pickHtml = troopPicker(selSrc.troops, Math.round(selSrc.troops / 2), '出兵', 'data-srcmode="1"', hint, selSrc.name);
+          var hint = '从 ' + selSrc.name + ' 行军 ' + selSrc.days + ' 日攻关（天险守势强：驻军战力 ' +
+            Math.round(MIL.PARAMS.defPct * 100) + '% + ' + fmt(MIL.PARAMS.wallBonus) + '）；占领后走廊打通，可通行调兵。单次至少 ' + fmt(MIL.PARAMS.minTroops) + ' 兵。';
+          pickHtml = troopPicker(selSrc.troops, Math.round(selSrc.troops / 2), '出兵', 'data-srcmode="1"', hint, selSrc.name,
+            outlookBar(selSrc.id, city.id, Math.round(selSrc.troops / 2)));
         }
         var outP = '<div class="od-title">攻打 ' + city.name + '（守军 ' + city.troops + ' · 连通 ' + city.connects + ' · 政令点 ' + CMD.costOf('attack') + '）</div>' +
           '<div class="od-btns od-targets">' + sHtml + pickHtml + '</div>';
@@ -300,12 +342,15 @@
         var days = MIL.routeDays(path);                     // 天数由寻路结果给出，不再按跳数估
         var mine = isPass ? (ps && ps.owner === playerId()) : (dyn && dyn.owner === playerId());
         var fac = mine ? 'own' : (isPass ? 'pass' : (dyn && dyn.owner ? dyn.owner : 'other'));
+        // Wave 5.2 围城标记：己方城被围 → 提示这是驰援解围的入口；敌城相持中 → 说明已有军在围
+        var siegeHint = '';
+        if (!isPass && dyn && dyn.siege) siegeHint = mine ? ' · 被围·可驰援' : ' · 相持中';
         targets.push({
           id: n.id,
           name: n.name,
           btn: n.name + '<i> ' + (isPass ? (mine ? '关隘 · 调兵进驻' : '关隘 · 占领')
             : (mine ? '调兵进驻' : '兵' + (dyn ? dyn.troops : '?')))
-            + ' · ' + days + '日</i>',
+            + ' · ' + days + '日' + siegeHint + '</i>',
           days: days,
           mine: mine, isPass: isPass, fac: fac
         });
@@ -343,15 +388,19 @@
       if (sel) {
         var isGarrison = sel.mine;
         var isPassTgt = sel.isPass;
+        var half = Math.round(city.troops / 2);
         var hint = isPassTgt
           ? (isGarrison
-            ? '行军 ' + sel.days + ' 日进驻关隘，抵达后并入守军驻防。单次至少 1,000 兵。'
-            : '行军 ' + sel.days + ' 日攻关隘（天险守势强：驻军战力 50% + 8000）；占领后走廊打通，可通行调兵。单次至少 1,000 兵。')
+            ? '行军 ' + sel.days + ' 日进驻关隘，抵达后并入守军驻防。单次至少 ' + fmt(MIL.PARAMS.minTroops) + ' 兵。'
+            : '行军 ' + sel.days + ' 日攻关隘（天险守势强：驻军战力 ' + Math.round(MIL.PARAMS.defPct * 100) + '% + ' + fmt(MIL.PARAMS.wallBonus) +
+              '，关隘不参与围城，胜负当日见分晓）。单次至少 ' + fmt(MIL.PARAMS.minTroops) + ' 兵。')
           : isGarrison
-            ? '行军 ' + sel.days + ' 日进驻目标城，抵达后并入守军。单次至少 1,000 兵。'
-            : '行军 ' + sel.days + ' 日抵达；守军有城墙则守势 +8000。出征即扣兵，败退残部约半数归城。单次至少 1,000 兵。';
+            ? '行军 ' + sel.days + ' 日进驻目标城，抵达后并入守军。单次至少 ' + fmt(MIL.PARAMS.minTroops) + ' 兵。'
+            : '行军 ' + sel.days + ' 日抵达；战力占优当日破城，差一档则转入围城相持，守军有城墙则守势 +' + fmt(MIL.PARAMS.wallBonus) +
+              '。出征即扣兵，败退残部约半数归城。单次至少 ' + fmt(MIL.PARAMS.minTroops) + ' 兵。';
         var label = isPassTgt ? '占关' : (isGarrison ? '调兵' : '出兵');
-        pickHtml = troopPicker(city.troops, Math.round(city.troops / 2), label, 'data-custom="1"', hint, sel.name);
+        pickHtml = troopPicker(city.troops, half, label, 'data-custom="1"', hint, sel.name,
+          isGarrison ? '' : outlookBar(city.id, sel.id, half));
       }
       var out = '<div class="od-title">出兵（' + (city.isPass ? '驻军 ' : '城内 ') + city.troops + ' 兵 · 政令点 ' + CMD.costOf('attack') + '）</div>' +
         '<div class="od-btns od-targets">' + tHtml + pickHtml + '</div>';
@@ -394,11 +443,11 @@
       renderOpsPanel();
       return;
     }
-    // 快捷档：只填充输入框，不直接出兵
+    // 快捷档：只填充输入框，不直接出兵（顺带刷新预判条）
     var fill = btn.getAttribute('data-fill');
     if (fill) {
       var inp = hostEl.querySelector('#odTroops');
-      if (inp) inp.value = fill;
+      if (inp) { inp.value = fill; refreshOutlook(); }
       return;
     }
     var act = btn.getAttribute('data-act');
@@ -449,6 +498,10 @@
     if (!hostEl || uiInited) return;
     uiInited = true;
     hostEl.addEventListener('click', onOpsClick);
+    // Wave 5.2：手改兵数即时刷新出兵后果预判（原地更新，不重绘面板抢输入框焦点）
+    hostEl.addEventListener('input', function (e) {
+      if (e.target && e.target.id === 'odTroops') refreshOutlook();
+    });
     GS.on('city:changed', renderOpsPanel);
     GS.on('faction:changed', renderOpsPanel);
     // 点选城池后刷新操作面板（含政令点）；换城清进攻目标与反向出发节点
@@ -617,6 +670,11 @@
       pickedFaction = def ? def.id : CFG.FACTIONS[0].id;
     }
     var meta = global.GameSave ? GameSave.readMeta() : null;
+    // 存档不兼容（版本/结构）时不拿旧日数冒充进度：按钮置灰并把原因写在副标上
+    var resumable = !!meta && meta.compatible !== false;
+    var saveSub = !meta ? '暂无存档'
+      : !resumable ? '存档版本不兼容 · 需重开'
+      : '第 ' + meta.day + ' 日 · ' + meta.playerFactionName + (meta.status !== 'playing' ? ' · 已终局' : '');
     ui.innerHTML =
       '<div class="ms-brand">' +
         '<b class="ms-title">三分天下</b>' +
@@ -626,13 +684,13 @@
       '<div class="ms-factions">' + CFG.FACTIONS.map(factionCard).join('') + '</div>' +
       '<div class="ms-actions">' +
         '<button class="ms-btn ms-go" data-menu="start">开局</button>' +
-        '<button class="ms-btn ms-meta" data-menu="continue"' + (meta ? '' : ' disabled') + '>继续作战<i>' +
-          (meta ? '第 ' + meta.day + ' 日 · ' + meta.playerFactionName + (meta.status !== 'playing' ? ' · 已终局' : '')
-                : '暂无存档') + '</i></button>' +
+        '<button class="ms-btn ms-meta" data-menu="continue"' + (resumable ? '' : ' disabled') + '>继续作战<i>' +
+          saveSub + '</i></button>' +
       '</div>' +
       '<div class="ms-tools">' +
         '<button class="ms-btn" data-menu="help">操作说明</button>' +
-        (meta ? '<button class="ms-btn ms-danger ms-meta" data-menu="deletesave">删除存档<i>第 ' + meta.day + ' 日</i></button>' : '') +
+        (meta ? '<button class="ms-btn ms-danger ms-meta" data-menu="deletesave">删除存档<i>' +
+          (resumable ? '第 ' + meta.day + ' 日' : '不兼容档') + '</i></button>' : '') +
         '<button class="ms-btn" data-menu="home">游戏中心</button>' +
       '</div>' +
       '<p class="ms-foot">择一势力开局，其余两家交给 AI 自主征兵出兵；1 游戏日约 ' +
@@ -694,11 +752,13 @@
     var st = global.Prototype ? global.Prototype.getGS() : null;
     if (!st) return;
     st.clock.paused = true;
-    global.Prototype.saveNow('返回主菜单');
+    var sv = global.Prototype.saveNow('返回主菜单');
     activeOp = null; attackTarget = null; attackSrc = null;
     closeMenu();
     openMenu();
-    toast('已返回主菜单 · 进度已保存');
+    // 提示按落盘结果说：写入失败时不能说「已保存」，否则菜单里的旧日数看起来像进度回退
+    toast(sv && sv.ok ? '已返回主菜单 · 进度已保存（第 ' + sv.day + ' 日）'
+                      : '已返回主菜单 · 本次进度未落盘：' + ((sv && sv.msg) || '存档写入失败'));
   }
 
   /** 进入对局的公共收尾：显示对局控件、暂停等待玩家布置 */

@@ -37,6 +37,14 @@ var MILESTONE_TOTAL = MILESTONES.length;
 var MILESTONE_TEXTS = MILESTONES.map(function (m) { return m.text; }).join(' / ');
 var EVENT_NAMES = EV.defs.map(function (d) { return d.name; }).join(' / ');
 var CMD_COST_DEFEND = global.GameConfig.DECREE.costs.defend;
+// Wave 5.1 战况表现文案同样派生自配置（时长调参后说明不漂移）
+var FX = global.GameConfig.FX;
+var FX_SIEGE_SEC = (FX.siegeMs / 1000).toFixed(1);
+var FX_WARN_DAYS = FX.warnLeadDays;
+var FX_RETREAT_SEC = (FX.retreatMs / 1000).toFixed(1);
+// Wave 5.2 围城相持：判定阈值与每日损耗同样派生自配置，调参后说明不漂移
+var SP = global.GameConfig.SIEGE;
+var SIEGE_MIN = (SP.maxDays * global.GameConfig.CLOCK.dayMs / 60000).toFixed(1);   // 1× 下围满的分钟数
 function fmtHelp(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 var jsPixelArt  = read('js/pixel-art.js');
 var jsPixelAnim = read('js/pixel-anim.js');
@@ -75,13 +83,13 @@ var body = [
   // 全屏地图
   '  <div id="mapWrap"><canvas id="mapCanvas"></canvas></div>',
   '',
-  // 左上：状态 HUD（默认收起，点击展开速度/城池/金粮兵）——实时制：日期常驻，其余收进展开区
+  // 左上：状态 HUD（默认收起，点击展开速度/城池/势力/金粮兵）——实时制：日期常驻，其余收进展开区
   '  <div class="hud px-frame" id="hud">',
   '    <button class="hud-toggle" id="hudToggle" title="展开/收起详情" aria-label="展开或收起详情">',
   '      <span class="tb-block"><span class="tb-label">第</span><span class="tb-value" id="gameDay">1</span><span class="tb-label">日</span></span>',
   '      <span class="tb-block tb-extra"><span class="tb-label">速度</span><span class="tb-value" id="speedBadge">1×</span></span>',
   '      <span class="tb-block tb-extra"><span class="tb-label">城</span><span class="tb-value" id="cityCount">0</span></span>',
-  '      <span class="tb-block tb-extra hud-faction"><span class="tb-value" id="factionName">魏</span></span>',
+  '      <span class="tb-block tb-extra hud-faction"><span class="tb-label">势力</span><span class="tb-value" id="factionName">魏</span></span>',
   '      <span class="hud-flag" id="hudFlag" title="当前势力"></span>',
   '      <span class="hud-caret">▾</span>',
   '    </button>',
@@ -157,7 +165,7 @@ var body = [
   '          <div class="help-line"><b>拖动 / 滑动平移</b> — 按住地图拖动查看，手机端单指滑动；双指捏合时由两指中点带动地图；「铺满」下地图**横向铺满画面**（左右不留底纹、也不横向拖），上下方向拖拉看北南两端；放大后拖到边缘，那一侧的木框会贴住画面边</div>',
   '          <div class="help-line"><b>缩放</b> — 滚轮、手机双指捏合/张开，或点 +/− 按钮（捏合以两指中点为锚，地图跟着手指走）；「铺满」回到横向铺满视角（缩小到该倍率以下可看整幅地图），转屏/进出全屏会自动重排（手动缩放过则保留倍率）</div>',
   '          <div class="help-line"><b>点选详情</b> — 点城池/关隘，右侧弹出的卡片看兵力·粮钱·建筑·相邻</div>',
-  '          <div class="help-line"><b>展开详情</b> — 点左上 HUD 展开速度·城池·金粮兵·霸业进度；再点一次收起</div>',
+  '          <div class="help-line"><b>展开详情</b> — 点左上 HUD 展开速度·城池·势力·金粮兵·霸业进度；再点一次收起</div>',
   '          <div class="help-line"><b>手机横屏</b> — 竖屏打开自动转为横屏；横握手机即为正向，方向反了点顶部「翻转」，顶部提示条可点「收起▲」让出画面</div>',
   '        </div>',
   '      </div>',
@@ -192,6 +200,10 @@ var body = [
   '          <div class="help-line"><b>从关隘出兵</b> — 占领后选关隘，驻军可作出发节点；点未占关隘可反向选出发地攻打（无可达出发节点时出兵置灰，原因取该关的连通城）</div>',
   '          <div class="help-line"><b>选兵数</b> — 快捷档只填充输入框，可自定义；至少 1000 兵，出征即扣兵、扣 1 政令点</div>',
   '          <div class="help-line"><b>行军战斗</b> — 走道路最短路线，按格数计日（' + MARCH_TILES_PER_DAY + ' 格/日），仅经己方走廊；胜留驻 40%战力、退回 60%兵，败守军折至 75%、残部退回 50%</div>',
+  '          <div class="help-line"><b>围城相持</b> — 兵至城下不再一帧定胜负：战力比 ≥ ' + SP.swiftRatio + ' 当日破城，&lt; ' + SP.withdrawRatio + ' 当日退回，其间转入围城（最长 ' + SP.maxDays + ' 日，1× 约 ' + SIEGE_MIN + ' 分钟）。相持期间围军每日损 ' + Math.round(SP.atkDailyLossPct * 100) + '%、守军日损 ' + Math.round(SP.defDailyLossPct * 100) + '%、城墙日磨 ' + Math.round(SP.wallWearPct * 100) + '%、民心日降 ' + SP.moraleDailyDrop + '，时间站在攻方一边；守军援至把战力比压回 ' + SP.withdrawRatio + ' 以下则围军自退，期满不克亦退。关隘无民心粮草可耗，仍是当日结算</div>',
+  '          <div class="help-line"><b>围城表现</b> — 被围城池在地图上挂攻方主色的合围环与城侧营寨，右侧进度牌写「围 n/' + SP.maxDays + '」+ 围军合计 + 守军剩余条；信息卡同步「被围 第 n/N 日 · 攻方兵力」，出兵面板按你填的兵数即时预判「可速克 / 围城相持 / 难以得手」。己方城被围时 AI 会优先从邻城调兵驰援</div>',
+  '          <div class="help-line"><b>激战表现</b> — 抵达开打当场在目标节点铺约 ' + FX_SIEGE_SEC + ' 秒激战场：城头冲击帧、左右攻守对峙牌、上浮战果条（易主 / 夺关 / 击退 / 进驻 + 双方兵力），占领瞬间再叠一圈新主色的易主脉冲并即时改旗色；打不下来时残部沿原路退回出发节点（约 ' + FX_RETREAT_SEC + ' 秒的撤回虚线与残兵牌），玩家与 AI 的仗都同一套表现</div>',
+  '          <div class="help-line"><b>来攻预警</b> — 敌军将在 ' + FX_WARN_DAYS + ' 日内抵达且目标不是你的地盘时，该城/关右上角挂一枚攻方主色的「来攻」角标，同目标多路合并计数；同屏最多 ' + FX.maxConcurrent + ' 处激战场，战报队列 ' + FX.toastQueueCap + ' 条，超出折叠成「另有 N 处」</div>',
   '          <div class="help-line"><b>待开放</b> — 侦察 / 外交 / 招揽 / 武将 / 科技将在后续版本开放</div>',
   '        </div>',
   '      </div>',
@@ -211,7 +223,7 @@ var body = [
   '        <h3>主菜单 · 存档与胜负</h3>',
   '        <div class="help-grid">',
   '          <div class="help-line"><b>选势力开局</b> — 标题画面点魏/蜀/吴择一，再按「开局」进入对局并<b>立即按 1× 流动</b>；选定即为玩家，其余两家交给 AI</div>',
-  '          <div class="help-line"><b>自动存档</b> — 每 ' + SAVE_EVERY_DAYS + ' 游戏日、以及城池易主/势力覆灭/终局时自动写入浏览器本地</div>',
+  '          <div class="help-line"><b>自动存档</b> — 每 ' + SAVE_EVERY_DAYS + ' 游戏日、城池/关隘易主、势力覆灭/终局、返回主菜单与离开页面（刷新/关标签）时自动写入浏览器本地；写不进去会当场告诉你，不会假称已保存</div>',
   '          <div class="help-line"><b>返回主菜单</b> — 对局中点右上「←」回到标题画面：时间暂停并即时存档，之后可「继续作战」接回，或换势力重开；要回站点游戏中心，在标题画面点「游戏中心」</div>',
   '          <div class="help-line"><b>继续 / 删除</b> — 标题画面「继续作战」读取存档（读档后默认暂停），可随时删除存档</div>',
   '          <div class="help-line"><b>胜负判定</b> — 占满 18 城即胜；领地尽失判负；第 365 日仍未分胜负按城池数定胜</div>',

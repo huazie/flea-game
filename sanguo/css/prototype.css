@@ -305,6 +305,8 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 /* Wave 5 城池状态标签：设防姿态（绿）与旬事件产出修正（金），与建筑/相邻标签区分开 */
 .ic-tag.st-def { background: var(--px-forest); color: var(--px-paper); }
 .ic-tag.st-mod { background: var(--px-gold); color: var(--px-ink); }
+/* Wave 5.2 围城相持：被围情报用红底（与"受敌"语义一致），压过设防/事件标签的优先级 */
+.ic-tag.st-siege { background: var(--px-red); color: var(--px-paper); }
 .ic-note { font-size: 11px; color: var(--px-ink); line-height: 1.7; margin-top: 6px; }
 
 /* ---------------------------------------------------------------------------
@@ -398,6 +400,21 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 /* 防守面板里的旬事件影响行：与说明文字区分，数值随事件即时变化 */
 .od-hint.od-on b { color: var(--px-red); }
 .od-hint.od-mods { color: var(--px-gold); }
+/* Wave 5.2 出兵后果预判条（§3.9 三档）：配色与围城规则同义——速克绿 / 相持金 / 难支红，
+   位置在兵数输入之上，兵数一改由 refreshOutlook 原地改写，不重绘整个面板 */
+.od-out {
+  margin-top: 4px; padding: 3px 5px; font-size: 9.5px; line-height: 1.45;
+  border: 2px solid var(--px-ink); background: var(--px-ink); color: var(--px-paper);
+  box-shadow: 2px 2px 0 rgba(27, 27, 41, .14);
+}
+.od-out b { display: block; }
+.od-out i { display: block; font-style: normal; font-size: 9px; color: var(--px-sand); }
+.od-out.swift { background: var(--px-forest); }
+.od-out.swift i { color: var(--px-paper); }
+.od-out.siege { background: var(--px-gold); color: var(--px-ink); }
+.od-out.siege i { color: var(--px-ink); }
+.od-out.hopeless { background: var(--px-red); }
+.od-out.hopeless i { color: var(--px-paper); }
 .op-empty { font-size: 10px; color: var(--px-slate); text-align: center; padding: 6px; }
 
 /* 帮助面板（模态框，含事件日志） */
@@ -779,6 +796,7 @@ body:not(.game-active) .evt-panel { display: none; }
 #stage.force-landscape .ops-bar { gap: 3px; }
 #stage.force-landscape .op-btn { padding: 4px 1px; }
 #stage.force-landscape .od-hint { font-size: 9px; }
+#stage.force-landscape .od-out { font-size: 9px; }
 #stage.force-landscape .od-pick { padding: 4px 5px 5px; }
 /* 横屏逻辑宽=物理高，(max-width:560px) 的 100vw-96px 口径失真；按 stage 逻辑宽放宽（预留 48px 给逻辑右上角 ? 按钮），保证速度/城/势力全显示一行放得下 */
 #stage.force-landscape .hud { max-width: calc(100% - 48px); }
@@ -805,6 +823,7 @@ body:not(.game-active) .evt-panel { display: none; }
   .ops-bar { gap: 3px; }
   .op-btn { padding: 4px 1px; }
   .od-hint { font-size: 9px; }
+  .od-out { font-size: 9px; }
   .od-pick { padding: 4px 5px 5px; }
   .float-card::-webkit-scrollbar { width: 10px; }
 }
