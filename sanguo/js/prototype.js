@@ -241,27 +241,50 @@
       });
       if (!mine.length) { aiCooldown[factionId] = day + ai.noCityCooldown; return; }
       // Wave 5.2 围城相持：自家城池被围 → 解围优先于一切常规决策。
-      // 从被围城的己方邻城里挑兵力最多的一座，全军驰援（进驻即抬高守军，settleSiege 重算战力比后围军自退）。
-      var underSiege = mine.filter(function (def) { return !!GS.cityById(def.id).siege; });
+      // 派不派、派多少一律问 Military.reliefOutlook（与 settleSiege 同一套 defenseOf/atkRatio/阈值）：
+      //   能压退 → 只从赶得及的邻城抽「压退所需的最小兵」，余兵留城自守，不再全军搬空去凑热闹；
+      //   压不退 → 不白送，改为就地设防（死守→固守→警戒试档）把相持拖住，等围军力竭、期满或他城来救；
+      //   围魏救赵（打围军后方）要读关系与科技权重，留 Wave 6 的 ai.js 状态机。
+      var underSiege = mine.filter(function (def) { return !!GS.cityById(def.id).siege; })
+        .sort(function (a, b) { return GS.cityById(a.id).troops - GS.cityById(b.id).troops; });  // 最危急的先救
       if (underSiege.length) {
         var relief = null;
         underSiege.forEach(function (def) {
-          var donor = null;
           (def.neighbors || []).forEach(function (id) {
             var n = GD.cityById(id);
             var nc = n && GS.cityById(n.id);
             if (!nc || nc.owner !== factionId || nc.troops < CFG.MILITARY.minTroops) return;
-            if (!donor || nc.troops > donor.troops) donor = { id: id, troops: nc.troops };
+            var ro = global.Military.reliefOutlook(GS_STATE, def.id, id, null);
+            if (!ro || !ro.lifts || ro.arrive > ro.daysLeft) return;   // 压不退或赶在围城结束之后都不算
+            var send = Math.min(nc.troops, ro.need);
+            if (send < ro.need) return;                                 // 这座邻城抽不出够用的兵
+            if (!relief || send < relief.send || (send === relief.send && ro.arrive < relief.arrive)) {
+              relief = { def: def, donorId: id, send: send, arrive: ro.arrive };
+            }
           });
-          if (donor && (!relief || donor.troops > relief.donor.troops)) { relief = { def: def, donor: donor }; }
         });
         if (relief) {
-          var rr = global.Command.issue('attack', { cityId: relief.donor.id, toId: relief.def.id, troops: relief.donor.troops }, factionId);
-          if (rr.ok) addLog('第 ' + day + ' 日 · ' + fn + '·' + GD.cityById(relief.donor.id).name + ' 出兵驰援被围的 ' + relief.def.name);
+          var rr = global.Command.issue('attack', { cityId: relief.donorId, toId: relief.def.id, troops: relief.send }, factionId);
+          if (rr.ok) addLog('第 ' + day + ' 日 · ' + fn + '·' + GD.cityById(relief.donorId).name + ' 出兵 ' +
+            fmt(relief.send) + ' 驰援被围的 ' + relief.def.name + '（' + relief.arrive + ' 日可至，预计压退围军）');
           renderLog();
           aiCooldown[factionId] = day + ai.reliefCooldown;   // 解围调援比常规出兵更急，冷却更短
           return;
         }
+        // 压不退 → 就地设防拖住相持（已死守到围城结束之后的不再重复付费）
+        var hold = underSiege[0], hc = GS.cityById(hold.id);
+        var tiers = CFG.MILITARY.defend.tiers, heldTier = '';
+        var curUntil = (hc.defend || {}).until || 0, curBonus = (hc.defend || {}).bonus || 0;
+        if (!(curUntil >= day + CFG.SIEGE.maxDays && curBonus >= tiers[2].bonus)) {
+          for (var lv = 3; lv >= 1; lv--) {
+            if (global.Command.issue('defend', { cityId: hold.id, level: lv }, factionId).ok) { heldTier = tiers[lv - 1].label; break; }
+          }
+        }
+        addLog('第 ' + day + ' 日 · ' + fn + ' 无力压退 ' + hold.name + ' 城下之围，' +
+          (heldTier ? '就地' + heldTier + '设防拖住相持' : '兵金两缺，闭城自守'));
+        renderLog();
+        aiCooldown[factionId] = day + ai.reliefCooldown;
+        return;
       }
       var phase = mine.length <= ai.phaseDecisiveMax ? '决战' : (mine.length <= ai.phaseExpandMax ? '扩张' : '发展');
       if (phase === '发展') {
@@ -325,8 +348,13 @@
     var a = facName(p.atk);
     var head = '第 ' + (p.day || GS_STATE.clock.day) + ' 日 · ';
     if (p.kind === 'capture') {
-      pushToast(head + a + (p.nodeKind === 'pass' ? ' 夺取关隘 ' : ' 攻下城池 ') + name +
-        '（' + fmt(p.atkTroops) + ' 破 ' + fmt(p.defTroops) + '）');
+      pushToast(head + a + (p.via === 'surrender'
+        ? ' 久围 ' + name + '，民心崩溃、守将开降（不战而得，原守军 ' + fmt(p.defTroops) + '）'
+        : (p.nodeKind === 'pass' ? ' 夺取关隘 ' : ' 攻下城池 ') + name +
+          '（' + fmt(p.atkTroops) + ' 破 ' + fmt(p.defTroops) + '）'));
+    } else if (p.kind === 'riot') {
+      // 民变不是外部攻守：只报城内民心崩坏与守军逃散后的余兵，地图上也只飘一枚「民变」牌
+      pushToast(head + name + ' 民心崩坏，围城之下城内生变，守军逃散后余 ' + fmt(p.defTroops) + ' 兵');
     } else if (p.kind === 'repel') {
       if (p.atk === pid) {
         // 我方进攻被打退：报清残部有多少、退回哪座城，与地图上的回撤动效同口径
@@ -769,6 +797,14 @@
         var atkNames = Object.keys(siegeAtk).map(facName).join('、');
         chips.push('<span class="ic-tag st-siege">被围 第 ' + (day - dyn.siege.since) + '/' +
           CFG.SIEGE.maxDays + ' 日 · ' + atkNames + ' ' + fmt(siegeTroops) + ' 围城</span>');
+        // 民心是围城的第三条时间线（生变/开降阈值都在 CFG.SIEGE），标签直接从 dyn.morale 派生
+        var SPG = CFG.SIEGE, mor = Math.round(dyn.morale || 0);
+        chips.push('<span class="ic-tag st-morale">民心 ' + mor + (dyn.siege.riot ? ' · 已生变'
+          : mor <= SPG.surrenderMorale ? ' · 将开降' : mor <= SPG.riotMorale ? ' · 将生变' : '') + '</span>');
+        if (Object.keys(siegeAtk).length > 1) {
+          chips.push('<span class="ic-tag st-rival">' + Object.keys(siegeAtk).length +
+            ' 家争此城 · 围军互耗日损 +' + Math.round(SPG.rivalLossPct * 100) + '%/家</span>');
+        }
       }
       if (global.Events) {
         global.Events.activeMods(dyn, day).forEach(function (m) {
