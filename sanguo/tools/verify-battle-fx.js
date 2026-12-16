@@ -197,8 +197,8 @@ eq('两条分别落在各自目标节点', battles().map(function (b) { return b
 
 // ---------------------------------------------------------------- 5. 零渲染参数
 section('5. 载荷零渲染参数（状态与表现分离）');
-var ALLOW = ['nodeId', 'nodeKind', 'kind', 'atk', 'def', 'atkTroops', 'defTroops', 'defLoss', 'day',
-  'fromId', 'survivors', 'path'];
+var ALLOW = ['nodeId', 'nodeKind', 'kind', 'via', 'atk', 'def', 'atkTroops', 'defTroops', 'defLoss', 'day',
+  'fromId', 'survivors', 'path'];   // via = 破城方式（surrender=开降），同样是事实而非渲染参数
 var extraKeys = {};
 allBattle.forEach(function (b) {
   Object.keys(b || {}).forEach(function (k) { if (ALLOW.indexOf(k) < 0) extraKeys[k] = 1; });

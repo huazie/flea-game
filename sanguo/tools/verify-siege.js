@@ -51,13 +51,24 @@ function arrive(s, fromId, toId, owner, troops, day) {
 
 // ---------------------------------------------------------------- 1. 配置分区
 section('1. CFG.SIEGE 分区（围城规则全部配置化，与 FX 特效时长分家）');
-['swiftRatio', 'withdrawRatio', 'maxDays', 'atkDailyLossPct', 'defDailyLossPct', 'wallWearPct', 'moraleDailyDrop']
+['swiftRatio', 'withdrawRatio', 'maxDays', 'atkDailyLossPct', 'defDailyLossPct', 'wallWearPct', 'moraleDailyDrop',
+  'riotMorale', 'riotGuardLossPct', 'riotWallLossPct', 'surrenderMorale', 'rivalLossPct']
   .forEach(function (k) { ok('SIEGE.' + k + ' 为数值', typeof SP[k] === 'number' && isFinite(SP[k]), String(SP[k])); });
 ok('速克阈值高于退回阈值（三档才有中间带）', SP.swiftRatio > SP.withdrawRatio, SP.swiftRatio + ' / ' + SP.withdrawRatio);
 ok('最长围城日数 ≥ 2（多日才有意义）', SP.maxDays >= 2, String(SP.maxDays));
 [['atkDailyLossPct', SP.atkDailyLossPct], ['defDailyLossPct', SP.defDailyLossPct], ['wallWearPct', SP.wallWearPct]]
   .forEach(function (kv) { ok(kv[0] + ' 在 0..1 之间', kv[1] > 0 && kv[1] < 1, String(kv[1])); });
 ok('民心日降为正整数', SP.moraleDailyDrop > 0 && SP.moraleDailyDrop === Math.round(SP.moraleDailyDrop), String(SP.moraleDailyDrop));
+[['riotGuardLossPct', SP.riotGuardLossPct], ['riotWallLossPct', SP.riotWallLossPct], ['rivalLossPct', SP.rivalLossPct]]
+  .forEach(function (kv) { ok(kv[0] + ' 在 0..1 之间', kv[1] > 0 && kv[1] < 1, String(kv[1])); });
+ok('民变线高于开降线（先乱后降，不是一步到降）', SP.riotMorale > SP.surrenderMorale, SP.riotMorale + ' > ' + SP.surrenderMorale);
+ok('民变线低于开局民心（重税疫病之后才会早早生变）', SP.riotMorale < CFG.STARTING.morale, SP.riotMorale + ' < ' + CFG.STARTING.morale);
+ok('满 maxDays 的围城必生一次民变（久围必生变）',
+  CFG.STARTING.morale - SP.moraleDailyDrop * SP.maxDays <= SP.riotMorale,
+  '满围民心 ' + (CFG.STARTING.morale - SP.moraleDailyDrop * SP.maxDays) + ' ≤ ' + SP.riotMorale);
+ok('开降不靠围城自然达成（须民心先受创，久围只是压最后一段）',
+  CFG.STARTING.morale - SP.moraleDailyDrop * SP.maxDays > SP.surrenderMorale,
+  '满围民心 ' + (CFG.STARTING.morale - SP.moraleDailyDrop * SP.maxDays) + ' > ' + SP.surrenderMorale);
 ok('时间站在攻方一边：守军日损 > 攻方日损', SP.defDailyLossPct > SP.atkDailyLossPct);
 ok('FX.siegeMs 是特效时长（短于一日），与 SIEGE 规则不同层', FX.siegeMs < CFG.CLOCK.dayMs, FX.siegeMs + 'ms < ' + CFG.CLOCK.dayMs + 'ms');
 eq('stateVersion 随 siege 字段升到 4', CFG.STARTING.stateVersion, 4);
@@ -380,6 +391,150 @@ ok('构建产物含围城层与预判条', html.indexOf('drawSiegeLayer') >= 0 &
 ok('构建产物含结算链围城步骤', html.indexOf('hooks.settleSiege') >= 0);
 ok('帮助文案由配置派生围城规则', html.indexOf('围城相持') >= 0 && html.indexOf('最长 ' + SP.maxDays + ' 日') >= 0);
 ok('帮助文案不含写死的日损百分比', html.indexOf('守军日损 10%') >= 0 === (Math.round(SP.defDailyLossPct * 100) === 10));
+
+// ---------------------------------------------------------------- 10. 久围民疲
+section('10. 久围民疲：民变与内应开降（民心从税收指标变成守城时间线）');
+function near(desc, a, b) { ok(desc, Math.abs(a - b) < 1e-6, a + ' ≈ ' + b); }
+// 10a 民变当日：日损之上再逃散与再损墙，并广播 riot；每轮围城只生一次
+s = reset(); s.clock.day = 4; jl = city('jiangling');
+jl.morale = SP.riotMorale + SP.moraleDailyDrop;      // 次日一降正好压线
+arrive(s, 'xiangyang', 'jiangling', 'wei', 36000, 4);
+MIL.settleMarch(s);
+ok('民变前提：已转入围城相持', s.armies.length === 1 && s.armies[0].phase === 'siege');
+var u10 = s.armies[0], w10 = jl.siege.wallLeft, g10 = jl.troops;
+s.clock.day = 5;
+var gAfterDaily = Math.round(g10 * (1 - SP.defDailyLossPct));
+startRec();
+MIL.settleSiege(s);
+eq('民变当日：siege.riot 记发生日', jl.siege && jl.siege.riot, 5);
+eq('民变当日：守军在日损之上再逃散', jl.troops, Math.round(gAfterDaily * (1 - SP.riotGuardLossPct)));
+near('民变当日：城墙在日磨之上再损', jl.siege.wallLeft, w10 * (1 - SP.wallWearPct) * (1 - SP.riotWallLossPct));
+ok('民变当日广播 riot 且带城内残兵', battles().some(function (b) {
+  return b.kind === 'riot' && b.defTroops === jl.troops && b.nodeId === 'jiangling';
+}));
+ok('民变战报写明民心崩坏与守军逃散', s.log.some(function (l) {
+  return l.indexOf('民心崩坏') >= 0 && l.indexOf('守军逃散') >= 0;
+}));
+eq('民变当日仍在围（生变不等于破城）', s.armies.length, 1);
+// 10b 只生一次：民心继续往下掉，riot 不再重复触发（否则围军天天磨兵力）
+var riotDays = [];
+for (var d10 = 6; d10 <= 4 + SP.maxDays && s.armies.length; d10++) {
+  s.clock.day = d10;
+  startRec();
+  MIL.settleSiege(s);
+  riotDays = riotDays.concat(battles().filter(function (b) { return b.kind === 'riot'; }).map(function (b) { return d10; }));
+  if (jl.siege) eq('第 ' + d10 + ' 日 riot 仍停在生变当日', jl.siege.riot, 5);
+}
+eq('后续各日不再重复生变', riotDays.join(','), '');
+// 10c 开降：民心跌破 surrenderMorale 且围军仍压得住 → 走 captureCity 并带 via=surrender
+s = reset(); s.clock.day = 4; jl = city('jiangling');
+arrive(s, 'xiangyang', 'jiangling', 'wei', 45000, 4);
+MIL.settleMarch(s);
+jl.morale = SP.surrenderMorale - 1;                  // 模拟久围 + 疫病重税之后的民心
+startRec();
+s.clock.day = 5;
+MIL.settleSiege(s);
+eq('开降：城池易主', jl.owner, 'wei');
+eq('开降：siege 标记清零', jl.siege, null);
+eq('开降：仍走 capture 链路（易主/里程碑/存档同源）', lastBattle().kind, 'capture');
+eq('开降：载荷带 via 说明原因', lastBattle().via, 'surrender');
+ok('开降战报写明不战而得与相持日数', s.log.some(function (l) {
+  return l.indexOf('开降') >= 0 && l.indexOf('不战而得') >= 0;
+}));
+// 10d 援军把战力比压回退兵线以下时，即便民心已尽也不开降——城是守住了，不是投降
+s = reset(); s.clock.day = 4; jl = city('jiangling');
+arrive(s, 'xiangyang', 'jiangling', 'wei', 45000, 4);
+MIL.settleMarch(s);
+jl.troops += 40000;                                  // 邻城驰援进驻（同 §4a 口径）
+jl.morale = SP.surrenderMorale - 1;                  // 民心已崩到开降线以下
+startRec();
+s.clock.day = 5;
+MIL.settleSiege(s);
+eq('压不住不开降：归属仍是原主', jl.owner, 'wu');
+eq('压不住不开降：围军按退兵出列', s.armies.length, 0);
+eq('压不住不开降：终局为 repel 而非 capture', lastBattle().kind, 'repel');
+ok('压不住不开降：战报写援至', s.log.some(function (l) { return l.indexOf('守军援至') >= 0; }));
+
+// ---------------------------------------------------------------- 11. 多家争城
+section('11. 多家争城：同处一城下的异势力围军互相消耗');
+s = reset(); s.clock.day = 4; jl = city('jiangling');
+jl.owner = 'shu'; jl.troops = 30000;                 // 第三方守城，魏吴各围一路
+arrive(s, 'xiangyang', 'jiangling', 'wei', 34000, 4);
+MIL.settleMarch(s);
+ok('魏军一路先围上', s.armies.length === 1 && s.armies[0].phase === 'siege',
+  s.armies.map(function (a) { return a.owner + ':' + a.phase; }).join(','));
+arrive(s, 'jiangxia', 'jiangling', 'wu', 34000, 4);   // 吴军另一路抵达同一城
+MIL.settleMarch(s);
+eq('异势力不并军，各自成一路围军', s.armies.length, 2);
+var w11 = s.armies[0], w12 = s.armies[1], b11 = w11.troops, b12 = w12.troops;
+s.clock.day = 5;
+MIL.settleSiege(s);
+eq('争城：魏军按攻方日损 + 一路对手互耗', w11.troops, Math.round(b11 * (1 - SP.atkDailyLossPct - SP.rivalLossPct)));
+eq('争城：吴军同样互耗（对称）', w12.troops, Math.round(b12 * (1 - SP.atkDailyLossPct - SP.rivalLossPct)));
+ok('争城损耗严格大于单独围城', w11.troops < Math.round(b11 * (1 - SP.atkDailyLossPct)),
+  w11.troops + ' < ' + Math.round(b11 * (1 - SP.atkDailyLossPct)));
+eq('守军仍按路数叠加承压（两路各磨一次）', jl.troops, Math.round(30000 * (1 - SP.defDailyLossPct) * (1 - SP.defDailyLossPct)));
+// 单独围城不受影响（无对手 → rivals=0，只按 atkDailyLossPct）
+s = reset(); s.clock.day = 4;
+arrive(s, 'xiangyang', 'jiangling', 'wei', 45000, 4);
+MIL.settleMarch(s);
+var solo = s.armies[0], soloB = solo.troops;
+s.clock.day = 5;
+MIL.settleSiege(s);
+eq('单路围城无互耗', solo.troops, Math.round(soloB * (1 - SP.atkDailyLossPct)));
+
+// ---------------------------------------------------------------- 12. 驰援预判同源
+section('12. reliefOutlook 与 settleSiege 同源（AI 解围不再猜谜）');
+ok('Military 导出 reliefOutlook', typeof MIL.reliefOutlook === 'function');
+s = reset(); s.clock.day = 4; jl = city('jiangling');
+arrive(s, 'xiangyang', 'jiangling', 'wei', 45000, 4);
+MIL.settleMarch(s);
+var donor = (GD.cityById('jiangling').neighbors || []).filter(function (id) {
+  var c = GD.cityById(id); return c && city(id).owner === jl.owner;
+})[0];
+var ro = MIL.reliefOutlook(s, 'jiangling', donor, null);
+ok('从己方邻城测算驰援', !!ro, donor);
+eq('驰援目标当前只有一路围军', ro.siegers, 1);
+ok('need 为正数（压退所需最小增兵）', ro.need > 0, String(ro.need));
+eq('按 need 驰援可压退', ro.lifts, true);
+eq('预计抵达日数为数值', typeof ro.arrive, 'number');
+ok('剩余相持日数不为负', ro.daysLeft >= 0, String(ro.daysLeft));
+var roLess = MIL.reliefOutlook(s, 'jiangling', donor, ro.need - 1);
+eq('少给一份兵就不算压退（阈值同源，不留含糊带）', roLess.lifts, false);
+// 真把兵并进城内 → settleSiege 当日判退兵，证明预判与结算同一套数
+jl.troops += ro.need;
+startRec();
+s.clock.day += 1;
+MIL.settleSiege(s);
+eq('按预判兵力驰援后：围军出列', s.armies.length, 0);
+eq('按预判兵力驰援后：判为守军援至退兵', lastBattle().kind, 'repel');
+ok('按预判兵力驰援后：归属仍是原主', jl.owner === 'wu', jl.owner);
+// 无围军的城 / 不可达的邻城都不给结论
+s = reset();
+eq('城未被围 → null', MIL.reliefOutlook(s, 'jiangling', 'xiangyang', 5000), null);
+s = reset(); s.clock.day = 4;
+arrive(s, 'xiangyang', 'jiangling', 'wei', 45000, 4);
+MIL.settleMarch(s);
+eq('出发城非己方走廊不可达 → null', MIL.reliefOutlook(s, 'jiangling', 'chengdu', 5000), null);
+
+// ---------------------------------------------------------------- 13. 补丁接线
+section('13. 民变/开降/争城与 AI 解围的接线（源码文本）');
+var protoSrc2 = src('js/prototype.js'), vmSrc2 = src('js/view-map.js'), biSrc2 = src('tools/build-index.js');
+ok('AI 解围改走 reliefOutlook 预判', /Military\.reliefOutlook/.test(protoSrc2) && /ro\.lifts/.test(protoSrc2));
+ok('AI 解围赶在围城结束之前才派兵', /ro\.arrive\s*>\s*ro\.daysLeft/.test(protoSrc2));
+ok('AI 压不退时改就地设防（不白送兵力）', /Command\.issue\('defend'/.test(protoSrc2) && /无力压退/.test(protoSrc2));
+ok('民变在地图上是自发牌（不画攻守对峙）', /f\.kind !== 'riot'/.test(vmSrc2) && /'riot'\s*\?\s*'民变'/.test(vmSrc2));
+ok('开降复用 capture 表现并改写战果条', /f\.via === 'surrender' \? '开降'/.test(vmSrc2) && /KIND_RANK[^}]*riot/.test(vmSrc2));
+ok('sparkBattle 透传 via（否则开降显示成易主）', /via:\s*info\.via/.test(vmSrc2));
+ok('装配层播报民变与开降两条独立文案', /kind === 'riot'/.test(protoSrc2) && /守将开降/.test(protoSrc2) && /城内生变/.test(protoSrc2));
+ok('信息卡挂民心标签与多家争城标签', /st-morale/.test(protoSrc2) && /st-rival/.test(protoSrc2) &&
+  /\.ic-tag\.st-morale/.test(src('css/prototype.css')) && /\.ic-tag\.st-rival/.test(src('css/prototype.css')));
+var html2 = src('index.html');
+ok('构建产物含民变与开降表现', html2.indexOf('民变') >= 0 && html2.indexOf('开降') >= 0);
+ok('构建产物含争城互耗与驰援预判', html2.indexOf('rivalLossPct') >= 0 && html2.indexOf('reliefOutlook') >= 0);
+ok('帮助文案含久围民疲一条并全部由配置派生',
+  html2.indexOf('久围民疲') >= 0 && html2.indexOf('民心降到 ' + SP.riotMorale) >= 0 &&
+  html2.indexOf('互耗 ' + Math.round(SP.rivalLossPct * 100) + '%/家') >= 0);
 
 console.log('\n----------------------------------------');
 console.log('Wave 5.2 围城校验：' + pass + ' PASS / ' + fail + ' FAIL');
