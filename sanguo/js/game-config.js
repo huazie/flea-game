@@ -1,0 +1,399 @@
+/**
+ * 三分天下 · 统一基础数据配置中心（GameConfig）
+ * ---------------------------------------------------------------------------
+ * 所有"基础数据/可调参数"的唯一权威来源，方便集中查看与调参。
+ * 依赖：无（纯数据，必须最先加载）。
+ *
+ * 分区：
+ *   WORLD      地图尺寸
+ *   CITY_DEFS  18 城静态定义（坐标/归属/初始资源/建筑/邻接，按汉末地理分布）
+ *   PASS_DEFS  4 关隘静态定义（阳平关·濡须口·西陵为三方国境咽喉，虎牢关为中原要冲）
+ *   TERRAIN    河道/山脉/森林控制点（地形确定性生成）
+ *   FACTIONS   势力初始元数据（id/名/色板 key/玩家标记）
+ *   STARTING   开局状态常量（政令点/民心/关隘驻军/初始日/状态版本）
+ *   MILESTONES 里程碑链
+ *   GENERALS   武将数据（12 位_frame；游戏逻辑用，pixel-art.js 的 GENERAL_INFO 供展示页保留）
+ *   ECONOMY    内政系统参数（税收/开发/建造/征兵 + 建筑目录）
+ *   MILITARY   军事系统参数（行军/战斗/伤亡/防守三档）
+ *   SIEGE      围城相持参数（抵达三档判定/每日损耗/墙磨损/民心压力与民变开降/争城干涉/最长围城日数）
+ *   EVENTS     旬事件表（权重/条件/选项与产出系数效果）
+ *   DECREE     政令点参数（上限/恢复/各指令消耗）
+ *   CLOCK      时钟参数（每游戏日毫秒）
+ *   AI         AI 参数（参与势力/阶段阈值/冷却/征兵量）
+ *   PRODUCTION 每日产出系数
+ *   FX         地图战况表现时长（激战场/易主脉冲/来攻预警，视图态）
+ *   STORAGE    存档参数（localStorage key / 定时间隔 / 日志上限）
+ *   VICTORY    胜负判定参数（城池总数 / 判定日上限）
+ *   OPS        操作栏 9 图标定义
+ *
+ * 设计约束（DEVELOPMENT-PLAN §0）：
+ *   - 静态定义只读；动态归属/资源在 GameState，由各系统按本配置实例化；
+ *   - 像素 sprite / 色板仍在 pixel-art.js（原则 4 冻结），本文件只存数据。
+ *
+ * 兼容：原模块继续导出 GD.CITY_DEFS / MIL.PARAMS / ECO.PARAMS / CMD.COSTS 等，
+ *       这些 API 现在从本配置取值，外部引用无需改动。
+ */
+(function (global) {
+  'use strict';
+
+  // ---------- WORLD ----------
+  var WORLD = { cols: 18, rows: 12, tilePx: 48 };
+
+  // ---------- CITY_DEFS（18 城，按汉末地理分布）----------
+  // 坐标口径：col 自西向东、row 自北向南，18×12 格即「关中—中原—河北 / 巴蜀—江汉—江东」三段。
+  // 归属口径：魏据司隶·雍·豫·兖·徐·青·冀·并与荆州北部（襄阳），蜀据益州全境（汉中·蜀郡·巴郡·巴东），
+  //          吴据南郡·江夏·豫章·丹杨·会稽（长江以南与江东）。三方边界由关隘/汉水走廊构成。
+  // owner 为演示用静态归属；troops/food/gold 为开局初值
+  var CITY_DEFS = [
+    // 魏 9 城（北方中原）
+    { id: 'jinyang',   name: '晋阳', province: '并州', gx: 5,  gy: 1,  owner: 'wei', big: false, farm: '太原',   market: '祁县',   troops: 34000, food: 50000, gold: 22000, buildings: ['兵舍', '粮仓'],       neighbors: ['yecheng', 'changan'] },
+    { id: 'yecheng',   name: '邺城', province: '冀州', gx: 10, gy: 2,  owner: 'wei', big: true,  farm: '魏郡',   market: '邯郸',   troops: 48000, food: 62000, gold: 33000, buildings: ['城墙', '兵舍'],       neighbors: ['jinyang', 'jinan', 'chenliu'] },
+    { id: 'jinan',     name: '济南', province: '青州', gx: 15, gy: 3,  owner: 'wei', big: false, farm: '历城',   market: '东平陵', troops: 30000, food: 48000, gold: 24000, buildings: ['市场', '农田'],       neighbors: ['yecheng', 'xiapi'] },
+    { id: 'changan',   name: '长安', province: '司隶', gx: 2,  gy: 4,  owner: 'wei', big: true,  farm: '京兆',   market: '冯翊',   troops: 50000, food: 66000, gold: 36000, buildings: ['城墙', '粮仓', '兵舍'], neighbors: ['luoyang', 'jinyang', 'yangping'] },
+    { id: 'luoyang',   name: '洛阳', province: '司隶', gx: 6,  gy: 4,  owner: 'wei', big: true,  farm: '河南',   market: '河内',   troops: 58000, food: 71000, gold: 42000, buildings: ['城墙', '市场', '人才府'], neighbors: ['changan', 'hulao', 'xuchang'] },
+    { id: 'chenliu',   name: '陈留', province: '兖州', gx: 9,  gy: 4,  owner: 'wei', big: false, farm: '开封',   market: '济阴',   troops: 36000, food: 52000, gold: 26000, buildings: ['市场', '粮仓'],       neighbors: ['hulao', 'yecheng', 'xuchang', 'xiapi'] },
+    { id: 'xiapi',     name: '下邳', province: '徐州', gx: 16, gy: 5,  owner: 'wei', big: false, farm: '睢陵',   market: '淮阴',   troops: 32000, food: 50000, gold: 25000, buildings: ['粮仓', '市场'],       neighbors: ['jinan', 'chenliu', 'ruxu'] },
+    { id: 'xuchang',   name: '许昌', province: '豫州', gx: 8,  gy: 6,  owner: 'wei', big: true,  farm: '颍阳',   market: '长社',   troops: 42000, food: 58000, gold: 27000, buildings: ['城墙', '农田'],       neighbors: ['luoyang', 'chenliu', 'xiangyang'] },
+    { id: 'xiangyang', name: '襄阳', province: '荆州', gx: 7,  gy: 8,  owner: 'wei', big: true,  farm: '樊城',   market: '宜城',   troops: 40000, food: 56000, gold: 26000, buildings: ['城墙', '粮仓'],       neighbors: ['xuchang', 'jiangling'] },
+    // 蜀 4 城（益州：秦岭以南、三峡以西）
+    { id: 'hanzhong',  name: '汉中', province: '益州', gx: 3,  gy: 6,  owner: 'shu', big: false, farm: '南郑',   market: '成固',   troops: 36000, food: 48000, gold: 20000, buildings: ['兵舍', '城墙'],       neighbors: ['yangping', 'chengdu'] },
+    { id: 'chengdu',   name: '成都', province: '益州', gx: 1,  gy: 9,  owner: 'shu', big: true,  farm: '郫县',   market: '广都',   troops: 44000, food: 64000, gold: 30000, buildings: ['城墙', '兵舍', '粮仓'], neighbors: ['hanzhong', 'jiangzhou'] },
+    { id: 'jiangzhou', name: '江州', province: '益州', gx: 3,  gy: 10, owner: 'shu', big: false, farm: '垫江',   market: '枳县',   troops: 26000, food: 46000, gold: 20000, buildings: ['兵舍', '农田'],       neighbors: ['chengdu', 'yongan'] },
+    { id: 'yongan',    name: '永安', province: '益州', gx: 5,  gy: 9,  owner: 'shu', big: false, farm: '鱼复',   market: '南浦',   troops: 28000, food: 44000, gold: 18000, buildings: ['兵舍', '城墙'],       neighbors: ['jiangzhou', 'xiling'] },
+    // 吴 5 城（南郡·江夏·豫章·丹杨·会稽：长江中下游以南）
+    { id: 'jiangling', name: '江陵', province: '荆州', gx: 8,  gy: 9,  owner: 'wu',  big: true,  farm: '华容',   market: '当阳',   troops: 34000, food: 52000, gold: 24000, buildings: ['城墙', '粮仓'],       neighbors: ['xiling', 'xiangyang', 'jiangxia'] },
+    { id: 'jiangxia',  name: '江夏', province: '荆州', gx: 10, gy: 10, owner: 'wu',  big: false, farm: '鄂县',   market: '沙羡',   troops: 32000, food: 50000, gold: 22000, buildings: ['兵舍', '市场'],       neighbors: ['jiangling', 'chaisang'] },
+    { id: 'chaisang',  name: '柴桑', province: '扬州', gx: 12, gy: 10, owner: 'wu',  big: false, farm: '彭泽',   market: '历陵',   troops: 28000, food: 46000, gold: 20000, buildings: ['农田', '市场'],       neighbors: ['jiangxia', 'jianye'] },
+    { id: 'jianye',    name: '建业', province: '扬州', gx: 16, gy: 8,  owner: 'wu',  big: true,  farm: '秣陵',   market: '湖熟',   troops: 46000, food: 60000, gold: 34000, buildings: ['城墙', '市场', '人才府'], neighbors: ['ruxu', 'chaisang', 'kuaiji'] },
+    { id: 'kuaiji',    name: '会稽', province: '扬州', gx: 16, gy: 10, owner: 'wu',  big: false, farm: '山阴',   market: '永兴',   troops: 24000, food: 44000, gold: 22000, buildings: ['农田', '市场'],       neighbors: ['jianye'] }
+  ];
+
+  // ---------- PASS_DEFS（4 关隘，按历史战场分布）----------
+  // link 是「关隘走廊」的唯一权威：关隘只与 link 里的城直接连通，未占领则这些走廊不通。
+  // 城侧 neighbors 必须同时列出该关 id，道路才会铺到关口（tools/verify-routes.js 逐条断言，防止两侧漂移）。
+  // 三方交界各置一关，任何两家之间都有可争夺的咽喉：阳平关=魏蜀、濡须口=魏吴、西陵=蜀吴；
+  // 虎牢关是中原内部要冲（洛阳↔陈留 的司隶东大门），保留作魏地腹心战场，玩家为魏时最先能打到。
+  // 官渡不再作独立节点：陈留↔许昌 直接连通，黄河/长江渡口由道路自动架桥呈现。
+  var PASS_DEFS = [
+    { id: 'hulao',    name: '虎牢关', gx: 7,  gy: 4,  link: ['luoyang', 'chenliu'], note: '司隶—兖州中原要冲：洛阳出虎牢即抵陈留，比绕行许昌快一日；三家共存的腹心战场' },
+    { id: 'yangping', name: '阳平关', gx: 3,  gy: 5,  link: ['changan', 'hanzhong'], note: '关中—汉中咽喉：长安循陈仓·金牛道出阳平才入汉中，未占领则魏蜀完全不通' },
+    { id: 'ruxu',     name: '濡须口', gx: 15, gy: 7,  link: ['xiapi', 'jianye'], note: '徐州—扬州淮南咽喉：下邳循淮水出濡须口才抵建业，未占领则魏吴东线被阻断' },
+    { id: 'xiling',   name: '西陵',   gx: 6,  gy: 9,  link: ['yongan', 'jiangling'], note: '巴东—南郡三峡咽喉：永安出三峡即西陵，未占领则蜀吴中线不通' }
+  ];
+  // 「连接」界面文案一律由 link 派生（§3.8 配置化原则：不另写字符串，免得与 link 漂移）
+  var CITY_NAME = {};
+  CITY_DEFS.forEach(function (c) { CITY_NAME[c.id] = c.name; });
+  PASS_DEFS.forEach(function (p) {
+    p.connects = p.link.map(function (id) { return CITY_NAME[id] || id; }).join(' / ');
+  });
+
+  // ---------- TERRAIN 控制点（黄河/长江/秦岭/太行，节点格由 terrainAt 强制落陆）----------
+  // riverN=黄河（西起陇右，经洛阳·陈留北岸，东北经济北入海）；riverS=长江（出三峡，经南郡·江夏·豫章，东北过建业入海）。
+  // mountN=燕山·雁门北屏，mountW=秦岭（阳平关正处其山口），mountS=巫山与会稽山；河道与城池节点不重叠。
+  var TERRAIN = {
+    riverN:  [[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[7,3],[8,3],[9,3],[10,3],[11,3],[12,3],[13,3],[14,2],[15,2],[16,2],[17,2]],
+    riverS:  [[2,11],[3,11],[4,10],[5,10],[6,10],[7,10],[8,10],[9,10],[10,11],[11,11],[12,11],[13,11],[14,10],[15,9],[16,9],[17,9]],
+    mountN:  [[6,0],[7,0],[8,0],[9,0],[10,0],[11,0],[12,0],[13,0],[14,1]],
+    mountW:  [[0,1],[1,1],[1,3],[1,5],[2,5],[4,5],[5,5],[6,5]],
+    mountS:  [[4,8],[5,8],[6,8]],
+    forest:  [[7,6],[8,7],[11,6],[12,7],[13,6],[9,8],[11,8],[14,6],[16,9],[2,7],[4,2],[12,1],[3,7],[10,6],[13,11],[14,11],[15,11],[16,11],[17,11]],
+    hashA: 73856093, hashB: 19349663   // 地形变体固定哈希盐（同一格永远同一变体）
+  };
+
+  // ---------- FACTIONS（势力初始元数据）----------
+  // color 为色板 key（与 pixel-art.js FACTIONS.main 一致）；
+  // isPlayer 为默认开局玩家势力，Wave 4 起可被 createInitialState(playerFactionId) 覆盖
+  var FACTIONS = [
+    { id: 'wei', name: '魏', color: 'b', isPlayer: true },
+    { id: 'shu', name: '蜀', color: 'a', isPlayer: false },
+    { id: 'wu',  name: '吴', color: '7', isPlayer: false }
+  ];
+
+  // ---------- STARTING（开局状态常量）----------
+  var STARTING = {
+    day: 1,
+    speed: 1,
+    paused: false,
+    stateVersion: 4,        // Wave 5.2 起：城池新增 siege（围城相持）、部队新增 phase='siege' → 升版本，旧档读时提示不兼容（§2.1）
+    decreePoints: 10,
+    lastDecreeDay: 1,
+    morale: 70,
+    passGarrison: 6000,      // 关隘初始中立驻军：一夫当关
+    taxBaseRate: 10          // 税率基准（taxFactor 以 10% 为 1.0）
+  };
+
+  // ---------- MILESTONES（里程碑链，Wave 5）----------
+  // kind 决定达成方式：pass/general/defendHold 由 systems/milestones.js 的 notify() 触发；
+  // cityCount 每日 evaluate() 扫描己方城数。reward 为达成奖励（金币入势力账本 / 政令点受上限夹取）。
+  var MILESTONES = [
+    { id: 'take_hulao',    text: '夺取虎牢关',   kind: 'pass',       target: 'hulao', reward: { gold: 800, decree: 1 } },
+    { id: 'first_general', text: '招揽第一名将', kind: 'general',                     reward: { gold: 500 } },
+    { id: 'hold_attack',   text: '守住一次进攻', kind: 'defendHold',                   reward: { gold: 600, decree: 1 } },
+    { id: 'five_cities',   text: '控制五座城池', kind: 'cityCount',  target: 5,       reward: { gold: 1000, decree: 2 } }
+  ];
+
+  // ---------- GENERALS（武将数据，游戏逻辑用）----------
+  // 12 位帧武将；faction 'other' → 初始在野(factionId=null)；五维占位 0（Wave 3 填真实值）
+  // 注：pixel-art.js 的 GENERAL_INFO 保留同名元数据供展示页使用，两者 name/faction 保持一致
+  var GENERALS = [
+    { id: 'caocao',     name: '曹操',   spriteKey: 'caocao',     faction: 'wei',   role: '霸主', weapon: '倚天剑',     force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '霸主', loyalty: 80, age: 0, compat: 'wei' },
+    { id: 'simayi',     name: '司马懿', spriteKey: 'simayi',     faction: 'wei',   role: '谋臣', weapon: '羽扇',       force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '谋臣', loyalty: 80, age: 0, compat: 'wei' },
+    { id: 'xiahoudun',  name: '夏侯惇', spriteKey: 'xiahoudun',  faction: 'wei',   role: '猛将', weapon: '长枪',       force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '猛将', loyalty: 80, age: 0, compat: 'wei' },
+    { id: 'zhangliao',  name: '张辽',   spriteKey: 'zhangliao',  faction: 'wei',   role: '名将', weapon: '钩镰刀',     force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '名将', loyalty: 80, age: 0, compat: 'wei' },
+    { id: 'guanyu',     name: '关羽',   spriteKey: 'guanyu',     faction: 'shu',   role: '名将', weapon: '青龙偃月刀', force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '名将', loyalty: 80, age: 0, compat: 'shu' },
+    { id: 'zhangfei',   name: '张飞',   spriteKey: 'zhangfei',   faction: 'shu',   role: '猛将', weapon: '丈八蛇矛',   force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '猛将', loyalty: 80, age: 0, compat: 'shu' },
+    { id: 'zhaoyun',    name: '赵云',   spriteKey: 'zhaoyun',    faction: 'shu',   role: '名将', weapon: '龙胆亮银枪', force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '名将', loyalty: 80, age: 0, compat: 'shu' },
+    { id: 'zhugeliang', name: '诸葛亮', spriteKey: 'zhugeliang', faction: 'shu',   role: '谋臣', weapon: '羽扇',       force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '谋臣', loyalty: 80, age: 0, compat: 'shu' },
+    { id: 'zhouyu',     name: '周瑜',   spriteKey: 'zhouyu',     faction: 'wu',    role: '都督', weapon: '佩剑',       force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '都督', loyalty: 80, age: 0, compat: 'wu' },
+    { id: 'sunce',      name: '孙策',   spriteKey: 'sunce',      faction: 'wu',    role: '霸王', weapon: '长枪',       force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '霸王', loyalty: 80, age: 0, compat: 'wu' },
+    { id: 'ganning',    name: '甘宁',   spriteKey: 'ganning',    faction: 'wu',    role: '猛将', weapon: '铃刀',       force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '猛将', loyalty: 80, age: 0, compat: 'wu' },
+    { id: 'lubu',       name: '吕布',   spriteKey: 'lubu',       faction: 'other', role: '群雄', weapon: '方天画戟',   force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '群雄', loyalty: 80, age: 0, compat: null }
+  ];
+
+  // ---------- ECONOMY（内政参数，原 economy.js PARAMS）----------
+  var ECONOMY = {
+    tax: { maxRate: 30, minRate: 5, moralePerPoint: 2, goldPerRate: 220, baseRate: 10, lowMoraleDelta: 1 },
+    develop: { cost: 8000, gain: 12, cap: 200 },
+    build: {
+      cost: 6000, costPerLevel: 1.6, maxLevel: 3, maxSlots: 4,
+      catalog: [
+        { type: '农田', effect: '粮草产出 +18%' },
+        { type: '市场', effect: '金币产出 +18%' },
+        { type: '兵舍', effect: '征兵上限 +8000' },
+        { type: '粮仓', effect: '粮草产出 +12%' },
+        { type: '城墙', effect: '城防 +1' },
+        { type: '人才府', effect: '政令点恢复 +1 / 金币 +20' }
+      ]
+    },
+    recruit: { goldPerTroop: 0.55, foodPerTroop: 0.35, baseMax: 12000, charmBonusPer10: 0.06, barracksBonus: 8000 }
+  };
+
+  // ---------- MILITARY（军事参数，原 military.js PARAMS）----------
+  var MILITARY = {
+    marchTilesPerDay: 1,       // 每日行军格数：行军天数 = 道路格数 ÷ 本值（寻路代价与 ETA 同源）
+    minTroops: 1000,
+    atkPct: 0.45,
+    defPct: 0.5,
+    wallBonus: 8000,
+    winCapturePct: 0.4,
+    winSurvivorPct: 0.6,
+    loseSurvivorPct: 0.5,
+    loseDefenderPct: 0.75,     // 败局守军折损系数（原内联 0.75）
+    passGarrisonFactor: 0.75,  // 攻关失败守军折损系数（原内联 0.75）
+
+    // 防守指令（Wave 5，§3.6）：三档投入——投兵力按城内现有兵力比例、金币立时消耗、
+    // bonus 叠加在 defPct 上；到期由 clock 每日结算清零，投入兵力不退还（修筑布防的代价）。
+    // 重复下令允许：档位与到期日刷新，投兵差额「多退少补」。
+    defend: {
+      durationDays: 10,
+      tiers: [
+        { id: 'alert', label: '警戒', troopsPct: 0.10, gold: 200,  bonus: 0.10 },
+        { id: 'firm',  label: '固守', troopsPct: 0.20, gold: 500,  bonus: 0.20 },
+        { id: 'last',  label: '死守', troopsPct: 0.30, gold: 1000, bonus: 0.30 }
+      ],
+      minKeep: 1              // 投兵后城内至少留 1 兵（防搬空）
+    }
+  };
+
+  // ---------- 围城相持（Wave 5.2，military.js 共用）----------
+  // 抵达当日只算一次「战力比 R = 攻方战力 ÷ 守方战力」，公式与 settleMarch/settleSiege 同源：
+  //   R ≥ swiftRatio → 当日破城（战力占优即速克，沿用 Wave 2 口径，优势局不变慢）；
+  //   R < withdrawRatio → 兵力悬殊，当日退回（不空耗）；
+  //   其间 → 转入围城相持：守军逐日折损、城墙逐日磨损、民心逐日受压，R 逐日上升，
+  //          达 swiftRatio 即破城；满 maxDays 不克或被援军压回 withdrawRatio 以下则退兵。
+  // 即围城只解决一件事：把「差一点的攻坚」变成「以时间换破城」，而不是另立一套胜负公式。
+  // 相持期另有两条时间维度的支线（都读同一套 defenseOf/atkRatio，不另立公式）：
+  //   民心崩 → 民变（守军逃散、墙再损）→ 更低的民心与墙使 R 上升，久围可致内应开降；
+  //   同处一城下的异势力围军互相干涉，争城者越多各自折得越快。
+  // 注意与 FX.siegeMs 区分：FX 是地图特效时长（视图态），本区是战斗持续规则（GameState）。
+  var SIEGE = {
+    swiftRatio: 1.0,        // 战力比 ≥ 本值 → 当日破城（抵达判定与围城破城共用同一阈值）
+    withdrawRatio: 0.6,     // 战力比 < 本值 → 攻不动，当日退回出发节点（悬殊局不空耗）
+    maxDays: 6,             // 最长围城日数（1× 下 3 分钟），期满不克自动退兵
+    atkDailyLossPct: 0.02,  // 攻方每日损耗系数（攻城伤亡、疫与粮）
+    defDailyLossPct: 0.10,  // 守方每日折损系数（守军伤亡逃亡、粮尽）——围城收益的主要来源
+    wallWearPct: 0.15,      // 城墙加成每日磨损系数（围城筑垒渐次破墙）
+    moraleDailyDrop: 5,     // 被围城池民心每日下降（围城压力，经税收影响产出，并通向民变与开降）
+    // 久围民疲：民心是守城意志，被围、重税与疫病天灾都会磨掉它。跌破 riotMorale 即生民变
+    // （守军逃散、城墙再遭一次内部破坏），每轮围城只生一次；跌破 surrenderMorale 且围军仍压得住
+    // （战力比 ≥ withdrawRatio）则城内应开降，直接破城——史实上久围之城多非力破而是内生变。
+    riotMorale: 45,         // 民心 ≤ 本值 → 触发民变
+    riotGuardLossPct: 0.08, // 民变导致守军逃散比例（布防兵同折）
+    riotWallLossPct: 0.10,  // 民变额外损坏城墙剩余比
+    surrenderMorale: 32,    // 民心 ≤ 本值且围军战力比 ≥ withdrawRatio → 内应开降（复用破城链路）
+    // 一城下若同时有异势力围军（三方争同一要城），彼此不容、日夜相攻，各按对手数追加损耗
+    rivalLossPct: 0.03      // 每多一路异势力围军，本路每日额外折损比例
+  };
+
+  // ---------- EVENTS（旬事件，Wave 5，§3.4）----------
+  // 每旬首日（day = 1/11/21…，即 (day-1) % xunDays === 0）按 chance 掷一次；命中后在
+  // weight>0 且 when 条件满足的事件里按权重抽 1 件（同旬最多 1 件）。
+  // 玩家势力事件入 events.pending 等弹窗处置；AI 势力与「全部忽略」托管走 default:true 的选项。
+  // 效果口径：只改产出系数（写 city.mods，带到期日）与民心，goldCost 走势力账本，
+  //           不直接改城池粮/兵底数（避免数值失控，§3.4）。
+  var EVENTS = {
+    xunDays: 10,               // 一旬 = 10 游戏日
+    chance: 0.55,              // 每旬有事件发生的概率（其余旬平静，不打断节奏）
+    pendingCap: 3,             // 玩家挂起队列上限，超出即按默认选项自动了结最早一件
+    autoAfterDays: 3,          // 挂起超过 N 个游戏日未处置 → 按默认选项自动了结（托管兜底）
+    defs: [
+      {
+        id: 'refugees', name: '流民投奔', weight: 20, target: 'rich', when: { minDay: 6 },
+        text: '郡县流民数百户携幼来投，愿入籍屯田。',
+        options: [
+          { text: '接纳屯田', mods: [{ kind: 'food', factor: 1.20, days: 10 }], morale: 3, default: true, log: '流民入籍，{city}粮草产出 +20%（10 日）' },
+          { text: '拒之门外', morale: -4, log: '拒绝流民入境，{city}民心 -4' }
+        ]
+      },
+      {
+        id: 'caravan', name: '商队过境', weight: 18, target: 'trade', when: { minDay: 11, building: '市场' },
+        text: '一行商旅欲借道赴邻郡，愿输税关市以求庇护。',
+        options: [
+          { text: '征税放行', mods: [{ kind: 'gold', factor: 1.25, days: 8 }], log: '向商队征税，{city}金币产出 +25%（8 日）', default: true },
+          { text: '免税招徕', morale: 4, mods: [{ kind: 'gold', factor: 1.12, days: 15 }], log: '免税招徕商旅，{city}民心 +4、金币产出 +12%（15 日）' }
+        ]
+      },
+      {
+        id: 'plague', name: '疫病流行', weight: 14, target: 'rich', when: { minDay: 16 },
+        text: '城中水井染疠，病者日增，田畴几近停耕。',
+        options: [
+          { text: '延医隔离', goldCost: 300, mods: [{ kind: 'food', factor: 0.85, days: 6 }], log: '出资延医隔离，{city}粮草产出 -15%（6 日）', default: true },
+          { text: '听之任之', morale: -8, mods: [{ kind: 'food', factor: 0.60, days: 12 }, { kind: 'gold', factor: 0.75, days: 12 }], log: '疫病蔓延不受，{city}产出大损（12 日）、民心 -8' }
+        ]
+      },
+      {
+        id: 'bandits', name: '黄巾余党', weight: 16, target: 'weak', when: { minDay: 11 },
+        text: '黄巾余党数千掠县，兵锋直指城郊村落。',
+        options: [
+          { text: '坚壁清野', mods: [{ kind: 'food', factor: 0.80, days: 6 }], log: '坚壁清野避其锋，{city}郊野粮草 -20%（6 日）', default: true },
+          { text: '赏勇出剿', goldCost: 400, morale: 5, mods: [{ kind: 'food', factor: 0.90, days: 4 }], log: '赏钱出城急剿，{city}民心 +5、短期粮草 -10%（4 日）' }
+        ]
+      },
+      {
+        id: 'sage', name: '名士求见', weight: 12, target: 'trade', when: { minDay: 21, goldMin: 500 },
+        text: '一位避乱名士携图籍求见，观望主公是否礼贤。',
+        options: [
+          { text: '厚礼留居', goldCost: 500, morale: 5, mods: [{ kind: 'gold', factor: 1.08, days: 15 }, { kind: 'food', factor: 1.08, days: 15 }], log: '礼聘名士劝课农商，{city}农商产出 +8%（15 日）、民心 +5', default: true },
+          { text: '婉言相送', log: '婉拒名士，未有所得' }
+        ]
+      },
+      {
+        id: 'disaster', name: '天灾歉收', weight: 12, target: 'rich', when: { minDay: 21 },
+        text: '连日霖雨溃堤，禾稼浸水，里正请减赋。',
+        options: [
+          { text: '减免赋税', morale: 6, mods: [{ kind: 'gold', factor: 0.75, days: 10 }, { kind: 'food', factor: 0.85, days: 10 }], log: '减免受灾赋税，{city}民心 +6、产出受抑（10 日）', default: true },
+          { text: '照常征缴', morale: -6, mods: [{ kind: 'food', factor: 0.70, days: 10 }], log: '照常征缴，{city}粮草 -30%（10 日）、民心 -6' }
+        ]
+      }
+    ]
+  };
+
+  // ---------- DECREE（政令点参数）----------
+  var DECREE = {
+    max: 10,
+    recoverEveryDays: 3,
+    costs: {
+      tax: 1, develop: 1, build: 2, recruit: 1,
+      diplomacy: 1, talent: 1, attack: 1, defend: 1, scout: 1
+    }
+  };
+
+  // ---------- CLOCK（时钟参数）----------
+  var CLOCK = { dayMs: 30000, frameDtCap: 250 };   // 1× 下 1 日 30 秒；帧 dt 限幅 250ms（手机低帧率下时间不被拖慢，切回后台仍防暴涨）
+
+  // ---------- AI（原 prototype.js 内联数值，ai.js 抽离后共用）----------
+  // 不设固定 AI 名单：aiTick 遍历 GameState.factions 里所有非 isPlayer 势力，选谁为玩家其余两家自动交给 AI
+  var AI = {
+    phaseDecisiveMax: 3,       // 城 ≤3 → 决战（18 城图上的"亡国边缘"）
+    phaseExpandMax: 7,         // 城 ≤7 → 扩张（出兵夺关），否则发展（征兵蓄力）；魏 9 城守成、蜀 4 吴 5 主动出击
+    initCooldownMin: 1,        // 开局冷却 1 + rand(3)：第 1~3 日即有 AI 行动，1× 下开局就看得见事发生
+    initCooldownSpan: 3,
+    noCityCooldown: 20,
+    recruitMin: 800,           // 征兵量 800 + rand(1200)
+    recruitSpan: 1200,
+    recruitCooldownMin: 8,     // 发展期冷却 8 + rand(6)
+    recruitCooldownSpan: 6,
+    noTargetCooldown: 10,      // 扩张无目标冷却
+    attackCooldownMin: 12,     // 出兵冷却 12 + rand(8)
+    attackCooldownSpan: 8,
+    decisiveCooldown: 10,      // 决战期冷却
+    reliefCooldown: 3          // 己方城池被围 → 解围优先，每 3 日一次调援（短于常规出兵冷却）
+  };
+
+  // ---------- PRODUCTION（每日产出系数，原 prototype.js settleEconomy）----------
+  var PRODUCTION = {
+    baseGold: 60,
+    baseFood: 50,
+    buildingGold: { '市场': 90, '人才府': 20 },
+    buildingFood: { '农田': 100, '粮仓': 30 },
+    bigCityMult: 1.3,
+    commerceDivisor: 400,      // 开发度加成：(1 + commerce/400)
+    agricultureDivisor: 400,
+    taxFactorMoraleFloor: 0.7, // taxFactor = rate/10 * (0.7 + morale/100 * 0.3)
+    taxFactorMoraleWeight: 0.3
+  };
+
+  // ---------- FX（地图战况表现，Wave 5.1）----------
+  // 全部是「视图态」时长（真实毫秒），与游戏日无关：暂停时结算链冻结，但已在播的动效照常收尾，
+  // 不会留下未清理的队列。maxConcurrent 防全线开战糊屏，warnLeadDays 决定来攻预警提前量。
+  var FX = {
+    siegeMs: 1600,           // 单处激战场持续时长（impact 动画在其中循环重播）
+    flashMs: 800,            // 城池/关隘易主的势力色脉冲时长
+    floatMs: 1200,           // 战损飘字上浮时长
+    retreatMs: 2600,         // 击退后残部沿原路撤回出发节点的动画时长（须长于 siegeMs）
+    warnLeadDays: 1,         // 敌军 ETA 落在 N 个游戏日内 → 目标节点显示来攻预警
+    maxConcurrent: 6,        // 同屏最多渲染的激战场数，超出只保留最新的
+    toastQueueCap: 4         // 同一结算日多条战况的 toast 排队上限，超出折叠成「另有 N 处」
+  };
+
+  // ---------- STORAGE（存档，Wave 4）----------
+  var STORAGE = {
+    key: 'sanguo-save',
+    saveEveryDays: 30,         // 定时：每 N 游戏日自动存档（宣战/攻城易主/势力覆灭另走关键操作即时存）
+    saveLogCap: 12             // 存档日志上限，与运行时 GS.log 窗口一致
+  };
+
+  // ---------- VICTORY（胜负判定，Wave 4）----------
+  var VICTORY = {
+    dayLimit: 365,                      // 第 N 日仍未分胜负则按城池数判定；0 = 关闭该判定
+    totalCities: CITY_DEFS.length       // 全图城池数（占领全部即一统）
+  };
+
+  // ---------- OPS（操作栏 9 图标）----------
+  var OPS = [
+    { type: 'tax',        sprite: 'tax',        label: '税收', enable: true },
+    { type: 'develop',   sprite: 'farm',        label: '开发', enable: true },
+    { type: 'build',      sprite: 'build',      label: '建造', enable: true },
+    { type: 'recruit',   sprite: 'recruit',   label: '征兵', enable: true },
+    { type: 'attack',   sprite: 'attack',    label: '出兵', enable: true },
+    { type: 'defend',   sprite: 'defend',    label: '防守', enable: true },
+    { type: 'scout',    sprite: 'scout',    label: '侦察', hint: '侦察指令后续开放' },
+    { type: 'diplomacy',sprite: 'diplomacy', label: '外交', wave: 3 },
+    { type: 'talent',   sprite: 'talent',    label: '招揽', wave: 3 }
+  ];
+  var WAVE_TEXT = { 3: '人才与外交' };
+
+  global.GameConfig = {
+    WORLD: WORLD,
+    CITY_DEFS: CITY_DEFS,
+    PASS_DEFS: PASS_DEFS,
+    TERRAIN: TERRAIN,
+    FACTIONS: FACTIONS,
+    STARTING: STARTING,
+    MILESTONES: MILESTONES,
+    GENERALS: GENERALS,
+    ECONOMY: ECONOMY,
+    MILITARY: MILITARY,
+    SIEGE: SIEGE,
+    EVENTS: EVENTS,
+    DECREE: DECREE,
+    CLOCK: CLOCK,
+    AI: AI,
+    PRODUCTION: PRODUCTION,
+    FX: FX,
+    STORAGE: STORAGE,
+    VICTORY: VICTORY,
+    OPS: OPS,
+    WAVE_TEXT: WAVE_TEXT
+  };
+})(typeof window !== 'undefined' ? window : global);

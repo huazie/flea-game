@@ -1,0 +1,832 @@
+/* 三国策略游戏 · 像素化 UI 外壳
+   规范：16 色板 / 1px 墨色描边 / 硬阴影 / 方角 / 整数倍缩放 / 无模糊过渡。 */
+:root {
+  /* 16 色像素板（与 PIXEL-SPEC.md 一致） */
+  --px-ink: #1b1b29;
+  --px-dark: #2f2b45;
+  --px-slate: #4a445f;
+  --px-moss: #727a6b;
+  --px-olive: #a3a86b;
+  --px-sand: #d8c98a;
+  --px-paper: #f0e2b6;
+  --px-red: #b5402c;
+  --px-orange: #e8793c;
+  --px-green: #6d9f4f;
+  --px-forest: #356b46;
+  --px-blue: #2f6d94;
+  --px-sky: #5fa8c4;
+  --px-wood: #8a5a3b;
+  --px-gold: #c99a5b;
+  --px-white: #f7f4e8;
+
+  /* 语义变量：保留旧名，值改为像素板，避免改动调用点 */
+  --background-color: var(--px-dark);
+  --text-color: var(--px-white);
+  --header-color: var(--px-red);
+  --card-bg: var(--px-paper);
+  --card-shadow: var(--px-ink);
+  --card-text: var(--px-ink);
+  --card-description: var(--px-slate);
+  --button-bg: var(--px-blue);
+  --button-text: var(--px-white);
+  --header-bg: var(--px-ink);
+}
+
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  margin: 0;
+  background: var(--background-color);
+  color: var(--text-color);
+  font-family: "Courier New", "Lucida Console", "Microsoft YaHei", monospace;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  letter-spacing: .3px;
+}
+button { font-family: inherit; letter-spacing: inherit; }
+
+/* ---------------------------------------------------------------------------
+   手机强制横屏舞台（纯 CSS，绕过系统竖屏锁）
+   - #stage 默认铺满视口；命中手机竖屏时由 JS 加 .force-landscape。
+   - 旋转后 #stage 成为内部所有 position:fixed 层的包含块，逻辑视口随之
+     变为「长边 × 短边」的横屏，用户把手机横过来握即为正向画面。
+   - .flip 反向 90°，供方向握反时一键纠正。
+   - 高度用 dvh（动态视口）：手机地址栏/导航条收放时 100vh 仍是「地址栏隐藏」
+     的大视口，会把舞台底部（右下浮层、南边州郡）顶到可见区之外；不支持 dvh
+     的内核按后面的 100vh 兜底。
+   --------------------------------------------------------------------------- */
+#stage {
+  position: fixed; inset: 0; width: 100vw;
+  height: 100vh; height: 100dvh;
+  overflow: hidden;
+}
+#stage.force-landscape {
+  left: 50%; top: 50%;
+  width: 100vh; width: 100dvh; height: 100vw;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center center;
+}
+#stage.force-landscape.flip {
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+/* 地图铺满舞台（用百分比而非 vw/vh：旋转后 vw/vh 仍是物理竖屏口径） */
+#mapWrap {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  border: 0; border-radius: 0; overflow: hidden;
+  background: var(--background-color);
+}
+#mapCanvas {
+  display: block; touch-action: none; cursor: grab; outline: none;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+}
+#mapCanvas:focus { outline: none; }
+
+/* 像素画框：方角 + 双层硬边 + 硬投影；不用模糊阴影/圆角 */
+.px-frame {
+  position: relative;
+  border: 2px solid var(--px-ink);
+  border-radius: 0;
+  background: var(--px-paper);
+  color: var(--px-ink);
+  box-shadow: 0 0 0 2px var(--px-wood), 4px 4px 0 var(--px-ink);
+}
+.px-frame::after {
+  content: ""; position: absolute; right: 4px; bottom: 4px;
+  width: 4px; height: 4px; background: var(--px-gold);
+  box-shadow: -6px 0 0 var(--px-wood), 0 -6px 0 var(--px-wood);
+  pointer-events: none;
+}
+.px-frame::before {
+  content: ""; position: absolute; left: 4px; top: 4px;
+  width: 4px; height: 4px; background: var(--px-gold);
+  box-shadow: 6px 0 0 var(--px-wood), 0 6px 0 var(--px-wood);
+  pointer-events: none;
+}
+
+/* 像素风滚动条：方形滑块硬边浮雕、沙色轨道（信息卡 / 帮助面板 / 事件日志共用）。
+   Firefox 走 scrollbar-color（可继承），Chrome/Edge 走 ::-webkit-scrollbar 细节。 */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-track {
+  background: var(--px-sand);
+  border-left: 2px solid var(--px-ink);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--px-gold);
+  border: 2px solid var(--px-ink);
+  border-top-color: var(--px-paper);    /* 左上亮 / 右下暗：像素浮雕 */
+  border-left-color: var(--px-paper);
+}
+::-webkit-scrollbar-thumb:active {      /* 按下反浮雕（凹陷感） */
+  border-top-color: var(--px-ink);
+  border-left-color: var(--px-ink);
+  border-bottom-color: var(--px-paper);
+  border-right-color: var(--px-paper);
+}
+::-webkit-scrollbar-corner { background: var(--px-sand); }
+/* 标准属性兜底：Chrome Fluent 模式忽略 ::-webkit-scrollbar，需 width+color 同时显式设置才切换渲染 */
+html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
+
+/* 通用像素按钮 */
+.px-btn {
+  border: 2px solid var(--px-ink); border-radius: 0;
+  background: var(--px-sand); color: var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-ink);
+  cursor: pointer; line-height: 1;
+}
+.px-btn:hover { background: var(--px-gold); }
+.px-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+.px-btn.active { background: var(--px-blue); color: var(--px-white); }
+.px-btn:focus-visible { outline: 2px solid var(--px-orange); outline-offset: 2px; }
+
+/* 左上：状态 HUD（军令牌） */
+.hud {
+  /* z-index 提到提示条之上，确保展开后 caret 收起按钮不被任何浮层压住 */
+  position: fixed; top: 12px; left: 12px; z-index: 30;
+  padding: 0; opacity: 1;
+}
+.hud-toggle {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 10px 10px 8px; border: 0; background: transparent;
+  color: inherit; cursor: pointer; font: inherit;
+}
+.hud .tb-block { display: flex; align-items: center; gap: 4px; }
+.hud .tb-label {
+  display: inline-block; padding: 2px 4px; font-size: 10px;
+  color: var(--px-ink); background: var(--px-sand);
+  border: 1px solid var(--px-ink);
+}
+.hud .tb-value {
+  display: inline-block; min-width: 24px; padding: 2px 5px; text-align: center;
+  font-size: 13px; font-weight: 700; color: var(--px-ink);
+  background: var(--px-white); border: 1px solid var(--px-ink);
+}
+.hud .divider { width: 2px; height: 18px; background: var(--px-ink); }
+.hud-caret {
+  font-size: 11px; color: var(--px-ink); background: var(--px-gold);
+  border: 1px solid var(--px-ink); padding: 1px 3px; margin-left: 2px;
+  transition: transform .12s steps(2, end);
+}
+/* 势力旗缩略图：收起按钮（▾）左边常驻，canvas 16×16 源图缩放显示（帮助图例同源） */
+.hud-flag { display: flex; align-items: center; }
+.hud-flag canvas {
+  display: block; width: 16px; height: 16px; image-rendering: pixelated;
+  border: 1px solid var(--px-ink);
+}
+.hud .tb-extra { display: none; }               /* 收起时隐藏速度/城池，展开后与「第 X 日」同行 */
+.hud.expanded .tb-extra { display: flex; }
+.hud .hud-extra {
+  display: none; align-items: center; flex-wrap: wrap; gap: 8px;
+  padding: 0 10px 12px;         /* 底部留白，内容不贴框 */
+}
+.hud.expanded .hud-extra { display: flex; }
+.hud.expanded .hud-caret { transform: rotate(180deg); }
+
+/* 右上：帮助按钮 */
+.float-tr { position: fixed; top: 12px; right: 12px; z-index: 20; display: flex; gap: 6px; }
+.float-btn { width: 34px; height: 34px; font-size: 16px; font-weight: 700; }
+#helpBtn { font-weight: 700; }
+#helpBtn:hover { background: var(--px-red); color: var(--px-white); }
+
+/* 右下：缩放 + 时间控制 */
+.float-br {
+  position: fixed; right: 12px; bottom: 12px; z-index: 20;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+}
+.br-panel {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+  position: relative;
+}
+/* 收起态：只留速度角标（▶1×/⏸ 暂停），点角标展开；▾ 收起。强制横屏默认收起 */
+.float-br.is-collapsed .br-panel { display: none; }
+.float-br:not(.is-collapsed) .br-peek { display: none; }
+.br-peek { padding: 6px 10px; font-size: 13px; font-weight: 700; }
+.br-collapse { padding: 2px 8px; font-size: 11px; }
+.zoom-float, .speed-float {
+  display: flex; align-items: center; gap: 4px;
+  padding: 4px; background: var(--px-paper);
+}
+.zoom-float button, .speed-float button {
+  min-width: 28px; height: 28px; padding: 0 4px;
+  border: 2px solid var(--px-ink); border-radius: 0;
+  background: var(--px-sand); color: var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-ink);
+  cursor: pointer; font-size: 13px; line-height: 1;
+}
+.zoom-float button:hover, .speed-float button:hover { background: var(--px-gold); }
+.zoom-float button:active, .speed-float button:active {
+  transform: translate(2px, 2px); box-shadow: none;
+}
+.zoom-float #zoomLevel {
+  font-size: 10px; color: var(--px-white); background: var(--px-ink);
+  border: 2px solid var(--px-ink); padding: 5px 4px; min-width: 42px; text-align: center;
+}
+.zoom-float #fitBtn { font-size: 11px; padding: 0 8px; }
+.speed-float button.active {
+  background: var(--px-blue); color: var(--px-white);
+  box-shadow: inset 0 0 0 2px var(--px-sky), 2px 2px 0 var(--px-ink);
+}
+.speed-float .pause-btn { min-width: 40px; font-size: 14px; }
+.speed-float .pause-btn.is-paused {
+  background: var(--px-red); color: var(--px-white);
+  box-shadow: inset 0 0 0 2px var(--px-orange), 2px 2px 0 var(--px-ink);
+}
+
+/* 右侧悬浮：城池/关隘信息卡 */
+.float-card {
+  position: fixed; right: 12px; top: 56px; z-index: 20;
+  width: 290px; max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px); overflow-y: auto;
+  padding: 0; display: none;
+}
+.float-card.open { display: block; animation: px-pop .12s steps(2, end); }
+/* 像素角饰跟随吸顶：原为框体 absolute，在滚动容器里会随内容滚走；改 sticky 钉在可视区角上，
+   与吸顶城池名行同步（z-index 3 > 名行 1 / 关闭钮 2，钉在名行底色之上） */
+.float-card::before {
+  position: sticky; top: 4px; left: 4px; z-index: 3;
+  display: block; width: 4px; height: 4px;
+  margin: 4px 0 -8px;            /* 上占位 8px + 负下边距清零：不挤内容 */
+  pointer-events: none;
+}
+.float-card::after {
+  position: sticky; bottom: 4px; right: 4px; z-index: 3;
+  display: block; width: 4px; height: 4px;
+  margin: -4px 0 0 auto;         /* 尾部占位清零：钉在可视区右下 */
+  pointer-events: none;
+}
+@keyframes px-pop {
+  0% { transform: translate(4px, 4px); }
+  100% { transform: translate(0, 0); }
+}
+.card-close {
+  position: sticky; top: 8px; right: 8px; z-index: 2;
+  display: block;             /* button 默认 inline-block，margin-left:auto 不生效会掉到左上角另起一行 */
+  width: 26px; height: 26px; padding: 0; font-size: 15px;
+  margin: 8px 8px -34px auto; /* 上 8px 占位 + 负下外边距清零文档流：视觉叠回城池名行右上角，滚动时吸顶钉住 */
+}
+.info-card { min-height: 0; padding: 14px; }
+.ic-empty {
+  color: var(--px-slate); font-size: 12px; text-align: center;
+  padding: 30px 10px; line-height: 1.9;
+}
+.ic-hint { font-size: 11px; color: var(--px-wood); }
+/* 城池名行：滚动容器（.float-card）直接子级，sticky 吸顶——滚到操作模块也不随动 */
+.card-head {
+  position: sticky; top: 0; z-index: 1;
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 8px 36px 8px 14px; margin-bottom: 6px;
+  background: var(--px-paper);
+  border-bottom: 2px solid var(--px-ink);
+}
+.ic-name { font-size: 18px; font-weight: 700; color: var(--px-ink); text-shadow: 2px 2px 0 var(--px-sand); }
+.ic-owner { font-size: 13px; font-weight: 700; padding: 2px 5px; border: 2px solid var(--px-ink); background: var(--px-white); }
+.ic-type {
+  display: inline-block; font-size: 10px; color: var(--px-white);
+  background: var(--px-ink); padding: 3px 6px; margin-bottom: 10px;
+}
+.ic-stats { display: flex; gap: 4px; margin-bottom: 12px; }
+.ic-stat {
+  flex: 1; padding: 7px 4px; text-align: center;
+  background: var(--px-white); border: 2px solid var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-ink);
+}
+.ic-stat span { display: block; font-size: 10px; color: var(--px-slate); }
+.ic-stat b { display: block; font-size: 13px; color: var(--px-ink); margin-top: 3px; }
+.ic-sub {
+  font-size: 10px; color: var(--px-white); background: var(--px-wood);
+  display: inline-block; padding: 2px 6px; margin: 10px 0 6px;
+}
+.ic-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.ic-tag {
+  font-size: 11px; padding: 4px 7px; color: var(--px-white);
+  background: var(--px-blue); border: 2px solid var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-ink);
+}
+.ic-tag.alt { background: var(--px-white); color: var(--px-ink); }
+/* Wave 5 城池状态标签：设防姿态（绿）与旬事件产出修正（金），与建筑/相邻标签区分开 */
+.ic-tag.st-def { background: var(--px-forest); color: var(--px-paper); }
+.ic-tag.st-mod { background: var(--px-gold); color: var(--px-ink); }
+/* Wave 5.2 围城相持：被围情报用红底（与"受敌"语义一致），压过设防/事件标签的优先级 */
+.ic-tag.st-siege { background: var(--px-red); color: var(--px-paper); }
+/* Wave 5.3 围城时间线：民心（灰底，久围崩到阈值即生变/开降）与多家争城（橙底，围军互耗） */
+.ic-tag.st-morale { background: var(--px-slate); color: var(--px-paper); }
+.ic-tag.st-rival { background: var(--px-orange); color: var(--px-ink); }
+.ic-note { font-size: 11px; color: var(--px-ink); line-height: 1.7; margin-top: 6px; }
+
+/* ---------------------------------------------------------------------------
+   城池可操作面板（Wave 1）：信息卡下方的 9 图标操作条 + 政令点 + 参数区。
+   内政 4 项生效，其余禁用提示；样式沿用像素板 / 硬边 / 方角。
+   --------------------------------------------------------------------------- */
+.city-ops {
+  border-top: 2px dashed var(--px-slate);
+  padding: 8px 10px 10px;
+  background: var(--px-paper);
+}
+.ops-bar {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+}
+.op-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 4px 2px; border: 2px solid var(--px-ink); border-radius: 0;
+  background: var(--px-sand); box-shadow: 2px 2px 0 var(--px-ink);
+  cursor: pointer; color: var(--px-ink); font: inherit;
+}
+.op-btn canvas { display: block; image-rendering: pixelated; }
+.op-btn:hover { background: var(--px-gold); }
+.op-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+.op-btn.is-active {
+  background: var(--px-blue); color: var(--px-white);
+  box-shadow: inset 0 0 0 2px var(--px-sky), 2px 2px 0 var(--px-ink);
+}
+.op-btn.is-disabled { opacity: .4; cursor: not-allowed; filter: grayscale(1); }
+.op-btn.is-disabled:hover { background: var(--px-sand); }
+.op-cap { font-size: 9px; line-height: 1.1; white-space: nowrap; }
+.op-decree {
+  margin-top: 7px; padding: 4px 6px; font-size: 10px; line-height: 1.5;
+  color: var(--px-ink); background: var(--px-sand); border-left: 3px solid var(--px-gold);
+}
+.op-decree b { color: var(--px-red); }
+.op-detail {
+  margin-top: 7px; padding-top: 6px; border-top: 2px solid var(--px-ink);
+}
+.od-title { font-size: 10px; color: var(--px-red); margin-bottom: 5px; font-weight: bold; }
+.od-btns { display: flex; flex-wrap: wrap; gap: 4px; }
+/* 出兵面板：目标分组列表（己方/关隘/各敌国），块级布局让组标题独占一行；
+   position:relative 作为兵数浮层的定位基准 */
+.od-targets { display: block; position: relative; }
+.od-targets .od-btn { display: inline-flex; align-items: baseline; margin: 0 3px 4px 0; }
+.od-targets .od-btn i { margin-left: 2px; }
+.od-group {
+  font-size: 9.5px; font-weight: bold; margin: 6px 0 3px; padding-left: 5px;
+  border-left: 3px solid var(--px-gold);
+}
+.od-group:first-child { margin-top: 0; }
+.od-btn {
+  padding: 3px 6px; font-size: 10px; border: 2px solid var(--px-ink); border-radius: 0;
+  background: var(--px-paper); color: var(--px-ink); box-shadow: 2px 2px 0 var(--px-ink); cursor: pointer;
+}
+.od-btn:hover:not(:disabled) { background: var(--px-gold); }
+.od-btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
+.od-btn:disabled { opacity: .45; cursor: default; }
+.od-btn.is-active { background: var(--px-gold); box-shadow: 1px 1px 0 var(--px-ink); }  /* 进攻面板选中的目标城 */
+/* 不可达目标：保留在列表里当"路线说明书"，但要明显弱于可打目标，避免误以为能点 */
+.od-group-off { opacity: .72; border-left-color: var(--px-ink); }
+.od-btn.is-off {
+  background: var(--px-slate); color: var(--px-white); opacity: .62; box-shadow: none;
+  border-style: dashed; text-decoration: line-through;
+}
+.od-btn.is-off i { text-decoration: none; font-style: normal; opacity: .9; }
+/* 出兵面板：自定义兵数输入行 */
+.od-numrow { display: flex; gap: 4px; margin-top: 5px; }
+.od-num {
+  flex: 1; min-width: 0; padding: 3px 5px; font-size: 11px; font-family: inherit;
+  border: 2px solid var(--px-ink); border-radius: 0; background: var(--px-paper); color: var(--px-ink);
+  box-shadow: inset 2px 2px 0 rgba(27, 27, 41, .12);
+}
+.od-num:focus { outline: none; border-color: var(--px-red); }
+.od-num::-webkit-outer-spin-button, .od-num::-webkit-inner-spin-button { opacity: 1; }
+.od-confirm { flex: 0 0 auto; background: var(--px-red); color: var(--px-white); font-weight: bold; }
+.od-confirm:hover:not(:disabled) { background: var(--px-gold); color: var(--px-ink); }
+/* 出兵面板：目标按钮保持原有内联排布不换行；兵数选择由 positionPick() 移动到
+   被点按钮所在那一行的末尾，作为块级元素自然排到该行正下方，左对齐、宽度撑满容器；
+   同一行点第一个/第二个按钮，模块都出现在该行下方同一位置，不遮挡其他按钮、不横向溢出 */
+.od-pick {
+  width: 100%; box-sizing: border-box; clear: both;
+  margin: 3px 0 4px; padding: 5px 6px 6px;
+  border: 2px solid var(--px-ink); border-left: 3px solid var(--px-gold);
+  background: var(--px-paper); box-shadow: 2px 2px 0 rgba(27, 27, 41, .14);
+}
+.od-pick .od-title { margin-bottom: 4px; }
+.od-pick .od-title i { color: var(--px-slate); font-weight: normal; }
+.od-pick .od-numrow { margin-top: 0; }
+.od-pick .od-btns { margin-top: 5px; }
+.od-hint { margin-top: 5px; font-size: 9.5px; line-height: 1.5; color: var(--px-slate); }
+/* 防守面板里的旬事件影响行：与说明文字区分，数值随事件即时变化 */
+.od-hint.od-on b { color: var(--px-red); }
+.od-hint.od-mods { color: var(--px-gold); }
+/* Wave 5.2 出兵后果预判条（§3.9 三档）：配色与围城规则同义——速克绿 / 相持金 / 难支红，
+   位置在兵数输入之上，兵数一改由 refreshOutlook 原地改写，不重绘整个面板 */
+.od-out {
+  margin-top: 4px; padding: 3px 5px; font-size: 9.5px; line-height: 1.45;
+  border: 2px solid var(--px-ink); background: var(--px-ink); color: var(--px-paper);
+  box-shadow: 2px 2px 0 rgba(27, 27, 41, .14);
+}
+.od-out b { display: block; }
+.od-out i { display: block; font-style: normal; font-size: 9px; color: var(--px-sand); }
+.od-out.swift { background: var(--px-forest); }
+.od-out.swift i { color: var(--px-paper); }
+.od-out.siege { background: var(--px-gold); color: var(--px-ink); }
+.od-out.siege i { color: var(--px-ink); }
+.od-out.hopeless { background: var(--px-red); }
+.od-out.hopeless i { color: var(--px-paper); }
+.op-empty { font-size: 10px; color: var(--px-slate); text-align: center; padding: 6px; }
+
+/* 帮助面板（模态框，含事件日志） */
+.help-mask {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(27, 27, 41, .72);
+  display: none; align-items: center; justify-content: center; padding: 20px;
+}
+.help-mask.open { display: flex; }
+.help-box {
+  width: min(680px, 100%); max-height: 86vh; overflow-y: auto;
+  padding: 0; border-width: 3px;
+  box-shadow: 0 0 0 3px var(--px-wood), 8px 8px 0 var(--px-ink);
+  animation: px-pop .14s steps(2, end);
+}
+.help-box h2 {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 0; padding: 10px 12px; font-size: 16px;
+  color: var(--px-paper); background: var(--px-ink);
+  border-bottom: 3px solid var(--px-gold);
+  position: sticky; top: 0; z-index: 2;   /* 吸顶：滚动时标题行钉住不随内容滚走 */
+}
+.help-close { width: 28px; height: 28px; font-size: 16px; background: var(--px-red); color: var(--px-white); }
+.help-close:hover { background: var(--px-orange); color: var(--px-ink); }
+.help-sec { margin: 0; padding: 14px 18px; border-bottom: 2px dashed var(--px-slate); }
+.help-sec h3 { font-size: 12px; color: var(--px-red); margin: 0 0 9px; }
+.help-sec h3::before { content: "▸ "; color: var(--px-gold); }
+.help-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px 12px; }
+.help-line {
+  font-size: 11.5px; line-height: 1.65; color: var(--px-ink);
+  background: var(--px-white); border-left: 3px solid var(--px-sand); padding: 6px 8px;
+}
+.help-line b { color: var(--px-red); }
+.help-swatch { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; }
+/* 图例用真实 sprite 缩略图，与地图渲染同源；保持像素硬边、方角硬投影 */
+.help-swatch i.help-sprite {
+  width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center;
+  flex: none; border-radius: 0; border: 2px solid var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-ink); background: var(--px-paper); overflow: hidden;
+}
+.help-sprite canvas.sprite-thumb {
+  display: block; width: 16px; height: 16px; /* 严格 1× 像素，不缩放 */
+  image-rendering: pixelated; image-rendering: crisp-edges;
+}
+/* 操作栏图标一览：9 个图标 + 功能，两列网格 */
+.help-ops { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px 12px; }
+.help-op {
+  display: flex; align-items: center; gap: 7px; font-size: 11.5px; line-height: 1.4;
+  color: var(--px-ink); background: var(--px-white); border-left: 3px solid var(--px-sand); padding: 4px 7px;
+}
+.help-op b { color: var(--px-red); }
+.help-op i.help-sprite {
+  width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center;
+  flex: none; border-radius: 0; border: 2px solid var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-ink); background: var(--px-paper); overflow: hidden;
+}
+.help-tip { margin-top: 7px; }
+/* 攻城 vs 攻关对比表：紧凑像素风，与 help-line 同源配色 */
+.help-cmp { width: 100%; border-collapse: collapse; font-size: 11px; line-height: 1.5; color: var(--px-ink); }
+.help-cmp th, .help-cmp td { border: 1px solid var(--px-slate); padding: 4px 6px; text-align: left; vertical-align: middle; background: var(--px-white); }
+.help-cmp thead th { background: var(--px-sand); color: var(--px-red); text-align: center; white-space: nowrap; }
+.help-cmp thead th:first-child { color: var(--px-ink); }
+.help-cmp tbody td:first-child { color: var(--px-red); white-space: nowrap; }
+.log-list {
+  max-height: 120px; overflow-y: auto; padding: 6px 8px;
+  background: var(--px-ink); border: 2px solid var(--px-ink);
+  font-size: 11px; line-height: 1.7;
+}
+.log-line { padding: 2px 0; border-bottom: 1px dotted var(--px-slate); color: var(--px-white); }
+.log-line:last-child { border-bottom: 0; color: var(--px-gold); }
+.help-note {
+  margin: 0; padding: 12px 18px; font-size: 11px; line-height: 1.7;
+  color: var(--px-ink); background: var(--px-sand);
+}
+
+/* 横屏提示条（位于舞台坐标系顶部中央；横握手机后即为正向）
+   z-index 低于 HUD(30)，避免压住「第 X 日」的收起按钮。
+   可收起：点「收起」后长条隐藏，缩成一个小角标 ↻ 贴顶部；点角标再展开。 */
+.orient-tip {
+  position: absolute; left: 50%; top: 6px; z-index: 15;
+  transform: translateX(-50%);
+  display: none; align-items: center; gap: 8px;
+  max-width: calc(100% - 16px); padding: 6px 8px;
+  background: var(--px-ink); color: var(--px-white);
+  border: 2px solid var(--px-gold); box-shadow: 3px 3px 0 var(--px-ink);
+  font-size: 11px; line-height: 1.3; white-space: nowrap;
+}
+.orient-tip.is-active { display: flex; }
+.orient-tip.is-collapsed { display: none; }        /* 收起后长条让位 */
+.orient-tip .orient-text { color: var(--px-gold); }
+.orient-tip button { padding: 4px 8px; font-size: 11px; }
+
+/* 收起后的小角标：点它重新展开提示条（翻转/竖屏入口不丢） */
+.orient-peek {
+  position: absolute; left: 50%; top: 6px; z-index: 15;
+  transform: translateX(-50%);
+  display: none; align-items: center; justify-content: center;
+  width: 30px; height: 24px; padding: 0;
+  font-size: 14px; line-height: 1;
+  background: var(--px-ink); color: var(--px-gold);
+  border: 2px solid var(--px-gold); box-shadow: 2px 2px 0 var(--px-ink);
+  cursor: pointer;
+}
+.orient-peek.is-active { display: flex; }
+
+/* Toast：全局提示通道，需盖在结算层(118)/主菜单(120)/菜单态帮助层(135)之上，
+   否则「删除存档」「已返回主菜单」这类菜单态反馈被画面挡住看不见 */
+#toast {
+  position: fixed; left: 50%; bottom: 32px; transform: translate(-50%, 12px);
+  background: var(--px-ink); color: var(--px-paper);
+  border: 2px solid var(--px-gold); box-shadow: 4px 4px 0 var(--px-ink);
+  padding: 8px 14px; border-radius: 0; font-size: 12px;
+  opacity: 0; pointer-events: none;
+  transition: opacity .12s steps(2, end), transform .12s steps(2, end); z-index: 140;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Wave 5 · 旬事件浮层：舞台坐标系顶部居中，非阻断（实时制不冻结时间，不处置也会按默认选项托管）。
+   z-index 高于右侧信息卡/右下浮层(20)，低于终局结算(118)/主菜单(120)/帮助(135)。
+   宽度避开右侧卡片（100% − 200px），窄屏自动收窄，绝不遮满地图。 */
+.evt-panel {
+  position: absolute; left: 50%; top: 6px; z-index: 25;
+  transform: translateX(-50%);
+  display: none; width: min(340px, calc(100% - 190px));
+  padding: 7px 9px 8px; font-size: 10.5px; line-height: 1.5;
+}
+.evt-panel.open { display: block; }
+.evt-head { display: flex; align-items: baseline; gap: 6px; margin-bottom: 3px; }
+.evt-name { font-size: 12px; font-weight: bold; color: var(--px-red); }
+.evt-meta { color: var(--px-slate); font-size: 9.5px; }
+.evt-queue {
+  margin-left: auto; padding: 1px 5px; font-size: 9px;
+  background: var(--px-ink); color: var(--px-gold);
+}
+.evt-text { color: var(--px-ink); margin-bottom: 6px; }
+.evt-btns { display: flex; flex-direction: column; gap: 4px; }
+.evt-opt {
+  display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+  text-align: left; font-size: 10.5px; padding: 5px 7px; cursor: pointer;
+}
+.evt-opt b { color: var(--px-ink); }
+.evt-opt em { font-style: normal; font-size: 9px; color: var(--px-slate); }
+.evt-opt .evt-def { font-style: normal; font-size: 8.5px; color: var(--px-gold); margin-left: auto; }
+.evt-foot {
+  display: flex; align-items: center; gap: 6px; margin-top: 6px;
+  padding-top: 5px; border-top: 1px dashed var(--px-wood);
+  font-size: 9px; color: var(--px-slate);
+}
+.evt-foot .evt-skip { margin-left: auto; padding: 3px 7px; font-size: 9.5px; cursor: pointer; }
+
+/* ---------------------------------------------------------------------------
+   Wave 4 · 主菜单 / 开局选势力 / 终局结算
+   全屏 mask 复用 help-mask 的像素模态外观；开局前隐藏对局控件（HUD/右上/卡片/右下浮层），
+   避免在菜单背后残留一份不可交互的地图面板。右上「←」只在对局中代表「回主菜单」，
+   菜单态由 .ms-tools 的「游戏中心」承担回站点的职责，故一并隐藏。
+   --------------------------------------------------------------------------- */
+body:not(.game-active) .hud,
+body:not(.game-active) .float-tr,
+body:not(.game-active) .float-card,
+body:not(.game-active) .float-br,
+body:not(.game-active) .evt-panel { display: none; }
+
+/* 主菜单 = 像素标题画面（全屏铺底美术 + 一屏排布，无上下滚动） */
+.main-mask {
+  position: fixed; inset: 0; z-index: 120;
+  display: none; overflow: hidden; background: var(--px-ink);
+}
+.main-mask.open { display: block; }
+/* 标题画面远景：PixelArt/PixelAnim 现成 sprite 现拼（无图片文件），
+   contain + 贴底 = 宽屏只留顶部墨色天空，矮屏自动缩到视口内，绝不裁切画面 */
+.ms-art {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; object-position: 50% 100%;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+}
+/* 压暗层：二值抖动网点 + 硬边分层，像素风替代模糊遮罩 */
+.ms-shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background-color: rgba(27, 27, 41, .46);
+  background-image:
+    linear-gradient(45deg, rgba(27, 27, 41, .38) 25%, transparent 25%, transparent 75%, rgba(27, 27, 41, .38) 75%),
+    linear-gradient(45deg, rgba(27, 27, 41, .38) 25%, transparent 25%, transparent 75%, rgba(27, 27, 41, .38) 75%);
+  background-size: 4px 4px; background-position: 0 0, 2px 2px;
+}
+.ms-ui {
+  position: relative; z-index: 1; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 12px; box-sizing: border-box; overflow: hidden;
+  animation: px-pop .14s steps(2, end);
+}
+/* 标题：硬边多层描边 + 朱/墨错位投影（不用模糊 text-shadow） */
+.ms-brand { text-align: center; }
+.ms-title {
+  display: block; font-size: 42px; line-height: 1; font-weight: 700; letter-spacing: 8px;
+  text-indent: 8px; color: var(--px-gold);
+  text-shadow: 2px 0 var(--px-ink), -2px 0 var(--px-ink), 0 2px var(--px-ink), 0 -2px var(--px-ink),
+    4px 4px 0 var(--px-red), 7px 7px 0 var(--px-ink);
+}
+.ms-sub {
+  display: inline-block; margin-top: 10px; padding: 3px 10px; font-size: 11px; letter-spacing: 2px;
+  color: var(--px-sand); background: var(--px-ink); border: 2px solid var(--px-gold);
+}
+.ms-rule {
+  width: min(420px, 86vw); height: 4px; margin-top: 2px;
+  background: repeating-linear-gradient(90deg, var(--px-gold) 0 4px, transparent 4px 8px);
+}
+/* 选势力：旗帜 sprite 与地图同源（PixelAnim flag 首帧，势力主色） */
+.ms-factions { display: grid; grid-template-columns: repeat(3, minmax(88px, 132px)); gap: 8px; }
+.ms-faction {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 8px 6px 7px; cursor: pointer; font: inherit; color: var(--px-white);
+  background: rgba(27, 27, 41, .82);
+  border: 2px solid var(--px-slate); border-bottom: 4px solid var(--fx, var(--px-slate));
+  box-shadow: 3px 3px 0 var(--px-ink);
+}
+.ms-faction:hover { border-color: var(--fx, var(--px-gold)); }
+.ms-faction.is-active {
+  background: var(--px-ink); border-color: var(--px-gold); border-bottom-color: var(--fx, var(--px-gold));
+  box-shadow: 0 0 0 2px var(--px-gold), 3px 3px 0 var(--px-ink);
+}
+.ms-faction.is-active::before {
+  content: "▶"; position: absolute; left: 4px; top: 3px; font-size: 9px; color: var(--px-gold);
+}
+.ms-faction canvas { display: block; image-rendering: pixelated; }
+.ms-flag { display: block; width: 48px; height: 48px; }
+.ms-faction b { font-size: 15px; letter-spacing: 2px; }
+.ms-faction i { font-style: normal; font-size: 9.5px; color: var(--px-olive); text-align: center; }
+.ms-faction em { font-style: normal; font-size: 9px; color: var(--px-gold); }
+/* 指令按钮：整块可点，右对齐副标（存档日/势力） */
+.ms-actions { display: flex; flex-direction: column; gap: 6px; width: min(420px, 92vw); }
+.ms-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 12px; font: inherit; font-size: 13px; letter-spacing: 1px; text-align: left; cursor: pointer;
+  color: var(--px-paper); background: var(--px-blue);
+  border: 2px solid var(--px-ink); border-bottom: 4px solid var(--px-ink);
+  box-shadow: 3px 3px 0 rgba(27, 27, 41, .8);
+}
+.ms-btn:hover { background: var(--px-sky); color: var(--px-ink); }
+.ms-btn:active { transform: translate(2px, 2px); border-bottom-width: 2px; box-shadow: none; }
+.ms-btn[disabled] { background: var(--px-dark); color: var(--px-moss); box-shadow: none; cursor: not-allowed; }
+.ms-btn i { font-style: normal; font-size: 10px; opacity: .85; line-height: 1.2; letter-spacing: 1px; }
+/* 带副标的按钮（继续作战 / 删除存档）：主文案与副标各占一行，
+   绝不让「删除存档 第 30 日」在窄列里折成「删除存 / 档 第 3 / 0 日」这种断词 */
+.ms-meta { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-width: 0; }
+.ms-meta > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.ms-meta, .ms-meta > * { white-space: nowrap; }
+.ms-actions .ms-meta { align-items: stretch; }        /* 宽按钮沿用原「主文案靠左 · 副标靠右」的两列感 */
+.ms-actions .ms-meta i { text-align: right; }
+.ms-tools .ms-meta { align-items: center; }
+.ms-tools .ms-btn i { font-size: 9px; }
+.ms-go { justify-content: center; font-size: 17px; letter-spacing: 4px; text-indent: 4px;
+  background: var(--px-red); border-bottom-color: #7d2a1c; }
+.ms-go:hover { background: var(--px-orange); color: var(--px-ink); }
+.ms-tools { display: flex; gap: 6px; width: min(420px, 92vw); }
+.ms-tools .ms-btn { flex: 1; justify-content: center; font-size: 11.5px; background: var(--px-slate); }
+.ms-tools .ms-btn:hover { background: var(--px-moss); }
+.ms-danger { color: var(--px-sand); }
+.ms-foot {
+  max-width: 92vw; margin: 2px 0 0; font-size: 10.5px; line-height: 1.5; text-align: center;
+  color: var(--px-sand);
+  text-shadow: 1px 0 var(--px-ink), -1px 0 var(--px-ink), 0 1px var(--px-ink), 0 -1px var(--px-ink);
+}
+
+/* 主菜单开着时，帮助面板要能盖在菜单之上 */
+.main-mask.open ~ .help-mask { z-index: 135; }
+
+/* 终局结算 */
+.result-mask {
+  position: fixed; inset: 0; z-index: 118;
+  background: rgba(27, 27, 41, .82);
+  display: none; align-items: center; justify-content: center; padding: 16px;
+}
+.result-mask.open { display: flex; }
+.rs-box {
+  width: min(400px, 100%); padding: 0; border-width: 3px; background: var(--px-paper);
+  box-shadow: 0 0 0 3px var(--px-wood), 8px 8px 0 var(--px-ink);
+  animation: px-pop .14s steps(2, end);
+}
+.rs-head {
+  padding: 12px; text-align: center; font-size: 20px; letter-spacing: 3px; color: var(--px-paper);
+  background: var(--px-ink); border-bottom: 3px solid var(--px-gold);
+}
+.rs-head.is-win { color: var(--px-gold); }
+.rs-head.is-lose { color: var(--px-red); }
+.rs-text { padding: 10px 14px 0; font-size: 11.5px; line-height: 1.6; color: var(--px-ink); }
+.rs-stats { padding: 10px 14px 0; display: grid; gap: 5px; }
+.rs-row {
+  display: grid; grid-template-columns: 32px 1fr auto auto; align-items: center; gap: 8px;
+  padding: 5px 8px; font-size: 11.5px; color: var(--px-ink);
+  background: var(--px-white); border-left: 3px solid var(--px-slate);
+}
+.rs-row.is-me { border-left-color: var(--px-gold); background: var(--px-sand); }
+.rs-row i, .rs-row em { font-style: normal; color: var(--px-slate); }
+.rs-meta { padding: 10px 14px 0; font-size: 10px; color: var(--px-slate); }
+.rs-btns { display: flex; gap: 8px; padding: 12px 14px 14px; }
+.rs-btns .px-btn { flex: 1; padding: 9px; font-size: 12px; }
+.rs-again { background: var(--px-red); color: var(--px-white); }
+
+@media (max-width: 560px) {
+  .hud { top: 8px; left: 8px; max-width: calc(100vw - 96px); }
+  .hud-toggle { padding: 10px; gap: 5px; }  /* 10px 正好贴住 px-frame 角饰延伸末端（4px 点+6px 延伸）：再小内容就会压到角饰 */
+  .hud .hud-extra { padding: 0 10px 10px; }  /* 展开态第二行底部同步贴角饰，整体再省高度 */
+  .hud .tb-label { font-size: 9px; padding: 1px 3px; }
+  .hud .tb-value { font-size: 11px; padding: 1px 4px; min-width: 20px; }
+  .hud .divider { display: none; }
+  .float-tr { top: 8px; right: 8px; }
+  .float-tr .float-btn { width: 28px; height: 28px; font-size: 14px; }
+  .float-card { width: min(280px, calc(100vw - 24px)); top: 46px; right: 8px; max-height: calc(100vh - 120px); max-height: calc(100dvh - 120px); }
+  .info-card { padding: 12px; }
+  .zoom-float #zoomLevel { display: none; }
+  .help-grid { grid-template-columns: 1fr; gap: 5px 0; }
+  .help-box { width: 100%; }
+  .help-sec { padding: 10px 12px; }
+  .help-note { padding: 10px 12px; }
+  .ic-stats { gap: 3px; }
+  .ic-tag { font-size: 10px; padding: 3px 5px; }
+}
+
+/* ---------------------------------------------------------------------------
+   手机强制横屏下的操作说明适配
+   舞台旋转 90° 后，逻辑视口 = 原物理「高 × 宽」（约 844 宽 × 390 高）。
+   此时 vh/vw 与 max-width 媒体查询仍按「物理竖屏」口径计算，会失真：
+     - max-height:86vh ≈ 725px（按物理高 844）远超逻辑高 390 → 面板被裁、关不掉；
+     - (max-width:560px) 命中物理宽 390 → help-grid 被压成单列，内容拖得很长。
+   故在强制横屏态用更高特异性覆盖：高度改用百分比（相对 stage 逻辑高），
+   网格恢复两列，整体收紧留白，让整份说明在一条横屏视口内可读、可滚、可关闭。
+   --------------------------------------------------------------------------- */
+#stage.force-landscape .help-mask { padding: 8px 12px; }
+#stage.force-landscape .help-box {
+  width: min(1000px, 100%); max-height: calc(100% - 4px);
+}
+#stage.force-landscape .help-box h2 { padding: 7px 12px; font-size: 14px; }
+#stage.force-landscape .help-sec { padding: 8px 12px; }
+#stage.force-landscape .help-sec h3 { margin-bottom: 6px; }
+#stage.force-landscape .help-grid { grid-template-columns: repeat(2, 1fr); gap: 5px 10px; }
+#stage.force-landscape .help-line {
+  font-size: 11px; line-height: 1.5; padding: 4px 6px;
+}
+#stage.force-landscape .help-swatch { font-size: 11px; }
+#stage.force-landscape .help-ops { grid-template-columns: repeat(2, 1fr); gap: 4px 10px; }
+#stage.force-landscape .help-op { font-size: 11px; padding: 3px 6px; }
+#stage.force-landscape .help-op i.help-sprite { width: 14px; height: 14px; }
+#stage.force-landscape .help-sprite i.help-sprite { width: 14px; height: 14px; }
+#stage.force-landscape .help-sprite canvas.sprite-thumb { width: 14px; height: 14px; }
+#stage.force-landscape .help-cmp { font-size: 10.5px; }
+#stage.force-landscape .help-cmp th, #stage.force-landscape .help-cmp td { padding: 3px 5px; }
+#stage.force-landscape .log-list { max-height: 84px; }
+/* 横屏主菜单（逻辑高仅 ~390px）：收紧字号与留白，标题/三势力/按钮同屏且不滚动 */
+#stage.force-landscape .ms-title { font-size: 28px; letter-spacing: 5px; text-indent: 5px; }
+#stage.force-landscape .ms-sub { margin-top: 5px; font-size: 10px; }
+#stage.force-landscape .ms-ui { gap: 7px; padding: 8px; }
+#stage.force-landscape .ms-factions { gap: 6px; grid-template-columns: repeat(3, minmax(76px, 116px)); }
+#stage.force-landscape .ms-faction { padding: 5px 4px; gap: 2px; }
+#stage.force-landscape .ms-faction b { font-size: 13px; }
+#stage.force-landscape .ms-flag { width: 32px; height: 32px; }
+#stage.force-landscape .ms-flag canvas { width: 32px; height: 32px; }
+#stage.force-landscape .ms-actions, #stage.force-landscape .ms-tools { width: min(360px, 88vw); gap: 4px; }
+#stage.force-landscape .ms-btn { padding: 5px 10px; font-size: 12px; }
+#stage.force-landscape .ms-go { font-size: 14px; letter-spacing: 3px; }
+#stage.force-landscape .ms-tools .ms-btn { font-size: 10.5px; }
+#stage.force-landscape .ms-rule { display: none; }
+#stage.force-landscape .ms-foot { font-size: 9.5px; }
+#stage.force-landscape .rs-box { width: min(560px, 100%); max-height: 100%; }
+#stage.force-landscape .rs-text { padding: 8px 10px 0; }
+#stage.force-landscape .rs-stats { padding: 8px 10px 0; gap: 3px; }
+#stage.force-landscape .rs-row { padding: 3px 7px; font-size: 11px; }
+#stage.force-landscape .rs-btns { padding: 9px 10px 10px; }
+#stage.force-landscape .help-note { padding: 8px 12px; font-size: 10.5px; line-height: 1.6; }
+/* 横屏城池卡（紧凑版）：贴合点击位置弹出（placeCard 自由贴点），
+   宽度收窄 + 限高滚动，操作条与 PC 一致按 5 列自然换行（不强制一行 9 列） */
+#stage.force-landscape .float-card {
+  width: min(240px, calc(100% - 16px));
+  max-height: calc(100% - 12px);
+}
+#stage.force-landscape .info-card { padding: 8px; }
+#stage.force-landscape .card-head { padding-left: 8px; }
+#stage.force-landscape .city-ops { padding: 6px 8px 8px; }
+/* 5 列 × 42px 最小宽恰超 1px 顶出横向滚动条：内距/间隙微收 1px 消除（canvas 仍 32px 不糊） */
+#stage.force-landscape .ops-bar { gap: 3px; }
+#stage.force-landscape .op-btn { padding: 4px 1px; }
+#stage.force-landscape .od-hint { font-size: 9px; }
+#stage.force-landscape .od-out { font-size: 9px; }
+#stage.force-landscape .od-pick { padding: 4px 5px 5px; }
+/* 横屏逻辑宽=物理高，(max-width:560px) 的 100vw-96px 口径失真；按 stage 逻辑宽放宽（预留 48px 给逻辑右上角 ? 按钮），保证速度/城/势力全显示一行放得下 */
+#stage.force-landscape .hud { max-width: calc(100% - 48px); }
+#stage.force-landscape .float-card::-webkit-scrollbar { width: 10px; }
+/* 系统真横屏（自动旋转开启后物理视口高 ≤520）套用同一套紧凑卡，两类横屏体验一致 */
+@media (max-height: 520px) {
+  /* 矮视口（系统真横屏 / 小窗）：主菜单同 force-landscape 收紧，保持一屏不滚动 */
+  .ms-ui { gap: 7px; padding: 8px; }
+  .ms-title { font-size: 28px; letter-spacing: 5px; text-indent: 5px; }
+  .ms-sub { margin-top: 5px; font-size: 10px; }
+  .ms-rule { display: none; }
+  .ms-factions { gap: 6px; grid-template-columns: repeat(3, minmax(76px, 116px)); }
+  .ms-faction { padding: 5px 4px; gap: 2px; }
+  .ms-faction b { font-size: 13px; }
+  .ms-actions, .ms-tools { width: min(360px, 88vw); gap: 4px; }
+  .ms-btn { padding: 5px 10px; font-size: 12px; }
+  .ms-go { font-size: 14px; letter-spacing: 3px; }
+  .ms-tools .ms-btn { font-size: 10.5px; }
+  .ms-foot { font-size: 9.5px; }
+  .float-card { width: min(240px, calc(100vw - 24px)); }
+  .info-card { padding: 8px; }
+  .card-head { padding-left: 8px; }
+  .city-ops { padding: 6px 8px 8px; }
+  .ops-bar { gap: 3px; }
+  .op-btn { padding: 4px 1px; }
+  .od-hint { font-size: 9px; }
+  .od-out { font-size: 9px; }
+  .od-pick { padding: 4px 5px 5px; }
+  .float-card::-webkit-scrollbar { width: 10px; }
+}

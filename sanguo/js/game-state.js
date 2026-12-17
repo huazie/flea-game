@@ -1,0 +1,196 @@
+/**
+ * 三国策略游戏 · 单一状态源 GameState
+ * 依赖：game-config.js（全部基础数据）、game-data.js（CITY_DEFS 静态定义/查询）
+ * 职责：GameState 结构定义、createInitialState()（含旧数据迁移）、emit/on 发布订阅。
+ * 原则（对应 DEVELOPMENT-PLAN.md §1/§2）：
+ *   - 静态定义（GameConfig）只读，动态归属/资源一律放本模块；
+ *   - 任何系统只改 GameState，再 emit 主题；视图只 on(...) 订阅，绝不直接改状态；
+ *   - 本文件无 DOM 依赖，可在 Node 中 require 做数据校验。
+ */
+(function (global) {
+  'use strict';
+
+  var CFG = global.GameConfig;
+  var GD = global.GameData;
+  if (!CFG || !GD) throw new Error('game-config.js / game-data.js must load first');
+
+  var STATE_VERSION = CFG.STARTING.stateVersion;
+
+  // ---------- 发布订阅 ----------
+  // 主题约定（DEVELOPMENT-PLAN §3.1）：clock:tick / city:changed / faction:changed /
+  // army:spawn / event:pending / game:over
+  var listeners = {};
+  function on(topic, fn) {
+    (listeners[topic] || (listeners[topic] = [])).push(fn);
+  }
+  function off(topic, fn) {
+    var arr = listeners[topic];
+    if (!arr) return;
+    var i = arr.indexOf(fn);
+    if (i >= 0) arr.splice(i, 1);
+  }
+  function emit(topic, payload) {
+    var arr = listeners[topic] || [];
+    for (var i = 0; i < arr.length; i++) arr[i](payload, state);
+  }
+
+  // ---------- 数据迁移辅助 ----------
+  // 建筑名 → { type, level }（对应 §2.2：字符串数组转对象，支持 3 级升级）
+  function migrateBuildings(names) {
+    return (names || []).map(function (n) { return { type: n, level: 1 }; });
+  }
+
+  // 城市初始资源：gold 归势力账本，food/troops 留城市（§2.2）；势力元数据来自配置
+  // playerFactionId 指定时覆盖配置默认 isPlayer（Wave 4 主菜单选势力）
+  function buildFactions(playerFactionId) {
+    return CFG.FACTIONS.map(function (meta) {
+      return {
+        id: meta.id,
+        name: meta.name,
+        color: meta.color,                    // 色板 key，如 'b'/'a'/'7'
+        isPlayer: playerFactionId ? meta.id === playerFactionId : !!meta.isPlayer,
+        gold: 0,                              // 下面按初始城池累加（迁移旧 CITY_DEFS[].gold）
+        food: 0,
+        decreePoints: CFG.STARTING.decreePoints,
+        lastDecreeDay: CFG.STARTING.lastDecreeDay,
+        tech: { politics: 0, military: 0 },
+        relations: {},                        // { [factionId]: -100..100 }
+        aiCooldown: 0,                        // 玩家忽略；AI 势力由 aiTick 设置
+        aiPhase: '发展'
+      };
+    });
+  }
+
+  function buildCities(factions) {
+    var byId = {};
+    factions.forEach(function (f) { byId[f.id] = f; });
+    return GD.CITY_DEFS.map(function (c) {
+      // 旧 CITY_DEFS[].gold 汇总到所属势力账本
+      if (byId[c.owner]) byId[c.owner].gold += c.gold;
+      return {
+        id: c.id,
+        owner: c.owner,                       // 迁移自 CITY_DEFS[].owner
+        population: 0,                        // 后续系统填充
+        commerce: 0,
+        agriculture: 0,
+        morale: CFG.STARTING.morale,
+        troops: c.troops,
+        food: c.food,
+        defense: (c.buildings || []).indexOf('城墙') >= 0 ? 1 : 0,
+        buildings: migrateBuildings(c.buildings),
+        governorId: null,
+        // Wave 5 防守指令：until=姿态到期游戏日（0=未设防）、bonus=守军战力加成、sentries=已投入布防兵力
+        defend: { until: 0, bonus: 0, sentries: 0 },
+        // Wave 5 旬事件效果：产出系数临时修正 [{ kind, factor, until, label }]，随每日结算过期清理
+        mods: [],
+        // Wave 5.2 围城相持：null = 未被围；被围时 { since: 起始游戏日, wallLeft: 城墙加成剩余比 }
+        // （攻方兵力与归属一律从 state.armies 里 phase='siege' 的部队派生，不在此冗余记录）
+        siege: null
+      };
+    });
+  }
+
+  // 初始武将：从统一配置的 GENERALS 实例化（Wave 3 扩到 40+），保证结构真实非空、可校验。
+  function buildGenerals() {
+    return CFG.GENERALS.map(function (g) {
+      return {
+        id: g.id,
+        name: g.name,
+        spriteKey: g.spriteKey || g.id,
+        factionId: g.faction === 'other' ? null : g.faction,
+        force: g.force || 0, command: g.command || 0, intelligence: g.intelligence || 0,
+        politics: g.politics || 0, charm: g.charm || 0,
+        skill: g.skill || g.role || '',
+        loyalty: g.loyalty == null ? 80 : g.loyalty,
+        age: g.age || 0
+      };
+    });
+  }
+
+  // 里程碑链来自统一配置（立项第十章③）：Wave 5 启用判定
+  var MILESTONE_DEFS = CFG.MILESTONES;
+
+  var state = null;
+
+  // 开局势力：Wave 4 主菜单可选魏/蜀/吴；省略时沿用配置里的默认 isPlayer 标记
+  function createInitialState(playerFactionId) {
+    var factions = buildFactions(playerFactionId);
+    var cities = buildCities(factions);
+    state = {
+      version: STATE_VERSION,
+      clock: { day: CFG.STARTING.day, speed: CFG.STARTING.speed, paused: CFG.STARTING.paused, accumulator: 0 },
+      factions: factions,
+      cities: cities,
+      // 关隘动态状态：初始中立（owner null）+ 驻军；被占领后归属势力、打通行军走廊
+      passes: CFG.PASS_DEFS.map(function (p) {
+        return { id: p.id, owner: null, troops: CFG.STARTING.passGarrison };
+      }),
+      generals: buildGenerals(),
+      armies: [],                             // 迁移自 state.marchUnits（增加 path/generalId）
+      events: { pending: [], history: [] },
+      fog: { enabled: false, visible: {} },
+      milestones: MILESTONE_DEFS.map(function (m) { return { id: m.id, text: m.text, done: false }; }),
+      log: [],
+      status: 'playing'
+    };
+    // 订阅表跨局保留：视图层（信息卡/HUD/操作面板）只在启动时 on(...) 一次，
+    // 重开一局或读档换状态实例时不应重复注册。
+    return state;
+  }
+
+  /**
+   * 读档恢复（Wave 4）：把存档对象灌回单一状态源，保留既有视图订阅。
+   * 只做结构合法性校验与缺字段补默认，不做数值改写；结构缺失返回 null 由调用方提示不兼容。
+   */
+  function restoreState(raw) {
+    if (!raw || !raw.clock || !raw.factions || !raw.cities) return null;
+    var required = ['version', 'clock', 'factions', 'cities', 'armies', 'log', 'status'];
+    for (var i = 0; i < required.length; i++) {
+      if (raw[required[i]] == null) return null;
+    }
+    if (!Array.isArray(raw.cities) || !Array.isArray(raw.factions)) return null;
+    state = raw;
+    if (!state.passes) state.passes = [];
+    if (!state.generals) state.generals = [];
+    if (!state.milestones) state.milestones = MILESTONE_DEFS.map(function (m) { return { id: m.id, text: m.text, done: false }; });
+    if (!state.events) state.events = { pending: [], history: [] };
+    if (!Array.isArray(state.events.pending)) state.events.pending = [];
+    if (!Array.isArray(state.events.history)) state.events.history = [];
+    // Wave 5 新增字段补默认：旧存档（v2）无 defend/mods，读入后按"未设防、无事件修正"运行
+    state.cities.forEach(function (c) {
+      if (!c.defend) c.defend = { until: 0, bonus: 0, sentries: 0 };
+      if (!Array.isArray(c.mods)) c.mods = [];
+    });
+    if (!state.fog) state.fog = { enabled: false, visible: {} };
+    if (typeof state.clock.accumulator !== 'number') state.clock.accumulator = 0;
+    return state;
+  }
+
+  // ---------- 查询辅助（视图/系统共用，只读） ----------
+  function cityById(id) {
+    for (var i = 0; i < state.cities.length; i++) if (state.cities[i].id === id) return state.cities[i];
+    return null;
+  }
+  function factionById(id) {
+    for (var i = 0; i < state.factions.length; i++) if (state.factions[i].id === id) return state.factions[i];
+    return null;
+  }
+  function passById(id) {
+    if (!state.passes) return null;
+    for (var i = 0; i < state.passes.length; i++) if (state.passes[i].id === id) return state.passes[i];
+    return null;
+  }
+  function playerFaction() {
+    for (var i = 0; i < state.factions.length; i++) if (state.factions[i].isPlayer) return state.factions[i];
+    return null;
+  }
+
+  global.GameState = {
+    STATE_VERSION: STATE_VERSION,
+    createInitialState: createInitialState,
+    restoreState: restoreState,
+    getState: function () { return state; },
+    on: on, off: off, emit: emit,
+    cityById: cityById, factionById: factionById, passById: passById, playerFaction: playerFaction
+  };
+})(typeof window !== 'undefined' ? window : global);

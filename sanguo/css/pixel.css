@@ -1,0 +1,89 @@
+/* 三国像素素材 · 展示样式（沿用项目主题变量） */
+.px-demo {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px 60px;
+}
+.px-demo h1 { font-size: 24px; color: var(--header-color); margin-bottom: 6px; }
+.px-demo .px-sub { color: var(--card-description); font-size: 14px; margin-bottom: 20px; }
+
+.px-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--card-bg);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px var(--card-shadow);
+  margin-bottom: 24px;
+}
+.px-toolbar label { font-size: 13px; color: var(--card-text); }
+.px-seg { display: inline-flex; border-radius: 8px; overflow: hidden; border: 1px solid var(--card-shadow); }
+.px-seg button {
+  border: 0;
+  padding: 6px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  background: var(--background-color);
+  color: var(--card-text);
+}
+.px-seg button.active { background: var(--button-bg); color: var(--button-text); }
+.px-seg button:hover:not(.active) { background: var(--card-shadow); }
+
+.px-group { margin-bottom: 30px; }
+.px-group h2 {
+  font-size: 16px;
+  color: var(--header-color);
+  margin-bottom: 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--button-bg);
+}
+.px-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 12px;
+}
+.px-card {
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 14px 8px 10px;
+  text-align: center;
+  box-shadow: 0 2px 8px var(--card-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.px-card:hover { transform: translateY(-3px); box-shadow: 0 6px 16px var(--card-hover-shadow); }
+.px-canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: var(--background-color);
+  border: 1px solid var(--card-shadow);
+  border-radius: 4px;
+}
+.px-card .px-name { font-size: 13px; color: var(--card-text); font-weight: 500; }
+.px-card .px-key { font-size: 10px; color: var(--card-description); font-family: monospace; max-width: 100%; overflow-wrap: anywhere; }
+
+/* 调色板 */
+.px-palette { display: flex; flex-wrap: wrap; gap: 8px; }
+.px-swatch { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.px-swatch i {
+  width: 36px; height: 36px; border-radius: 6px;
+  border: 1px solid var(--card-shadow); display: block;
+}
+.px-swatch span { font-size: 11px; color: var(--card-description); font-family: monospace; }
+
+/* 迷你地图预览：真实 18×12 地图，单 canvas 渲染 */
+.px-mapcanvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  max-width: 100%;
+  height: auto;
+  background: var(--background-color);
+  border: 2px solid var(--card-shadow);
+  border-radius: 8px;
+}

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>像素规范验证 · 动画 / 缩放 / 图集导入</title>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="stylesheet" href="css/pixel.css">
+<style>
+  body { font-family: 'Arial', 'Microsoft YaHei', sans-serif; }
+  .v-sec { margin-bottom: 28px; }
+  .v-sec h2 { font-size: 16px; color: var(--header-color); margin-bottom: 10px; padding-left: 10px; border-left: 4px solid var(--button-bg); }
+  .v-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
+  .v-box { background: var(--card-bg); border-radius: 12px; padding: 14px; box-shadow: 0 2px 8px var(--card-shadow); }
+  .v-box h3 { font-size: 13px; color: var(--card-text); margin-bottom: 10px; font-weight: 500; }
+  .v-label { font-size: 12px; color: var(--card-description); margin-top: 6px; text-align: center; }
+  .v-ok { color: #2e7d32; font-weight: 500; }
+  .v-fail { color: #c62828; font-weight: 500; }
+  table.vt { border-collapse: collapse; font-size: 13px; color: var(--card-text); }
+  table.vt th, table.vt td { border: 1px solid var(--card-shadow); padding: 6px 12px; text-align: left; }
+  table.vt th { background: var(--background-color); font-weight: 500; }
+  .v-scale-row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+  .v-scale-item { text-align: center; }
+  .v-scale-item canvas { display: block; image-rendering: pixelated; border: 1px solid var(--card-shadow); }
+  #atlasImg { image-rendering: pixelated; width: 640px; max-width: 100%; border: 1px solid var(--card-shadow); border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="px-demo">
+  <h1>像素规范验证</h1>
+  <p class="px-sub">动画帧序 · 整数倍缩放采样 · 图集切片导入 — 全部基于真实渲染结果</p>
+
+  <section class="v-sec">
+    <h2>校验结论</h2>
+    <div class="v-box"><div id="finalResult" style="font-size:13px">检测中…</div></div>
+  </section>
+
+  <section class="v-sec">
+    <h2>1. 动画规范（帧序 / 帧率 / 循环）</h2>
+    <div class="v-row" id="animRow"></div>
+    <div class="v-box" style="margin-top:12px">
+      <table class="vt" id="animTable"></table>
+    </div>
+  </section>
+
+  <section class="v-sec">
+    <h2>2. 缩放采样验证（整数倍 / 非整数倍）</h2>
+    <div class="v-box">
+      <p class="v-label" style="text-align:left;margin-bottom:10px">同一 16×16 素材在不同放大倍数下的采样。整数倍应保持纯色块边缘锐利。</p>
+      <div class="v-scale-row" id="scaleRow"></div>
+      <div id="scaleResult" style="margin-top:12px;font-size:13px"></div>
+    </div>
+  </section>
+
+  <section class="v-sec">
+    <h2>3. 图集导入验证（atlas.png → drawImage 切片）</h2>
+    <div class="v-row">
+      <div class="v-box">
+        <h3>atlas.png（自动网格图集）</h3>
+        <img id="atlasImg" src="assets/atlas.png" alt="atlas">
+        <div class="v-label" id="atlasMeta">加载中…</div>
+      </div>
+      <div class="v-box">
+        <h3>切片还原（drawImage 九参数）</h3>
+        <div id="sliceRow" class="v-row"></div>
+        <div id="sliceResult" style="margin-top:12px;font-size:13px"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="js/pixel-art.js"></script>
+<script src="js/pixel-anim.js"></script>
+<script src="assets/atlas-data.js"></script>
+<script>
+(function () {
+  var results = { anim: null, scale: null, atlas: null };
+
+  // ---------- 1. 动画 ----------
+  var animRow = document.getElementById('animRow');
+  var animTable = document.getElementById('animTable');
+  var animators = [];
+  Object.keys(PixelAnim.ANIMS).forEach(function (key) {
+    var def = PixelAnim.ANIMS[key];
+    var box = document.createElement('div');
+    box.className = 'v-box';
+    var h = document.createElement('h3');
+    h.textContent = key + ' · ' + def.fps + 'fps · ' + (def.loop ? 'loop' : 'once');
+    var c = document.createElement('canvas');
+    c.width = 96; c.height = 96; c.className = 'px-canvas';
+    box.appendChild(h); box.appendChild(c);
+    var label = document.createElement('div');
+    label.className = 'v-label';
+    label.textContent = def.frames.length + ' 帧 / 16×16';
+    box.appendChild(label);
+    animRow.appendChild(box);
+    animators.push({ key: key, anim: new PixelAnim.Animator(key, 'wei'), ctx: c.getContext('2d'), frameLabel: label, def: def });
+  });
+  animTable.innerHTML = '<tr><th>动画</th><th>帧数</th><th>帧率</th><th>循环</th><th>用途</th></tr>' +
+    Object.keys(PixelAnim.ANIMS).map(function (k) {
+      var d = PixelAnim.ANIMS[k];
+      return '<tr><td>' + k + '</td><td>' + d.frames.length + '</td><td>' + d.fps + ' fps</td><td>' +
+        (d.loop ? '是' : '否') + '</td><td>' + d.note + '</td></tr>';
+    }).join('');
+
+  var last = performance.now();
+  function tick(now) {
+    var dt = now - last; last = now;
+    animators.forEach(function (a) {
+      a.anim.update(dt);
+      if (a.anim.done) a.anim.reset();
+      a.ctx.clearRect(0, 0, 96, 96);
+      a.anim.draw(a.ctx, 0, 0, 6);
+      a.frameLabel.textContent = '当前帧 ' + a.anim.frame + ' / ' + (a.def.frames.length - 1);
+    });
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  // 数据层校验：所有动画帧 16×16
+  var frameBad = 0, frameCount = 0;
+  Object.keys(PixelAnim.ANIMS).forEach(function (k) {
+    PixelAnim.ANIMS[k].frames.forEach(function (rows) {
+      frameCount++;
+      if (rows.length !== 16) frameBad++;
+      rows.forEach(function (r) { if (r.length !== 16) frameBad++; });
+    });
+  });
+  results.anim = frameBad === 0;
+
+  // ---------- 2. 缩放采样 ----------
+  var scaleRow = document.getElementById('scaleRow');
+  var scales = [1, 2, 3, 4, 5];
+  var sampleKey = 'city_small';
+  var sampleRows = PixelArt.SPRITES[sampleKey];
+  var fc = PixelArt.factionColors('wei');
+  function rawColor(ch) {
+    if (ch === '.') return null;
+    if (ch === 'K') return PixelArt.PALETTE['0'];
+    return fc[ch] || PixelArt.PALETTE[ch];
+  }
+  var scaleBad = 0;
+  scales.forEach(function (s) {
+    var c = document.createElement('canvas');
+    c.width = 16 * s; c.height = 16 * s;
+    var ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    PixelArt.draw(ctx, sampleKey, 0, 0, s, 'wei');
+    var item = document.createElement('div');
+    item.className = 'v-scale-item';
+    item.appendChild(c);
+    var lab = document.createElement('div');
+    lab.className = 'v-label';
+    lab.textContent = s + '× (' + (16 * s) + 'px)';
+    item.appendChild(lab);
+    scaleRow.appendChild(item);
+
+    // 读回像素，验证整数倍放大后每个源像素块是纯色
+    var data = ctx.getImageData(0, 0, c.width, c.height).data;
+    var blockBad = 0;
+    for (var y = 0; y < 16; y++) {
+      for (var x = 0; x < 16; x++) {
+        var expect = rawColor(sampleRows[y][x]);
+        if (!expect) continue;
+        var er = parseInt(expect.slice(1,3),16), eg = parseInt(expect.slice(3,5),16), eb = parseInt(expect.slice(5,7),16);
+        // 检查块左上角与右下角
+        [[0,0],[s-1,s-1]].forEach(function (p) {
+          var off = ((y*s+p[1])*c.width + (x*s+p[0]))*4;
+          if (data[off]!==er || data[off+1]!==eg || data[off+2]!==eb) blockBad++;
+        });
+      }
+    }
+    if (blockBad > 0) scaleBad += blockBad;
+  });
+  results.scale = scaleBad === 0;
+  document.getElementById('scaleResult').innerHTML = results.scale
+    ? '<span class="v-ok">PASS</span> — 1×–5× 所有整数倍放大，源像素块颜色与色板完全一致（共抽检 2 角/块），无插值模糊。'
+    : '<span class="v-fail">FAIL</span> — ' + scaleBad + ' 处像素块颜色不符。';
+
+  // ---------- 3. 图集导入 ----------
+  var atlasImg = document.getElementById('atlasImg');
+  var sliceRow = document.getElementById('sliceRow');
+  atlasImg.onload = function () {
+    document.getElementById('atlasMeta').textContent = atlasImg.naturalWidth + '×' + atlasImg.naturalHeight + ' px · ' + window.ATLAS.meta.frames + ' 帧 · ' + window.ATLAS.meta.cols + ' 列';
+    (function (atlas) {
+      var checkKeys = ['city_small', 'city_large', 'pass', 'market', 'infantry', 'river#0', 'flag#1', 'impact#2'];
+      var bad = 0;
+      checkKeys.forEach(function (key) {
+        var f = atlas.frames[key];
+        if (!f) { bad++; return; }
+        var src = document.createElement('canvas');
+        src.width = 16; src.height = 16;
+        var sctx = src.getContext('2d');
+        sctx.imageSmoothingEnabled = false;
+        sctx.drawImage(atlasImg, f.x, f.y, 16, 16, 0, 0, 16, 16);
+        var target = document.createElement('canvas');
+        target.width = 64; target.height = 64;
+        var tctx = target.getContext('2d');
+        tctx.imageSmoothingEnabled = false;
+        tctx.drawImage(src, 0, 0, 16, 16, 0, 0, 64, 64);
+        var item = document.createElement('div');
+        item.className = 'v-scale-item';
+        item.appendChild(target);
+        var lab = document.createElement('div');
+        lab.className = 'v-label'; lab.textContent = key;
+        item.appendChild(lab);
+        sliceRow.appendChild(item);
+
+        // 与直接渲染对比像素
+        var ref = document.createElement('canvas');
+        ref.width = 16; ref.height = 16;
+        var rctx = ref.getContext('2d');
+        PixelArt.draw(rctx, key.replace(/#.*$/,''), 0, 0, 1, 'wei');
+        // 动画帧用 anim 渲染对比
+        if (key.indexOf('#') >= 0) {
+          var parts = key.split('#');
+          var fr = PixelAnim.ANIMS[parts[0]].frames[parseInt(parts[1],10)];
+          rctx.clearRect(0,0,16,16);
+          for (var yy=0; yy<16; yy++) for (var xx=0; xx<16; xx++) {
+            var col = fr[yy][xx]==='.' ? null : (fr[yy][xx]==='K' ? PixelArt.PALETTE['0'] : (fc[fr[yy][xx]] || PixelArt.PALETTE[fr[yy][xx]]));
+            if (col) { rctx.fillStyle=col; rctx.fillRect(xx,yy,1,1); }
+          }
+        }
+        var a = sctx.getImageData(0,0,16,16).data;
+        var b = rctx.getImageData(0,0,16,16).data;
+        for (var i=0;i<a.length;i++) if (a[i]!==b[i]) { bad++; break; }
+      });
+      results.atlas = bad === 0;
+      document.getElementById('sliceResult').innerHTML = results.atlas
+        ? '<span class="v-ok">PASS</span> — 抽检 8 帧，图集切片还原与直接渲染逐像素一致。'
+        : '<span class="v-fail">FAIL</span> — ' + bad + ' 帧切片与直接渲染不一致。';
+      renderFinal();
+    })(window.ATLAS);
+  };
+  if (atlasImg.complete) atlasImg.onload();
+
+  function renderFinal() {
+    var all = results.anim && results.scale && results.atlas;
+    document.getElementById('finalResult').innerHTML =
+      '<p>动画帧网格：<span class="' + (results.anim?'v-ok':'v-fail') + '">' + (results.anim?'PASS':'FAIL') + '</span> — ' + frameCount + ' 帧, ' + frameBad + ' 处尺寸错误</p>' +
+      '<p>缩放采样：<span class="' + (results.scale?'v-ok':'v-fail') + '">' + (results.scale?'PASS':'FAIL') + '</span></p>' +
+      '<p>图集切片导入：<span class="' + (results.atlas?'v-ok':'v-fail') + '">' + (results.atlas?'PASS':'FAIL') + '</span></p>' +
+      '<p style="margin-top:8px"><strong>总体：<span class="' + (all?'v-ok':'v-fail') + '">' + (all?'全部通过':'存在失败项') + '</span></strong></p>';
+  }
+})();
+</script>
+</body>
+</html>

@@ -153,6 +153,18 @@
         "light": "assets/images/cs.svg",
         "dark": "assets/images/cs-dark.svg"
       }
+    },
+    {
+      "id": "sanguo",
+      "name": "三分天下",
+      "description": "实时自由的像素大地图：招兵买马、内政经营，与魏蜀吴逐鹿中原",
+      "link": "sanguo/",
+      "status": "active",
+      "categories": ["strategy"],
+      "images": {
+        "light": "assets/images/sanguo.svg",
+        "dark": "assets/images/sanguo-dark.svg"
+      }
     }
   ]
 }
