@@ -19,6 +19,7 @@ Flea Game is a collection of small web-based games, aiming to provide a series o
 | [Sokoban](./sokoban/) | Classic box-pushing puzzle game — push all boxes to the targets, with level creation, sharing, and batch export | 🛠️🛠️🛠️ | 🎮🎮🎮 | ✅ Completed |
 | [Dino Run](./dino/) | Pixel dino runner — jump over cacti, duck under pterodactyls, faithful to the Chromium original, with split touch controls on mobile | 🛠️🛠️🛠️ | 🎮🎮 | ✅ Completed |
 | [Counter Assault](./cs/) | Zero-dependency Canvas 2D tactical shooter with jump/crouch, a weapon viewmodel and procedural textures, one-key FPS/TPS switching, 3 waves of bots, and cover-based play; auto landscape and customizable touch button layout on mobile | 🛠️🛠️🛠️🛠️ | 🎮🎮🎮 | ✅ Completed |
+| [Three Kingdoms · Divided Realms](./sanguo/) | Zero-dependency Canvas pixel strategy game: 18 cities plus 4 passes that are real chokepoints, and real-time free development with no turns — internal affairs, recruiting, marching and multi-day sieges, fortification, xun events, autonomous AI rivals, autosave and a final verdict; officers and diplomacy arrive in later versions | 🛠️🛠️🛠️🛠️ | 🎮🎮🎮🎮 | ✅ Completed |
 
 ### Dev Difficulty (🛠️)
 - 🛠️ Beginner: basic DOM operations, simple logic
@@ -75,6 +76,7 @@ flea-game/
 ├── sokoban/         # Sokoban game
 ├── dino/            # Dino Run game
 ├── cs/              # Counter Assault game
+├── sanguo/          # Three Kingdoms · Divided Realms (strategy)
 └── index.html       # Entry page
 ```
 
