@@ -1,11 +1,11 @@
 /**
- * 构建单文件自包含原型：把主题变量 + 两个 CSS + 16 个 JS 内联进 index.html。
+ * 构建单文件自包含原型：把主题变量 + 两个 CSS + 17 个 JS 内联进 index.html。
  * 目的：任何预览/双击都能运行，不依赖跨目录相对路径（解决"交互不行"的加载问题）。
  * 模块内联顺序（依赖优先，见 DEVELOPMENT-PLAN.md §1.2）：
  *   game-config（基础数据配置中心，须最先）→ pixel-art → pixel-anim → game-data
  *   → game-state → storage → command → systems/economy → systems/military
- *   → systems/victory → systems/events → systems/milestones → clock → view-map
- *   → prototype → view-ui
+ *   → systems/victory → systems/events → systems/milestones → systems/talent
+ *   → systems/diplomacy → clock → view-map → prototype → view-ui
  * 用法：node tools/build-index.js  （在 sanguo/ 目录下执行）
  */
 'use strict';
@@ -37,6 +37,23 @@ var MILESTONE_TOTAL = MILESTONES.length;
 var MILESTONE_TEXTS = MILESTONES.map(function (m) { return m.text; }).join(' / ');
 var EVENT_NAMES = EV.defs.map(function (d) { return d.name; }).join(' / ');
 var CMD_COST_DEFEND = global.GameConfig.DECREE.costs.defend;
+// Wave 3 子批② 人才面板文案同样派生自配置（登用系数 / 五维效果 / 三职 / 武将池规模）
+var TA = global.GameConfig.TALENT;
+var TE = TA.effects;
+var TR = TA.recruit;
+var POST_LABELS = TA.posts.map(function (k) { return TA.postLabels[k]; }).join(' / ');
+var GEN_TOTAL = global.GameConfig.GENERALS.length;
+var CMD_COST_TALENT = global.GameConfig.DECREE.costs.talent;
+var GOLD_TIERS = TA.goldTiers.map(function (t) { return t.gold; }).join(' / ');
+// Wave 3 子批③ 外交文案同样派生自配置（阈值 / 价目 / 开局态势），调参后说明不漂移
+var DIP = global.GameConfig.DIPLOMACY;
+var FC = {};
+global.GameConfig.FACTIONS.forEach(function (x) { FC[x.id] = x.name; });
+var DIP_GOLD = [DIP.cost.truceGold, DIP.cost.giftGold, DIP.cost.requestGold].join(' / ');
+var DIP_INIT = Object.keys(DIP.init).map(function (k) {
+  var ab = k.split('_');
+  return FC[ab[0]] + '·' + FC[ab[1]] + ' ' + DIP.init[k];
+}).join('，');
 // Wave 5.1 战况表现文案同样派生自配置（时长调参后说明不漂移）
 var FX = global.GameConfig.FX;
 var FX_SIEGE_SEC = (FX.siegeMs / 1000).toFixed(1);
@@ -57,6 +74,8 @@ var jsMilitary  = read('js/systems/military.js');
 var jsVictory   = read('js/systems/victory.js');
 var jsEvents    = read('js/systems/events.js');
 var jsMilestones = read('js/systems/milestones.js');
+var jsTalent    = read('js/systems/talent.js');
+var jsDiplomacy = read('js/systems/diplomacy.js');
 var jsClock     = read('js/clock.js');
 var jsViewMap   = read('js/view-map.js');
 var jsPrototype = read('js/prototype.js');
@@ -156,7 +175,7 @@ var body = [
   '          <div class="help-line"><b>时间自动流动</b> — 无回合、无「结束回合」；<b>点「开局」即以 1× 流动</b>，每 1 日约 ' + DAY_SECONDS + ' 秒，资源随城池持续产出</div>',
   '          <div class="help-line"><b>暂停 / 继续</b> — 右下 ⏸/▶ 按钮，暂停后时间停止但指令仍可下达；点任一速度档（1×/2×/4×）立即恢复流动</div>',
   '          <div class="help-line"><b>调速</b> — 右下 1× / 2× / 4× 快进，观察 AI 发展与攻城</div>',
-  '          <div class="help-line"><b>AI 自主行动</b> — 未选中的两家势力按时独立征兵/出兵，攻下城池会即时易主涂色</div>',
+  '          <div class="help-line"><b>AI 自主行动</b> — 未选中的两家势力按时独立征兵/出兵，出兵目标与你看到的走廊可达集同源（夺下关隘后会接着打关后的城，已占关隘也能出征），攻下城池会即时易主涂色</div>',
   '        </div>',
   '      </div>',
   '      <div class="help-sec">',
@@ -179,10 +198,10 @@ var body = [
   '          <div class="help-op"><i class="help-sprite" data-sprite="attack"></i><span><b>出兵</b> ✅ 调兵 / 攻城 / 占关</span></div>',
   '          <div class="help-op"><i class="help-sprite" data-sprite="defend"></i><span><b>防守</b> ✅ ' + DEFEND.tiers.length + ' 档设防，限时提守军战力</span></div>',
   '          <div class="help-op"><i class="help-sprite" data-sprite="scout"></i><span><b>侦察</b> ⛔ 后续开放</span></div>',
-  '          <div class="help-op"><i class="help-sprite" data-sprite="diplomacy"></i><span><b>外交</b> ⛔ Wave 3 开放</span></div>',
-  '          <div class="help-op"><i class="help-sprite" data-sprite="talent"></i><span><b>招揽</b> ⛔ Wave 3 开放</span></div>',
+  '          <div class="help-op"><i class="help-sprite" data-sprite="diplomacy"></i><span><b>外交</b> ✅ 宣战 / 停战 / 赠礼 / 结盟 / 请兵（势力级，不必选中城池）</span></div>',
+  '          <div class="help-op"><i class="help-sprite" data-sprite="talent"></i><span><b>招揽</b> ✅ 登用武将 / 任命 ' + POST_LABELS + '</span></div>',
   '        </div>',
-  '        <div class="help-line help-tip">选中己方城池才亮起；点亮的图标点开会展开参数面板，灰色的点一下会告诉你原因。</div>',
+  '        <div class="help-line help-tip">外交是势力级动作，随时可点；其余操作选中己方城池才亮起。点亮的图标点开会展开参数面板，灰色的点一下会告诉你原因。</div>',
   '      </div>',
   '      <div class="help-sec">',
   '        <h3>内政 · 点选己方城池</h3>',
@@ -205,7 +224,7 @@ var body = [
   '          <div class="help-line"><b>围城表现</b> — 被围城池在地图上挂攻方主色的合围环与城侧营寨，右侧进度牌写「围 n/' + SP.maxDays + '」+ 围军合计 + 守军剩余条；信息卡同步「被围 第 n/N 日 · 攻方兵力」与民心标签（将生变 / 将开降），出兵面板按你填的兵数即时预判「可速克 / 围城相持 / 难以得手」。己方城被围时 AI 按同一套公式估援：算得出能压退才派够用的兵，压不退就就地设防拖住相持</div>',
   '          <div class="help-line"><b>激战表现</b> — 抵达开打当场在目标节点铺约 ' + FX_SIEGE_SEC + ' 秒激战场：城头冲击帧、左右攻守对峙牌、上浮战果条（易主 / 夺关 / 开降 / 击退 / 民变 / 进驻 + 双方兵力），占领瞬间再叠一圈新主色的易主脉冲并即时改旗色；打不下来时残部沿原路退回出发节点（约 ' + FX_RETREAT_SEC + ' 秒的撤回虚线与残兵牌），玩家与 AI 的仗都同一套表现</div>',
   '          <div class="help-line"><b>来攻预警</b> — 敌军将在 ' + FX_WARN_DAYS + ' 日内抵达且目标不是你的地盘时，该城/关右上角挂一枚攻方主色的「来攻」角标，同目标多路合并计数；同屏最多 ' + FX.maxConcurrent + ' 处激战场，战报队列 ' + FX.toastQueueCap + ' 条，超出折叠成「另有 N 处」</div>',
-  '          <div class="help-line"><b>待开放</b> — 侦察 / 外交 / 招揽 / 武将 / 科技将在后续版本开放</div>',
+  '          <div class="help-line"><b>待开放</b> — 侦察 / 科技将在后续版本开放（外交已在 Wave 3 子批③ 落地）</div>',
   '        </div>',
   '      </div>',
   '      <div class="help-sec">',
@@ -218,6 +237,38 @@ var body = [
   '          <div class="help-line"><b>事件效果</b> — 只调该城粮/钱产出系数（带到期日）与民心，不动粮兵底数；AI 两家同步吃这套判定，只是不弹窗</div>',
   '          <div class="help-line"><b>霸业里程碑</b> — ' + MILESTONE_TEXTS + '；达成即入日志、HUD「霸业」计数 +1 并发小额奖励（金币 / 政令点）</div>',
   '          <div class="help-line"><b>随暂停停</b> — 旬事件、防御到期与里程碑扫描都挂在每日结算里，暂停即一并冻结</div>',
+  '        </div>',
+  '      </div>',
+  '      <div class="help-sec">',
+  '        <h3>人才 · 招揽（操作栏第 9 项）</h3>',
+  '        <div class="help-grid">',
+  '          <div class="help-line"><b>武将池</b> — 全图 ' + GEN_TOTAL + ' 位（魏蜀吴各 12 + 在野 8），五维 30~100、各有特技/相性/滞留地；立绘 12 位用专属帧，其余共用 general 帧按势力换色（像素资产零新增）</div>',
+  '          <div class="help-line"><b>登用</b> — 选己方城 → 招揽 → 登用武将：成功率 = 基础 ' + Math.round(TR.base * 100) + '% + 魅力差×' + TR.charmDiff + ' + 相性 ' + Math.round(TR.compat * 100) + '% + 特技 − 忠诚/100×' + TR.loyaltyK + ' + 军师智力/100×' + TR.advisorBonus + '，钳制在 ' + Math.round(TR.pMin * 100) + '~' + Math.round(TR.pMax * 100) + '%；耗金按五维总和分档（' + GOLD_TIERS + '）且无论成败即付，另 ' + CMD_COST_TALENT + ' 政令点；婉拒后该将 ' + TR.cooldownDays + ' 日内不得再试</div>',
+  '          <div class="help-line"><b>挖角</b> — 别部在任将同样可登用（成功即来投、忠诚重置 ' + TR.joinLoyalty + '，同相性再 +10）；但与之关系低于 ' + TR.hostileBelow + ' 的敌对势力不放人。在野将多滞留本郡（名牌写「在野·某城」），先取该城便于寻访</div>',
+  '          <div class="help-line"><b>任命</b> — 一城三职（' + POST_LABELS + '），一职一将：点已在他职者自动迁任、点现任名牌即解任；关隘不设职；城池易主时旧主三职一并解除（失任不叛降，新主从零任命）</div>',
+  '          <div class="help-line"><b>五维加成</b> — 指挥：武力 → 出兵战力 +' + Math.round(TE.atkForce * 100) + '%、统御 → 战力 +' + Math.round(TE.atkCommand * 100) + '% 且守军 +' + Math.round(TE.defCommand * 100) + '%，并按统御定单路带兵上限（' + fmtHelp(TE.marchCapBase) + ' + 统御×' + TE.marchCapCommand + '，未设指挥则不限但无加成）；太守：政治 → 金粮产出 +' + Math.round(TE.politicsGold * 100) + '%、开发增益 +' + Math.round(TE.politicsDevelop * 100) + '%，魅力 → 单次征兵上限；军师：智力 → 登用率 +' + Math.round(TR.advisorBonus * 100) + '% 与旬事件贤策采纳率（保底 ' + Math.round(TE.adviceFloor * 100) + '% + 智力/100×' + Math.round(TE.eventAdvice * 100) + '%）；特技命中该维时该项加成再 ×' + (1 + TE.skillBoost).toFixed(2) + '</div>',
+  '          <div class="help-line"><b>未任命即基线</b> — 三职皆空时出兵/守城战力、每日产出、征兵与事件处置与 Wave 2/5 逐位一致；面板里的概率与倍率一律读系统算式（Talent.recruitChance、Military.assaultOutlook），界面不另算第二套数</div>',
+  '        </div>',
+  '      </div>',
+  '      <div class="help-sec">',
+  '        <h3>外交 · 邦交态势（操作栏第 8 项）</h3>',
+  '        <div class="help-grid">',
+  '          <div class="help-line"><b>关系与三态</b> — 三家关系 −' + Math.abs(DIP.min) + '~' + DIP.max + '（开局基线：' + DIP_INIT +
+    '）；≤ ' + DIP.warBelow + ' 为<b>交兵</b>、≥ ' + DIP.allySet + ' 为<b>同盟</b>、其间签过的停战在 ' + DIP.truceDays +
+    ' 日内为<b>停战</b>，余为中立。三态一律由关系与到期日派生，不另设标志位</div>',
+  '          <div class="help-line"><b>五种动作</b> — 宣战（关系定为 ' + DIP.warSet + '，政令点 ' + global.GameConfig.DECREE.costs.diplomacy +
+    '）/ 停战（' + fmtHelp(DIP.cost.truceGold) + ' 金，关系回 ' + DIP.truceSet + ' 并约定 ' + DIP.truceDays + ' 日不犯）/ 赠礼（' +
+    fmtHelp(DIP.cost.giftGold) + ' 金 +' + DIP.gain.gift + '，<b>关系唯一的上行通道</b>）/ 结盟（须先达 ' + DIP.allyMin + '，成盟定为 ' +
+    DIP.allySet + '）/ 请兵（' + fmtHelp(DIP.cost.requestGold) + ' 金，让盟友 ' + DIP.focusDays + ' 日内优先攻打你的敌人）；金费 ' + DIP_GOLD +
+    '，与政令点同规矩——指令生效才扣，金不足直接拒绝且不扣款</div>',
+  '          <div class="help-line"><b>背盟有价</b> — 夺他邦之城关系 ' + DIP.captureDrop + '、挖走其在任将 ' + DIP.poachDrop +
+    '；打盟友的城、或向盟友宣战，关系一步跌到 ' + DIP.betraySet + ' 并即刻进入交兵——盟约不是护身符，只是把背盟的代价后置</div>',
+  '          <div class="help-line"><b>AI 也看脸色</b> — 扩张期挑目标按邦交加权：交兵 ×' + DIP.aiWeight.war + '、中立 ×' +
+    DIP.aiWeight.neutral + '、停战 ×' + DIP.aiWeight.truce + '、同盟 ×' + DIP.aiWeight.ally + '（权重 0 即永不进目标池，被请兵的目标再 ×' +
+    DIP.focusBoost + '）。与任意一家结盟后，它的城池与关隘就不会再出现在另外两家的进攻选择里</div>',
+  '          <div class="help-line"><b>与人才联动</b> — 关系低于 ' + TR.hostileBelow + ' 即视为你与该邦为敌，其在任将不再供挖角（招揽面板会写明原因）；停战与结盟则把关系拉回可往来区间</div>',
+  '          <div class="help-line"><b>AI 也会用人</b> — 发展期的 AI 除征兵外会遣使寻访在野将（滞留地在自家城池者优先、五维总和高者先），登到手后按该职主维 ≥ ' +
+    global.GameConfig.AI.talentStatMin + ' 补一个空缺职位；玩家与 AI 走同一套 Talent 算式与 Command 入口</div>',
   '        </div>',
   '      </div>',
   '      <div class="help-sec">',
@@ -235,8 +286,8 @@ var body = [
   '      <div class="help-sec">',
   '        <h3>战斗 · 双方兵力怎么算</h3>',
   '        <div class="help-grid">',
-  '          <div class="help-line"><b>攻方战力</b> — 出征兵 × ' + ATK_PCT + '%（攻城/攻关通用）</div>',
-  '          <div class="help-line"><b>守方战力</b> — 守军 × ' + DEF_PCT + '% + 城防加成 + 设防加成<i>（设防期间守军含布防兵）</i></div>',
+  '          <div class="help-line"><b>攻方战力</b> — 出征兵 × ' + ATK_PCT + '% × 领将战力倍率（委任指挥后 1 + 武力/100×' + TE.atkForce + ' + 统御/100×' + TE.atkCommand + '，未任命 = 1，攻城/攻关通用）</div>',
+  '          <div class="help-line"><b>守方战力</b> — 守军 ×（' + DEF_PCT + '% + 设防加成）× 守将倍率（本城指挥统御/100×' + TE.defCommand + '，未任命 = 1）+ 城防加成<i>（设防期间守军含布防兵）</i></div>',
   '          <div class="help-line"><b>城池加成</b> — 仅建「城墙」才 +' + fmtHelp(WALL_BONUS) + '</div>',
   '          <div class="help-line"><b>设防加成</b> — 下令防守后 ' + DEFEND_DAYS + ' 日内守军系数 +' +
     DEFEND.tiers.map(function (t) { return Math.round(t.bonus * 100) + '%'; }).join(' / ') + '（三档对应）；城破即失效</div>',
@@ -289,7 +340,7 @@ var body = [
   '        </div>',
   '      </div>',
   '      <p class="help-note">18×12 瓦片大陆 · 18 城 + 4 关隘 · 魏据北方中原、蜀守益州、吴有荆扬江东；每城 3 格辖区以连片色块呈现（透明度表示距城远近）。<br>',
-  '        本作演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；<b>主菜单选势力开局、内政（税收/开发/建造/征兵）、出兵（调兵/攻城/占关）、防守设防、每 ' + XUN_DAYS + ' 日一旬的旬事件、霸业里程碑、自动存档与胜负判定已开放</b>，武将/外交/科技将在后续版本开放。单文件自包含，无外部依赖。</p>',
+  '        本作演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；<b>主菜单选势力开局、内政（税收/开发/建造/征兵）、出兵（调兵/攻城/占关）、防守设防、每 ' + XUN_DAYS + ' 日一旬的旬事件、霸业里程碑、武将登用与任命、外交邦交、自动存档与胜负判定已开放</b>，侦察/科技将在后续版本开放。单文件自包含，无外部依赖。</p>',
   '    </div>',
   '  </div>',
   '',
@@ -437,7 +488,7 @@ var html = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">
   '<title>三分天下 · 像素三国策略</title>\n' +
   '<style>\n' + themeCSS + '\nbody{margin:0;background:var(--background-color);color:var(--text-color)}\n' +
   cssPixel + '\n' + cssProto + '\n' + siteCSS + '\n</style>\n</head>\n<body>\n' + body + '\n' +
-  '<script>\n' + jsGameConfig + '\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsStorage + '\n' + jsCommand + '\n' + jsEconomy + '\n' + jsMilitary + '\n' + jsVictory + '\n' + jsEvents + '\n' + jsMilestones + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsPrototype + '\n' + jsViewUI + '\n' +
+  '<script>\n' + jsGameConfig + '\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsStorage + '\n' + jsCommand + '\n' + jsEconomy + '\n' + jsMilitary + '\n' + jsVictory + '\n' + jsEvents + '\n' + jsMilestones + '\n' + jsTalent + '\n' + jsDiplomacy + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsPrototype + '\n' + jsViewUI + '\n' +
   // Wave 4：装配（地图/时钟/操作面板）改由主菜单开局触发，页面加载只铺菜单
   'window.addEventListener("DOMContentLoaded",function(){initHud();initHelp();initSwatches();window.ViewUI.init();window.ViewUI.renderMenu();initFloat();initOrientation();});\n' +
   initHud + '\n' + initHelp + '\n' + initSwatches + '\n' + initFloat + '\n' + initOrientation + '\n</script>\n' +

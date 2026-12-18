@@ -1,6 +1,6 @@
 /**
  * 三国策略游戏 · 可操作视图层 UI（Wave 1 + Wave 2 + Wave 4）
- * 依赖：game-state.js / command.js / economy.js / military.js / storage.js / pixel-art.js / pixel-anim.js / Prototype(兼容层)
+ * 依赖：game-config.js / game-state.js / command.js / economy.js / military.js / talent.js / diplomacy.js / storage.js / pixel-art.js / pixel-anim.js / Prototype(兼容层)
  * 职责：把城池信息卡改造成可操作面板——渲染 9 个操作图标（8 沿用 sprite + 开发用 farm），
  *       内政 4 项（税收/开发/建造/征兵）与出兵接 Command.issue，其余禁用提示；HUD 显示政令点；
  *       Wave 4 起承载主菜单（像素标题画面：拼绘远景 + 择势力直接开局 / 继续读档 / 操作说明 / 删除存档）与终局结算界面。
@@ -16,8 +16,10 @@
   var PAnim = global.PixelAnim;
   var GD = global.GameData;
   var MIL = global.Military;
+  var TL = global.Talent;
+  var DP = global.Diplomacy;
   var CFG = global.GameConfig;
-  if (!GS || !CMD || !ECO || !PA || !PAnim || !GD || !MIL || !CFG) throw new Error('game-config/game-state/command/economy/pixel-art/pixel-anim/game-data/military must load first');
+  if (!GS || !CMD || !ECO || !PA || !PAnim || !GD || !MIL || !CFG || !TL || !DP) throw new Error('game-config/game-state/command/economy/pixel-art/pixel-anim/game-data/military/talent/diplomacy must load first');
 
   // 操作定义与波次文案来自统一配置中心（sprite 图标 + 内政可用 + 后续波次说明）
   var OPS = CFG.OPS;
@@ -33,6 +35,26 @@
   function playerId() {
     var f = GS.playerFaction();
     return f ? f.id : 'wei';
+  }
+
+  /**
+   * 出兵面板的目标分组表：己方 / 关隘 / 其余各势力（一律由 CFG.FACTIONS 派生）/ 其他。
+   * 敌国分组必须来自势力表而非写死 shu·wu——写死会让所选势力之外的整族目标从面板消失
+   * （选蜀开局时所有魏城既不在「己方」也不在「攻打」组里，占完阳平关也看不见长安）。
+   */
+  function attackGroups(pid) {
+    var own = pid || playerId();
+    var ownDef = CFG.FACTIONS.filter(function (f) { return f.id === own; })[0] || CFG.FACTIONS[0];
+    var out = [
+      { fac: 'own', label: '己方 · 调兵进驻', color: PA.PALETTE[ownDef.color] },
+      { fac: 'pass', label: '关隘 · 占领通行', color: null }
+    ];
+    CFG.FACTIONS.forEach(function (f) {
+      if (f.id === own) return;
+      out.push({ fac: f.id, label: f.name + ' · 攻打', color: PA.PALETTE[f.color] });
+    });
+    out.push({ fac: 'other', label: '其他 · 攻打', color: null });
+    return out;
   }
 
   // 当前选中的城池动态对象（视图选区经 Prototype.state.selected 代理）
@@ -68,23 +90,9 @@
 
   // 攻打敌关/中立关时可选的己方出发节点（反向出兵：目标锁定本关，从己方城池/己方关隘寻路过来）
   // 出兵按钮的可点性与面板内容同源此函数，避免「按钮亮着但面板是空的」
+  // 寻路与 AI 共用军事层 sourcesTo，界面层不再自建节点遍历
   function attackSources(passId) {
-    var st = GS.getState();
-    var me = playerId();
-    var sources = [];
-    GD.CITY_DEFS.concat(GD.PASS_DEFS).forEach(function (n) {
-      if (n.id === passId) return;
-      var dyn = n.connects ? GS.passById(n.id) : GS.cityById(n.id);
-      if (!dyn || dyn.owner !== me) return;                  // 只能从己方节点出征
-      var path = MIL.routeTo(st, n.id, passId, me);
-      if (!path) return;
-      sources.push({
-        id: n.id, name: n.name, troops: dyn.troops,
-        days: MIL.routeDays(path), isPass: !!n.connects
-      });
-    });
-    sources.sort(function (a, b) { return a.days - b.days; });
-    return sources;
+    return MIL.sourcesTo(GS.getState(), passId, playerId());
   }
 
   function opButton(op, city) {
@@ -98,6 +106,7 @@
         if (!isPlayer) reason = city.name + ' 只连通 ' + (city.connects || '相邻城') + '：先取得其中一城（且与我方道路相通）才能攻打';
       }
     }
+    if (op.type === 'diplomacy') isPlayer = true;   // 外交是势力级动作：无需选中城池也可展开
     var enabled = op.enable && isPlayer;
     var b = document.createElement('button');
     b.type = 'button';
@@ -137,11 +146,15 @@
       (f.decreePoints < CMD.DECREE_MAX ? ' · 距恢复 ' + CMD.daysToRecover(f) + ' 日' : ' · 已满');
     hostEl.appendChild(p);
 
-    if (activeOp && city && (city.owner === playerId() || (activeOp === 'attack' && city.isPass))) {
+    // 外交面板是势力级（无需选中城池即可展开）；其余面板仍要求选中己方城池（敌关反向出兵除外）
+    if (activeOp && (activeOp === 'diplomacy' ||
+      (city && (city.owner === playerId() || (activeOp === 'attack' && city.isPass))))) {
       var detail = document.createElement('div');
       detail.className = 'op-detail';
       detail.innerHTML = buildDetail(activeOp, city, f);
       hostEl.appendChild(detail);
+      mountFaces(detail);                     // 武将名牌的像素头像在此挂载（innerHTML 承载不了 canvas）
+      if (activeOp === 'diplomacy') mountSprites(detail, 2);   // 外交面板的势力旗同源
       positionPick();
     }
   }
@@ -226,6 +239,78 @@
     '</div>';
   }
 
+  // ---------- 招揽面板（Wave 3 子批②，§3.7 人才系统）----------
+  // 视图态：面板分「任命三职 / 登用武将」两页，只活在 UI 里，绝不进 GameState（存档不带）
+  var talentTab = 'appoint';
+
+  /** 武将名牌五维串：一律读 CFG.TALENT 的字段序与简名，面板与校验脚本同一格式 */
+  function statLine(g) {
+    var S = CFG.TALENT.statShorts;
+    return CFG.TALENT.statKeys.map(function (k) { return S[k] + (g[k] || 0); }).join(' ');
+  }
+  /** 像素头像占位：由 mountFaces 换成 sprite 帧（12 位专属 key，其余 general 通用帧按势力换色，资产零新增） */
+  function faceTag(g) {
+    var kind = g.kind === 'civil' ? ' is-civil' : (g.kind === 'lord' ? ' is-lord' : '');
+    return '<i class="gen-face' + kind + '" data-face="' + (g.spriteKey || 'general') +
+      '" data-fac="' + (g.factionId || 'other') + '"></i>';
+  }
+  function mountFaces(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('.gen-face'), function (el) {
+      el.appendChild(PA.makeCanvas(el.getAttribute('data-face'), 2, el.getAttribute('data-fac') || 'other'));
+    });
+  }
+  function facName(id) { return (PA.FACTIONS[id] || {}).name || '群雄'; }
+  function statSum(g) { return TL.statSum(g); }
+
+  /** 任命页：一城三职并列，候选按该职主维降序取前 6（现任置顶，可解任；在他职者点选即迁任） */
+  function appointSection(city, f) {
+    var st = GS.getState(), T = TL, html = '';
+    CFG.TALENT.posts.forEach(function (post) {
+      var label = CFG.TALENT.postLabels[post], stat = CFG.TALENT.postStats[post];
+      var holder = T.postGeneral(st, city, post);
+      var pool = T.factionGenerals(f.id, st).filter(function (g) { return g.id !== (holder || {}).id; });
+      pool.sort(function (a, b) { return (b[stat] || 0) - (a[stat] || 0) || statSum(b) - statSum(a) || (a.id < b.id ? -1 : 1); });
+      var cands = pool.slice(0, 6);
+      html += '<div class="od-group">' + label + '<i>（主维 ' + CFG.TALENT.statLabels[stat] + ' · 现任 ' +
+        (holder ? holder.name : '未任命') + '）</i></div><div class="od-btns od-targets">' +
+        (holder ? '<button class="od-btn gen-btn is-active" data-act="appoint" data-post="' + post + '" data-general="">' +
+          faceTag(holder) + holder.name + '<i> ' + statLine(holder) + ' · 解任</i></button>' : '') +
+        cands.map(function (g) {
+          var away = g.post && g.cityId ? ' · 迁任（现 ' + MIL.nodeName(g.cityId) + CFG.TALENT.postLabels[g.post] + '）' : '';
+          return '<button class="od-btn gen-btn" data-act="appoint" data-post="' + post + '" data-general="' + g.id +
+            '" title="' + label + '：' + g.name + ' ' + statLine(g) + (g.skill ? ' · ' + g.skill : '') + '">' +
+            faceTag(g) + g.name + '<i> ' + statLine(g) + (g.skill ? ' · ' + g.skill : '') + away + '</i></button>';
+        }).join('') + '</div>';
+    });
+    return html;
+  }
+
+  /** 登用页：本城滞留的在野将 → 其他在野 → 别部在任（非敌对），率与金费一律取 Talent 的算式结果 */
+  function recruitSection(city, f) {
+    var st = GS.getState(), T = TL, day = st.clock.day;
+    var pool = (st.generals || []).filter(function (g) { return g.factionId !== f.id; });
+    function rank(g) { return g.home === city.id ? 0 : (g.factionId ? 2 : 1); }
+    pool.sort(function (a, b) { return rank(a) - rank(b) || statSum(b) - statSum(a) || (a.id < b.id ? -1 : 1); });
+    var html = '';
+    pool.slice(0, 8).forEach(function (g) {
+      var odds = T.recruitChance(st, f, g, city), chk = T.canRecruit(st, f, g, city);
+      var from = g.factionId ? facName(g.factionId) + '·' + (g.post ? MIL.nodeName(g.cityId) : '在任')
+        : (g.home ? '在野·' + MIL.nodeName(g.home) : '在野');
+      var tail = chk.ok ? '率 ' + Math.round(odds.p * 100) + '% · ' + fmt(T.goldCost(g)) + ' 金'
+        : (g.cooldownUntil > day ? '冷却至第 ' + g.cooldownUntil + ' 日' : chk.msg);
+      html += '<button class="od-btn gen-btn' + (chk.ok ? '' : ' is-off') + '" data-act="talent" data-general="' + g.id + '"' +
+        (chk.ok ? '' : ' disabled') + ' title="' + g.name + '：' + statLine(g) + ' · ' + from + ' · ' +
+        (chk.ok ? '登用率 ' + Math.round(odds.p * 100) + '%' : chk.msg) + '">' +
+        faceTag(g) + g.name + '<i> ' + from + ' · ' + tail + '</i></button>';
+    });
+    if (!pool.length) html = '<div class="od-hint">四方无待登用之士（别部在任且非敌对、或本域在野）。</div>';
+    var R = CFG.TALENT.recruit;
+    return html + '<div class="od-hint">成功率 = 基础 ' + Math.round(R.base * 100) + '% + 魅力差×' + R.charmDiff +
+      ' + 相性 ' + Math.round(R.compat * 100) + '% + 特技 − 忠诚/100×' + R.loyaltyK + ' + 军师智力/100×' + R.advisorBonus +
+      '（钳制 ' + Math.round(R.pMin * 100) + '~' + Math.round(R.pMax * 100) + '%）；金费按五维总和分档、无论成败即付，' +
+      '婉拒后 ' + R.cooldownDays + ' 日不得再试。与之为敌（关系 < ' + R.hostileBelow + '）不可挖其在任将。</div>';
+  }
+
   function buildDetail(op, city, f) {
     if (op === 'tax') {
       var cur = city.taxRate == null ? 10 : city.taxRate;
@@ -306,7 +391,7 @@
         if (selSrc) {
           var hint = '从 ' + selSrc.name + ' 行军 ' + selSrc.days + ' 日攻关（天险守势强：驻军战力 ' +
             Math.round(MIL.PARAMS.defPct * 100) + '% + ' + fmt(MIL.PARAMS.wallBonus) + '）；占领后走廊打通，可通行调兵。单次至少 ' + fmt(MIL.PARAMS.minTroops) + ' 兵。';
-          pickHtml = troopPicker(selSrc.troops, Math.round(selSrc.troops / 2), '出兵', 'data-srcmode="1"', hint, selSrc.name,
+          pickHtml = troopPicker(MIL.marchCapOf(GS.getState(), selSrc.id), Math.round(Math.min(selSrc.troops, MIL.marchCapOf(GS.getState(), selSrc.id)) / 2), '出兵', 'data-srcmode="1"', hint, selSrc.name,
             outlookBar(selSrc.id, city.id, Math.round(selSrc.troops / 2)));
         }
         var outP = '<div class="od-title">攻打 ' + city.name + '（守军 ' + city.troops + ' · 连通 ' + city.connects + ' · 政令点 ' + CMD.costOf('attack') + '）</div>' +
@@ -358,14 +443,8 @@
       targets.sort(function (a, b) { return a.days - b.days; });   // 组内近的在前
       if (!targets.length && !blocked.length) return '<div class="od-title">出兵</div><div class="od-hint">无可行军路线（全部要道被未占领的关隘阻断）。</div>';
 
-      // 分组渲染：标签染势力主色，空组跳过
-      var GROUPS = [
-        { fac: 'own',  label: '己方 · 调兵进驻', color: PA.PALETTE[PA.FACTIONS[playerId()].main] },
-        { fac: 'pass', label: '关隘 · 占领通行', color: null },
-        { fac: 'shu',  label: PA.FACTIONS.shu.name + ' · 攻打', color: PA.PALETTE[PA.FACTIONS.shu.main] },
-        { fac: 'wu',   label: PA.FACTIONS.wu.name + ' · 攻打',  color: PA.PALETTE[PA.FACTIONS.wu.main] },
-        { fac: 'other', label: '其他 · 攻打',   color: null }
-      ];
+      // 分组渲染：标签染势力主色，空组跳过（分组表由势力表派生，见 attackGroups）
+      var GROUPS = attackGroups();
       var sel = null;
       targets.forEach(function (t) { if (t.id === attackTarget) sel = t; });
       var tHtml = '';
@@ -388,7 +467,10 @@
       if (sel) {
         var isGarrison = sel.mine;
         var isPassTgt = sel.isPass;
-        var half = Math.round(city.troops / 2);
+        // Wave 3 子批②：委任指挥后单路带兵受统御约束，上限与 military.march 校验同一个数（面板不另算）
+        var cap = MIL.marchCapOf(GS.getState(), city.id);
+        var lead = TL.generalById((GS.cityById(city.id) || {}).commanderId, GS.getState());
+        var half = Math.min(Math.round(city.troops / 2), cap);
         var hint = isPassTgt
           ? (isGarrison
             ? '行军 ' + sel.days + ' 日进驻关隘，抵达后并入守军驻防。单次至少 ' + fmt(MIL.PARAMS.minTroops) + ' 兵。'
@@ -399,7 +481,10 @@
             : '行军 ' + sel.days + ' 日抵达；战力占优当日破城，差一档则转入围城相持，守军有城墙则守势 +' + fmt(MIL.PARAMS.wallBonus) +
               '。出征即扣兵，败退残部约半数归城。单次至少 ' + fmt(MIL.PARAMS.minTroops) + ' 兵。';
         var label = isPassTgt ? '占关' : (isGarrison ? '调兵' : '出兵');
-        pickHtml = troopPicker(city.troops, half, label, 'data-custom="1"', hint, sel.name,
+        pickHtml = troopPicker(Math.min(city.troops, cap), half, label, 'data-custom="1"',
+          hint + (lead ? '<br><b>指挥 ' + lead.name + '</b>（统御 ' + lead.command + '）：本路带兵上限 ' + fmt(Math.min(city.troops, cap)) +
+            '，战力 ×' + (MIL.atkMultOf(lead.id, GS.getState())).toFixed(2) + '。'
+            : '<br><b>未设指挥</b>：本路不限兵力，但出征战力与守御均无武将加成（招揽 → 任命指挥）。'), sel.name,
           isGarrison ? '' : outlookBar(city.id, sel.id, half));
       }
       var out = '<div class="od-title">出兵（' + (city.isPass ? '驻军 ' : '城内 ') + city.troops + ' 兵 · 政令点 ' + CMD.costOf('attack') + '）</div>' +
@@ -409,7 +494,76 @@
       }
       return out;
     }
+    if (op === 'talent') {
+      var st = GS.getState(), roster = TL.factionGenerals(playerId(), st);
+      var inpost = roster.filter(function (g) { return g.post; }).length;
+      var free = (st.generals || []).filter(function (g) { return !g.factionId; }).length;
+      var tabs = [['appoint', '任命三职'], ['recruit', '登用武将']].map(function (t) {
+        return '<button class="od-btn' + (talentTab === t[0] ? ' is-active' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>';
+      }).join('');
+      return '<div class="od-title">招揽 · ' + MIL.nodeName(city.id) + '（金 ' + fmt(f.gold) + ' · 政令点 任命 ' +
+        CMD.costOf('appoint') + ' / 登用 ' + CMD.costOf('talent') + '）</div>' +
+        '<div class="od-btns">' + tabs + '</div>' +
+        '<div class="od-targets">' + (talentTab === 'recruit' ? recruitSection(city, f) : appointSection(city, f)) +
+        '<div class="od-hint">麾下 ' + roster.length + ' 将（在任 ' + inpost + '）· 天下在野 ' + free +
+        ' 人。一城三职、一职一将：点已在他职者即迁任（原职空出），点现任名牌即解任；解任只失任，武将仍在本势力。</div></div>';
+    }
+    if (op === 'diplomacy') return dipSection(f);
     return '';
+  }
+
+  /**
+   * 外交面板（Wave 3 子批③ · §3.7）：逐家列关系值与态势标签，动作按钮一律经 CMD.issue('diplomacy')。
+   * 状态、阈值、价目全读 CFG.DIPLOMACY 与 Diplomacy 的判定函数——面板不自行算第二套数（呈现与逻辑同源）。
+   */
+  function dipSection(f) {
+    var s = GS.getState(), D = DP.PARAMS, pid = f.id, rows = '';
+    (s.factions || []).forEach(function (o) {
+      if (o.id === pid) return;
+      var r = DP.rel(pid, o.id, s), key = DP.statusOf(pid, o.id, s), left = DP.truceLeft(pid, o.id, s);
+      var wars = (s.factions || []).filter(function (x) {
+        return x.id !== pid && x.id !== o.id && DP.isAtWar(pid, x.id, s);
+      });
+      var foe = wars.length === 1 ? wars[0].id : null;
+      var tips = {
+        war: key === 'ally' ? '撕毁盟约公开宣战，关系一步跌到 ' + D.betraySet + '（背盟比宣战更难修复）'
+          : '公开宣战，关系定为 ' + D.warSet + '（低于 ' + D.warBelow + ' 即交兵，其属将不再放人）',
+        truce: '出金议和：关系回 ' + D.truceSet + '，' + D.truceDays + ' 日内互不攻击',
+        gift: '赠金帛修好，关系 +' + D.gain.gift + '（累到 ' + D.allyMin + ' 方可结盟）',
+        alliance: '结盟线 ' + D.allyMin + '：达成后关系 ' + D.allySet + '，两家 AI 互不攻击',
+        request: '请盟友对 ' + (foe ? facName(foe) : '某邦') + ' 出兵，盟约 +' + D.gain.request + '，' + D.focusDays + ' 日内有效'
+      };
+      var acts = [];
+      function act(a, label, gold) {
+        var off = '';
+        if (a === 'alliance' && r < D.allyMin) off = '关系 ' + r + '，未达结盟线 ' + D.allyMin;
+        if (a === 'request' && !foe) off = wars.length ? '请先在出兵面板与某邦交兵' : '当前无交兵对象，无兵可请';
+        if (!off && gold && f.gold < gold) off = '金币不足（需 ' + fmt(gold) + '）';
+        acts.push('<button class="od-btn' + (off ? ' dip-off' : '') + '" data-dip="' + a + '" data-dip-target="' + o.id + '"' +
+          (foe ? ' data-dip-foe="' + foe + '"' : '') + (off ? ' disabled' : '') + ' title="' + tips[a] + '">' +
+          label + (off ? '（' + off + '）' : '') + '</button>');
+      }
+      DP.availableActions(pid, o.id, s).forEach(function (a) {
+        if (a === 'war') act('war', (key === 'ally' ? '背盟宣战 ' : '宣战 ') + CMD.costOf('diplomacy') + ' 政令', 0);
+        else if (a === 'truce') act('truce', '停战 ' + fmt(D.cost.truceGold) + ' 金', D.cost.truceGold);
+        else if (a === 'gift') act('gift', '赠礼 ' + fmt(D.cost.giftGold) + ' 金 +' + D.gain.gift, D.cost.giftGold);
+        else if (a === 'alliance') act('alliance', '结盟 ' + CMD.costOf('diplomacy') + ' 政令', 0);
+        else if (a === 'request') act('request', '请兵攻 ' + (foe ? facName(foe) : '敌') + ' ' + fmt(D.cost.requestGold) + ' 金', D.cost.requestGold);
+      });
+      rows += '<div class="dip-row"><i class="dip-flag" data-sprite="flag" data-faction="' + o.id + '"></i>' +
+        '<div class="dip-info"><b>' + facName(o.id) + '</b>' +
+        '<span class="dip-tag is-' + key + '">' + DP.STATUS_LABEL[key] + '</span>' +
+        '<i class="dip-rel">关系 ' + r + (left ? ' · 停战余 ' + left + ' 日' : '') + '</i>' +
+        '<div class="dip-sub">城 ' + (s.cities || []).filter(function (c) { return c.owner === o.id; }).length +
+        ' · 兵 ' + fmt((s.cities || []).reduce(function (n, c) { return c.owner === o.id ? n + (c.troops || 0) : n; }, 0)) +
+        '（夺其城 ' + D.captureDrop + '、挖其将 ' + D.poachDrop + '）</div></div>' +
+        '<div class="od-btns dip-acts">' + acts.join('') + '</div></div>';
+    });
+    return '<div class="od-title">外交 · 邦交态势（金 ' + fmt(f.gold) + ' · 政令点 ' + CMD.costOf('diplomacy') + '/次）</div>' +
+      '<div class="od-targets">' + rows +
+      '<div class="od-hint">关系 −100~100：≤ ' + D.warBelow + ' 即交兵（其在任将不再供挖角）、≥ ' + D.allyMin +
+      ' 可正式结盟（盟成定为 ' + D.allySet + '，赠礼堆到 ' + D.allySet + ' 以上同样算同盟），盟成后两家 AI 互不攻击并可请兵；' +
+      '停战 ' + D.truceDays + ' 日、赠礼 +' + D.gain.gift + ' 点是关系唯一的上行通道。攻打盟友或撕毁停战即背盟，关系直落 ' + D.betraySet + '。</div></div>';
   }
 
   function onOpsClick(e) {
@@ -436,6 +590,21 @@
       renderOpsPanel();
       return;
     }
+    // 招揽面板翻页（任命 / 登用）：视图态，不触发任何指令
+    var tab = btn.getAttribute('data-tab');
+    if (tab) { talentTab = tab; renderOpsPanel(); return; }
+    // 外交面板动作（Wave 3 子批③）：势力级指令，与是否选中城池无关
+    var dip = btn.getAttribute('data-dip');
+    if (dip) {
+      var dr = CMD.issue('diplomacy', {
+        action: dip,
+        target: btn.getAttribute('data-dip-target'),
+        foe: btn.getAttribute('data-dip-foe') || null
+      });
+      toast(dr.msg || (dr.ok ? '外交指令已下达' : '外交指令未生效'));
+      if (dr.ok) { global.Prototype.renderTopbar(); renderOpsPanel(); }
+      return;
+    }
     // 敌关反向出兵：点选己方出发节点（不出兵只选中）
     var src = btn.getAttribute('data-src');
     if (src) {
@@ -459,6 +628,8 @@
     if (btn.hasAttribute('data-type')) params.type = btn.getAttribute('data-type');
     if (btn.hasAttribute('data-amount')) params.amount = +btn.getAttribute('data-amount');
     if (btn.hasAttribute('data-level')) params.level = +btn.getAttribute('data-level');   // 防守三档
+    if (btn.hasAttribute('data-general')) params.generalId = btn.getAttribute('data-general') || null;  // 招揽：登用对象 / 任命对象（空 = 解任）
+    if (btn.hasAttribute('data-post')) params.post = btn.getAttribute('data-post');                     // 招揽：太守 / 军师 / 指挥
     if (act === 'attack') {
       var cur = currentSource();
       var rev = cur && cur.isPass && cur.owner !== playerId();
@@ -514,6 +685,9 @@
     if (menuHost) menuHost.addEventListener('click', onMenuClick);
     resultHost = document.getElementById('resultMask');
     if (resultHost) resultHost.addEventListener('click', onMenuClick);
+    // 帮助层图例与操作图标：产物里只是占位，开局挂一次真实像素帧（与地图同源）
+    var helpEl = document.getElementById('helpMask');
+    if (helpEl) mountSprites(helpEl, 1);
     // Wave 5：旬事件浮层（新事件与每日推进都刷新，逾期托管后自动收起）+ 里程碑达成播报
     evtHost = document.getElementById('evtPanel');
     if (evtHost) evtHost.addEventListener('click', onEventClick);
@@ -560,6 +734,19 @@
     ctx.imageSmoothingEnabled = false;
     new PAnim.Animator('flag', factionId).draw(ctx, -3 * scale, 0, scale);
     return c;
+  }
+
+  /** 占位元素换像素帧：flag 走动画首帧（S 表无此键），其余走 PixelArt 帧表；势力色与地图同源 */
+  function mountSprites(root, scale) {
+    Array.prototype.forEach.call(root.querySelectorAll('[data-sprite]'), function (holder) {
+      var fac = holder.getAttribute('data-faction');
+      var c = holder.getAttribute('data-sprite') === 'flag'
+        ? flagCanvas(fac, scale)
+        : PA.makeCanvas(holder.getAttribute('data-sprite'), scale, fac || null, PA.PALETTE['6']);
+      c.className = 'px-canvas sprite-thumb';
+      holder.innerHTML = '';
+      holder.appendChild(c);
+    });
   }
 
   /** 标题画面远景：山峦 + 城寨 + 三面旗 + 武将部队，零图片文件 */
@@ -837,12 +1024,7 @@
         '<button class="px-btn rs-menu" data-menu="menu">回主菜单</button>' +
       '</div>' +
     '</div>';
-    Array.prototype.forEach.call(res.querySelectorAll('.rs-flag'), function (holder) {
-      var c = PA.makeCanvas('flag', 2, holder.getAttribute('data-faction'), PA.PALETTE['6']);
-      c.className = "px-canvas";
-      holder.innerHTML = '';
-      holder.appendChild(c);
-    });
+    mountSprites(res, 2);   // 势力旗走动画首帧，与主菜单/地图同源
     res.classList.add('open');
   }
 
@@ -868,6 +1050,8 @@
     if (!list.length || !s || s.status !== 'playing') { el.classList.remove('open'); el.innerHTML = ''; return; }
     var ev = list[0];
     var left = (global.Events.PARAMS.autoAfterDays || 3) - (s.clock.day - ev.day);
+    // Wave 3 子批②：该城若任命军师，兜底处置不再写死默认选项——弹窗标出贤策与采纳率（数值全来自 Events.advice）
+    var adv = global.Events.advice ? global.Events.advice(ev) : null;
     el.innerHTML =
       '<div class="evt-head"><span class="evt-name">' + ev.name + '</span>' +
         '<span class="evt-meta">第 ' + ev.day + ' 日 · ' + ev.cityName + '</span>' +
@@ -877,9 +1061,13 @@
         var brief = optionBrief(o);
         return '<button class="px-btn evt-opt" data-ev="' + ev.id + '" data-opt="' + i + '">' +
           '<b>' + o.text + '</b>' + (brief ? '<em>' + brief + '</em>' : '') +
-          (o.default ? '<i class="evt-def">默认</i>' : '') + '</button>';
+          (adv && adv.idx === i ? '<i class="evt-adv">军师' + adv.advisor + '建议' + (adv.idx === adv.defaultIdx ? '（同默认）' : '') + '</i>'
+            : (o.default ? '<i class="evt-def">默认</i>' : '')) + '</button>';
       }).join('') + '</div>' +
-      '<div class="evt-foot"><span>不处置将于 ' + Math.max(0, left) + ' 日后按默认了结</span>' +
+      '<div class="evt-foot"><span>' + (adv
+        ? '不处置将于 ' + Math.max(0, left) + ' 日后由军师 ' + adv.advisor + '（智 ' + adv.intelligence +
+          (adv.skill ? ' · ' + adv.skill : '') + '）代为主持 · 贤策采纳率 ' + adv.chance + '%'
+        : '不处置将于 ' + Math.max(0, left) + ' 日后按默认了结') + '</span>' +
         '<button class="evt-skip" data-ev-skip="1">全部忽略</button></div>';
     el.classList.add('open');
   }
@@ -915,6 +1103,8 @@
   global.ViewUI = {
     init: init,
     renderOpsPanel: renderOpsPanel,
+    // 只读派生表：出兵目标分组（回归脚本据此断言分组来自势力表，不写死敌国）
+    attackGroups: attackGroups,
     renderEventPanel: renderEventPanel,
     renderMenu: renderMenu,
     startGame: startGame,
