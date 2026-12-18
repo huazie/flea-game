@@ -155,6 +155,7 @@
       hostEl.appendChild(detail);
       mountFaces(detail);                     // 武将名牌的像素头像在此挂载（innerHTML 承载不了 canvas）
       if (activeOp === 'diplomacy') mountSprites(detail, 2);   // 外交面板的势力旗同源
+      positionGenDetail();
       positionPick();
     }
   }
@@ -179,6 +180,28 @@
     }
     var anchor = lastInRow.nextSibling;
     if (anchor !== pick) targets.insertBefore(pick, anchor);
+  }
+
+  /**
+   * 招揽面板的武将详情块与出兵面板兵数模块同一口径：插到被点名牌所在那一行的末尾，
+   * 作为块级元素自然排在该行正下方、左对齐撑满容器，同行其余名牌原地不动。
+   */
+  function positionGenDetail() {
+    if (!hostEl) return;
+    var det = hostEl.querySelector('.gen-detail');
+    if (!det) return;
+    var targets = det.parentNode;
+    var active = targets.querySelector('.gen-btn.is-active');
+    if (!active) return;
+    targets.removeChild(det);              // 详情块整行独占，留在流内会把同行后续名牌挤到下一行，量行前先脱流
+    var rowTop = active.offsetTop;
+    var kids = targets.children;
+    var lastInRow = active;
+    for (var i = 0; i < kids.length; i++) {
+      if (kids[i].nodeName === 'BUTTON' && kids[i].offsetTop === rowTop) lastInRow = kids[i];
+    }
+    if (lastInRow.nextSibling) targets.insertBefore(det, lastInRow.nextSibling);
+    else targets.appendChild(det);
   }
 
   /**
@@ -242,6 +265,8 @@
   // ---------- 招揽面板（Wave 3 子批②，§3.7 人才系统）----------
   // 视图态：面板分「任命三职 / 登用武将」两页，只活在 UI 里，绝不进 GameState（存档不带）
   var talentTab = 'appoint';
+  // 视图态：点开看详情的那一行（ap:职:将 / un:职 / rc:将），翻页与换城即清
+  var genSel = '';
 
   /** 武将名牌五维串：一律读 CFG.TALENT 的字段序与简名，面板与校验脚本同一格式 */
   function statLine(g) {
@@ -262,6 +287,30 @@
   function facName(id) { return (PA.FACTIONS[id] || {}).name || '群雄'; }
   function statSum(g) { return TL.statSum(g); }
 
+  /**
+   * 武将行：只排头像与姓名。五维、特技、归属与后果一律写进 title（PC 悬浮即看）
+   * 与点开后的详情块（手机无悬浮，先看清再按确认），同一份串两处复用，不写第二套文案。
+   */
+  function genBtn(key, g, tip, off) {
+    return '<button class="od-btn gen-btn' + (genSel === key ? ' is-active' : '') + (off ? ' is-off' : '') +
+      '" data-gen="' + key + '" title="' + tip + '">' + faceTag(g) + g.name + '</button>';
+  }
+  /** 详情块：仅选中行展开，内含下指令的确认按钮与收起按钮（两步交互，指令仍走原 Command 路径） */
+  function genDetail(key, tip, label, off) {
+    if (genSel !== key) return '';
+    return '<div class="gen-detail"><span class="gd-tip">' + tip + '</span><div class="gd-acts">' +
+      '<button class="od-btn gd-ok" data-confirm="' + key + '"' + (off ? ' disabled' : '') + '>' + label + '</button>' +
+      '<button class="od-btn" data-gen="' + key + '">收起</button></div></div>';
+  }
+  /** 键 → 指令参数（确认按钮据此发令，与旧版一行一令的入参完全一致） */
+  function genPlan(key, cityId) {
+    var p = key.split(':');
+    if (p[0] === 'ap') return { act: 'appoint', params: { cityId: cityId, post: p[1], generalId: p[2] } };
+    if (p[0] === 'un') return { act: 'appoint', params: { cityId: cityId, post: p[1], generalId: null } };
+    if (p[0] === 'rc') return { act: 'talent', params: { cityId: cityId, generalId: p[1] } };
+    return null;
+  }
+
   /** 任命页：一城三职并列，候选按该职主维降序取前 6（现任置顶，可解任；在他职者点选即迁任） */
   function appointSection(city, f) {
     var st = GS.getState(), T = TL, html = '';
@@ -271,21 +320,27 @@
       var pool = T.factionGenerals(f.id, st).filter(function (g) { return g.id !== (holder || {}).id; });
       pool.sort(function (a, b) { return (b[stat] || 0) - (a[stat] || 0) || statSum(b) - statSum(a) || (a.id < b.id ? -1 : 1); });
       var cands = pool.slice(0, 6);
+      var rows = '';
+      if (holder) {
+        var unKey = 'un:' + post;
+        var unTip = label + '现任：' + holder.name + ' ' + statLine(holder) +
+          (holder.skill ? ' · ' + holder.skill : '') + ' · 点确认解任（只失任，仍在本势力）';
+        rows += genBtn(unKey, holder, unTip) + genDetail(unKey, unTip, '解任 ' + holder.name);
+      }
+      rows += cands.map(function (g) {
+        var away = g.post && g.cityId ? ' · 迁任（现 ' + MIL.nodeName(g.cityId) + CFG.TALENT.postLabels[g.post] + '）' : '';
+        var tip = label + '：' + g.name + ' ' + statLine(g) + (g.skill ? ' · ' + g.skill : '') +
+          ' · 主维' + CFG.TALENT.statLabels[stat] + ' ' + (g[stat] || 0) + away;
+        var key = 'ap:' + post + ':' + g.id;
+        return genBtn(key, g, tip) + genDetail(key, tip, '任命 ' + g.name + ' 为 ' + label);
+      }).join('');
       html += '<div class="od-group">' + label + '<i>（主维 ' + CFG.TALENT.statLabels[stat] + ' · 现任 ' +
-        (holder ? holder.name : '未任命') + '）</i></div><div class="od-btns od-targets">' +
-        (holder ? '<button class="od-btn gen-btn is-active" data-act="appoint" data-post="' + post + '" data-general="">' +
-          faceTag(holder) + holder.name + '<i> ' + statLine(holder) + ' · 解任</i></button>' : '') +
-        cands.map(function (g) {
-          var away = g.post && g.cityId ? ' · 迁任（现 ' + MIL.nodeName(g.cityId) + CFG.TALENT.postLabels[g.post] + '）' : '';
-          return '<button class="od-btn gen-btn" data-act="appoint" data-post="' + post + '" data-general="' + g.id +
-            '" title="' + label + '：' + g.name + ' ' + statLine(g) + (g.skill ? ' · ' + g.skill : '') + '">' +
-            faceTag(g) + g.name + '<i> ' + statLine(g) + (g.skill ? ' · ' + g.skill : '') + away + '</i></button>';
-        }).join('') + '</div>';
+        (holder ? holder.name : '未任命') + '）</i></div><div class="od-btns od-targets">' + rows + '</div>';
     });
     return html;
   }
 
-  /** 登用页：本城滞留的在野将 → 其他在野 → 别部在任（非敌对），率与金费一律取 Talent 的算式结果 */
+  /** 登用页：本城滞留的在野将 → 其他在野 → 别部在任，率与金费一律取 Talent 的算式结果 */
   function recruitSection(city, f) {
     var st = GS.getState(), T = TL, day = st.clock.day;
     var pool = (st.generals || []).filter(function (g) { return g.factionId !== f.id; });
@@ -294,18 +349,18 @@
     var html = '';
     pool.slice(0, 8).forEach(function (g) {
       var odds = T.recruitChance(st, f, g, city), chk = T.canRecruit(st, f, g, city);
-      var from = g.factionId ? facName(g.factionId) + '·' + (g.post ? MIL.nodeName(g.cityId) : '在任')
+      var from = g.factionId ? facName(g.factionId) + '·' + (g.post ? MIL.nodeName(g.cityId) + CFG.TALENT.postLabels[g.post] : '在任')
         : (g.home ? '在野·' + MIL.nodeName(g.home) : '在野');
       var tail = chk.ok ? '率 ' + Math.round(odds.p * 100) + '% · ' + fmt(T.goldCost(g)) + ' 金'
         : (g.cooldownUntil > day ? '冷却至第 ' + g.cooldownUntil + ' 日' : chk.msg);
-      html += '<button class="od-btn gen-btn' + (chk.ok ? '' : ' is-off') + '" data-act="talent" data-general="' + g.id + '"' +
-        (chk.ok ? '' : ' disabled') + ' title="' + g.name + '：' + statLine(g) + ' · ' + from + ' · ' +
-        (chk.ok ? '登用率 ' + Math.round(odds.p * 100) + '%' : chk.msg) + '">' +
-        faceTag(g) + g.name + '<i> ' + from + ' · ' + tail + '</i></button>';
+      var tip = g.name + ' ' + statLine(g) + (g.skill ? ' · ' + g.skill : '') + ' · ' + from + ' · ' + tail;
+      var key = 'rc:' + g.id;
+      html += genBtn(key, g, tip, !chk.ok) +
+        genDetail(key, tip, chk.ok ? '登用 ' + g.name + '（' + fmt(T.goldCost(g)) + ' 金）' : tail, !chk.ok);
     });
-    if (!pool.length) html = '<div class="od-hint">四方无待登用之士（别部在任且非敌对、或本域在野）。</div>';
+    if (!pool.length) html = '<div class="od-hint">四方无待登用之士（本势力之外已无武将）。</div>';
     var R = CFG.TALENT.recruit;
-    return html + '<div class="od-hint">成功率 = 基础 ' + Math.round(R.base * 100) + '% + 魅力差×' + R.charmDiff +
+    return html + '<div class="od-hint">点武将看五维与登用率，再按确认才下令。成功率 = 基础 ' + Math.round(R.base * 100) + '% + 魅力差×' + R.charmDiff +
       ' + 相性 ' + Math.round(R.compat * 100) + '% + 特技 − 忠诚/100×' + R.loyaltyK + ' + 军师智力/100×' + R.advisorBonus +
       '（钳制 ' + Math.round(R.pMin * 100) + '~' + Math.round(R.pMax * 100) + '%）；金费按五维总和分档、无论成败即付，' +
       '婉拒后 ' + R.cooldownDays + ' 日不得再试。与之为敌（关系 < ' + R.hostileBelow + '）不可挖其在任将。</div>';
@@ -506,7 +561,8 @@
         '<div class="od-btns">' + tabs + '</div>' +
         '<div class="od-targets">' + (talentTab === 'recruit' ? recruitSection(city, f) : appointSection(city, f)) +
         '<div class="od-hint">麾下 ' + roster.length + ' 将（在任 ' + inpost + '）· 天下在野 ' + free +
-        ' 人。一城三职、一职一将：点已在他职者即迁任（原职空出），点现任名牌即解任；解任只失任，武将仍在本势力。</div></div>';
+        ' 人。一城三职、一职一将：武将行只显示头像与姓名，PC 悬浮或手机点开即看五维与后果，' +
+        '再按确认才下令（已在他职者确认即迁任、现任确认即解任；解任只失任，武将仍在本势力）。</div></div>';
     }
     if (op === 'diplomacy') return dipSection(f);
     return '';
@@ -580,6 +636,7 @@
     if (op) {
       activeOp = (activeOp === op) ? null : op;
       if (op !== 'attack') { attackTarget = null; attackSrc = null; }  // 换操作面板时清目标；进攻面板保留便于反复出兵
+      genSel = '';                                                     // 换面板时收起武将详情
       renderOpsPanel();
       return;
     }
@@ -592,7 +649,21 @@
     }
     // 招揽面板翻页（任命 / 登用）：视图态，不触发任何指令
     var tab = btn.getAttribute('data-tab');
-    if (tab) { talentTab = tab; renderOpsPanel(); return; }
+    if (tab) { talentTab = tab; genSel = ''; renderOpsPanel(); return; }
+    // 招揽面板：点武将行只展开详情（五维与后果），不发指令
+    var gen = btn.getAttribute('data-gen');
+    if (gen) { genSel = (genSel === gen) ? '' : gen; renderOpsPanel(); return; }
+    // 招揽面板：详情块里的确认按钮才真正下指令（参数与原一行一令完全一致）
+    var conf = btn.getAttribute('data-confirm');
+    if (conf) {
+      var gcity = currentSource();
+      var plan = gcity ? genPlan(conf, gcity.id) : null;
+      if (!plan) return;
+      var gr = CMD.issue(plan.act, plan.params);
+      toast(gr.msg || (gr.ok ? '指令已下达' : '指令未生效'));
+      if (gr.ok) { genSel = ''; global.Prototype.renderTopbar(); renderOpsPanel(); }
+      return;
+    }
     // 外交面板动作（Wave 3 子批③）：势力级指令，与是否选中城池无关
     var dip = btn.getAttribute('data-dip');
     if (dip) {
@@ -628,8 +699,6 @@
     if (btn.hasAttribute('data-type')) params.type = btn.getAttribute('data-type');
     if (btn.hasAttribute('data-amount')) params.amount = +btn.getAttribute('data-amount');
     if (btn.hasAttribute('data-level')) params.level = +btn.getAttribute('data-level');   // 防守三档
-    if (btn.hasAttribute('data-general')) params.generalId = btn.getAttribute('data-general') || null;  // 招揽：登用对象 / 任命对象（空 = 解任）
-    if (btn.hasAttribute('data-post')) params.post = btn.getAttribute('data-post');                     // 招揽：太守 / 军师 / 指挥
     if (act === 'attack') {
       var cur = currentSource();
       var rev = cur && cur.isPass && cur.owner !== playerId();
@@ -677,7 +746,7 @@
     GS.on('faction:changed', renderOpsPanel);
     // 点选城池后刷新操作面板（含政令点）；换城清进攻目标与反向出发节点
     if (global.Prototype) {
-      global.Prototype.setSelectHook(function () { activeOp = null; attackTarget = null; attackSrc = null; renderOpsPanel(); });
+      global.Prototype.setSelectHook(function () { activeOp = null; attackTarget = null; attackSrc = null; genSel = ''; renderOpsPanel(); });
     }
     // Wave 4：主菜单 / 结算界面（结算按钮在 #resultMask，与菜单共用同一委托）
     GS.on('game:over', showResult);
