@@ -71,7 +71,7 @@ ok('开降不靠围城自然达成（须民心先受创，久围只是压最后�
   '满围民心 ' + (CFG.STARTING.morale - SP.moraleDailyDrop * SP.maxDays) + ' > ' + SP.surrenderMorale);
 ok('时间站在攻方一边：守军日损 > 攻方日损', SP.defDailyLossPct > SP.atkDailyLossPct);
 ok('FX.siegeMs 是特效时长（短于一日），与 SIEGE 规则不同层', FX.siegeMs < CFG.CLOCK.dayMs, FX.siegeMs + 'ms < ' + CFG.CLOCK.dayMs + 'ms');
-eq('stateVersion 随 siege 字段升到 4', CFG.STARTING.stateVersion, 4);
+eq('stateVersion 随 siege 字段升到 4 后由 Wave 3 升 5', CFG.STARTING.stateVersion, 5);
 var s0 = reset();
 ok('新局每城 siege 初始为 null', s0.cities.every(function (c) { return c.siege === null; }));
 ok('新局无围军（armies 空）', s0.armies.length === 0);
@@ -516,12 +516,28 @@ s = reset(); s.clock.day = 4;
 arrive(s, 'xiangyang', 'jiangling', 'wei', 45000, 4);
 MIL.settleMarch(s);
 eq('出发城非己方走廊不可达 → null', MIL.reliefOutlook(s, 'jiangling', 'chengdu', 5000), null);
+// 出发节点为己方**关隘**、途中还要过己方城池：归属一律问 nodeOwner，不再因 cityById 落空判不可达
+s = reset(); s.clock.day = 4;
+GS.passById('yangping').owner = 'shu';
+var cd = city('chengdu');
+s.armies.push({ id: 'sgp', owner: 'wei', fromId: 'changan', toId: 'chengdu', to: 'chengdu',
+  troops: 26000, path: ['changan', 'yangping', 'hanzhong', 'chengdu'], progress: 1, phase: 'siege', eta: 9 });
+cd.siege = { since: 4, wallLeft: 1, riot: false };
+var donors = MIL.sourcesTo(s, 'chengdu', 'shu');
+ok('驰援出发节点含己方已占关隘（走廊另一侧的城也算得上）',
+  donors.some(function (d) { return d.id === 'yangping' && d.isPass; }),
+  donors.map(function (d) { return d.name + ' ' + d.days + '日'; }).join(' / '));
+var roPass = MIL.reliefOutlook(s, 'chengdu', 'yangping', null);
+ok('从关隘跨两跳驰援有结论（出发节点归属走 nodeOwner，不再恒 null）',
+  !!roPass && roPass.arrive >= 2, roPass ? 'arrive ' + roPass.arrive + ' 日' : 'null');
 
 // ---------------------------------------------------------------- 13. 补丁接线
 section('13. 民变/开降/争城与 AI 解围的接线（源码文本）');
 var protoSrc2 = src('js/prototype.js'), vmSrc2 = src('js/view-map.js'), biSrc2 = src('tools/build-index.js');
 ok('AI 解围改走 reliefOutlook 预判', /Military\.reliefOutlook/.test(protoSrc2) && /ro\.lifts/.test(protoSrc2));
 ok('AI 解围赶在围城结束之前才派兵', /ro\.arrive\s*>\s*ro\.daysLeft/.test(protoSrc2));
+ok('AI 解围出发节点走军事层 sourcesTo（城池与已占关隘都算）',
+  /Military\.sourcesTo\(GS_STATE, def\.id, factionId\)/.test(protoSrc2));
 ok('AI 压不退时改就地设防（不白送兵力）', /Command\.issue\('defend'/.test(protoSrc2) && /无力压退/.test(protoSrc2));
 ok('民变在地图上是自发牌（不画攻守对峙）', /f\.kind !== 'riot'/.test(vmSrc2) && /'riot'\s*\?\s*'民变'/.test(vmSrc2));
 ok('开降复用 capture 表现并改写战果条', /f\.via === 'surrender' \? '开降'/.test(vmSrc2) && /KIND_RANK[^}]*riot/.test(vmSrc2));
