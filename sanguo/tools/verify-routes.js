@@ -1,10 +1,12 @@
 /**
  * 路网一致性审计（Node 纯逻辑，无 DOM）
  * 用法：node tools/verify-routes.js  （在 sanguo/ 目录下执行）
- * 目的：地图道路（视觉）与可出兵边（逻辑）必须同源同集；关隘「连接」文案由 link 派生。
+ * 目的：地图道路（视觉）与可出兵边（逻辑）必须同源同集；关隘「连接」文案由 link 派生；
+ *      占关后的走廊目标既要进 AI 决策集，也要在出兵面板有组可渲染（否则玩家看不见新目标）。
  * 输出：先打印诊断（幽灵相邻 / 缺路 / 文案漂移），再做断言。
  */
 'use strict';
+var fs = require('fs'), path = require('path');
 require('../js/game-config.js');
 require('../js/pixel-art.js');
 require('../js/game-data.js');
@@ -12,8 +14,13 @@ require('../js/game-state.js');
 require('../js/command.js');
 require('../js/systems/economy.js');
 require('../js/systems/military.js');
+require('../js/pixel-anim.js');
+require('../js/systems/talent.js');
+require('../js/systems/diplomacy.js');
+require('../js/view-ui.js');          // 只取 attackGroups 这一处纯派生逻辑，不触发渲染
 
 var CFG = global.GameConfig, GD = global.GameData, MIL = global.Military, GS = global.GameState;
+var UI = global.ViewUI;
 var pass = 0, fail = 0;
 
 function ok(desc, cond, extra) {
@@ -230,6 +237,93 @@ CFG.PASS_DEFS.forEach(function (p) {
     via > 0 && (gate ? (around < 0 || around >= via + 8) : around > via),
     '经关 ' + via + ' 日 / 绕行 ' + (around < 0 ? '不通' : around + ' 日'));
 });
+
+// ---------------------------------------------------------------- 诊断 8 夺关后的可出兵目标集
+section('诊断 8 · 夺关后的可出兵目标（AI 扩张集 = 出兵面板可达集）');
+// 走廊门户被自家拿下之后，关后敌城必须立刻进入可出兵目标——按城池 neighbors 一跳取目标会漏：
+// 该关刚变己方被排除，关后城又与该城不相邻，于是「占完阳平关再也打不到长安」。
+function corridorState(passId, owner) {
+  var s = GS.createInitialState('wei');
+  s.passes.forEach(function (p) { p.owner = p.id === passId ? owner : null; });
+  return s;
+}
+var CORRIDOR = [
+  { pass: 'yangping', fan: 'shu', from: 'hanzhong', beyond: 'changan' },
+  { pass: 'ruxu',     fan: 'wei', from: 'xiapi',    beyond: 'jianye' },
+  { pass: 'xiling',   fan: 'shu', from: 'yongan',   beyond: 'jiangling' }
+];
+CORRIDOR.forEach(function (c) {
+  var open = corridorState(c.pass, c.fan), shut = corridorState(c.pass, null);
+  var pathOpen = MIL.routeTo(open, c.from, c.beyond, c.fan);
+  var optsOpen = MIL.attackOptions(open, c.fan).filter(function (o) { return o.toId === c.beyond; });
+  var optsShut = MIL.attackOptions(shut, c.fan).filter(function (o) { return o.toId === c.beyond; });
+  var srcs = MIL.sourcesTo(open, c.beyond, c.fan);
+  var pn = nameOf(c.pass), cn = nameOf(c.from), bn = nameOf(c.beyond);
+  console.log('  ' + pn + ' 归 ' + c.fan + '：' + cn + '→' + bn + ' ' +
+    (pathOpen ? MIL.routeDays(pathOpen) + ' 日（' + pathOpen.map(nameOf).join('·') + '）' : '不通') +
+    ' ｜ 出兵选项 ' + (optsOpen.length ? optsOpen.map(function (o) { return o.fromName + (o.fromIsPass ? '(关)' : '') + ' ' + o.days + '日'; }).join(' / ') : '空') +
+    ' ｜ 未占关时选项 ' + optsShut.length);
+  ok(pn + '：占领后 ' + cn + '→' + bn + ' 有走廊路线且途经本关',
+    !!pathOpen && pathOpen.indexOf(c.pass) >= 0, pathOpen ? pathOpen.map(nameOf).join('·') : 'null');
+  ok(pn + '：占领后 ' + bn + ' 进入可出兵目标集（含从己方城池出发）',
+    optsOpen.some(function (o) { return !o.fromIsPass && o.fromId === c.from; }),
+    optsOpen.map(function (o) { return o.fromName; }).join(','));
+  ok(pn + '：占领后本关自身也是出发节点',
+    optsOpen.some(function (o) { return o.fromId === c.pass && o.fromIsPass; }));
+  ok(pn + '：未占领时 ' + bn + ' 不出现在出兵目标集（门控仍然成立）', optsShut.length === 0,
+    optsShut.map(function (o) { return o.fromName; }).join(','));
+  ok(pn + '：反向出发节点集与目标集同源（sourcesTo 含 ' + cn + '，天数一致）',
+    srcs.some(function (d) { return d.id === c.from && d.days === MIL.routeDays(pathOpen); }));
+});
+
+// ---------------------------------------------------------------- 断言
+section('断言 · 决策层与界面层复用同一路网');
+var protoSrc = fs.readFileSync(path.join(__dirname, '..', 'js/prototype.js'), 'utf8');
+var uiSrc = fs.readFileSync(path.join(__dirname, '..', 'js/view-ui.js'), 'utf8');
+ok('AI 扩张目标取自军事层可达集 attackOptions', /Military\.attackOptions\(GS_STATE, factionId\)/.test(protoSrc));
+ok('AI 扩张不再按城池一跳 neighbors 取目标（夺关后打不到关后城的根因）',
+  protoSrc.indexOf('srcDef.neighbors') < 0, protoSrc.indexOf('srcDef.neighbors') >= 0 ? '仍在用' : '已移除');
+ok('AI 驰援出发节点走军事层 sourcesTo（不再只扫邻城）',
+  /Military\.sourcesTo\(GS_STATE, def\.id, factionId\)/.test(protoSrc));
+ok('出兵面板的反向出发节点复用军事层 sourcesTo（不另建遍历）',
+  /MIL\.sourcesTo\(GS\.getState\(\), passId, playerId\(\)\)/.test(uiSrc));
+ok('目标集与出发节点集已在 Military 导出',
+  typeof MIL.attackOptions === 'function' && typeof MIL.sourcesTo === 'function');
+
+// ---------------------------------------------------------------- 断言
+section('断言 · 出兵面板分组覆盖全部势力（占关后目标得看得见）');
+// 走廊可达只是必要条件：面板按势力分组渲染，敌国分组一旦写死 shu·wu，
+// 选蜀开局时所有魏城都落不进任何组——占完阳平关依旧看不见长安（用户报障的真实根因）。
+var CFGF = CFG.FACTIONS.map(function (f) { return f.id; });
+CFGF.forEach(function (pid) {
+  var facs = UI.attackGroups(pid).map(function (g) { return g.fac; });
+  var expect = ['own', 'pass'].concat(CFGF.filter(function (id) { return id !== pid; })).concat(['other']);
+  ok('玩家=『' + pid + '』的出兵分组 = 己方/关隘/其余两家/其他（不重不漏）',
+    facs.join(',') === expect.join(','), facs.join(','));
+});
+(function () {
+  var s = GS.createInitialState('shu');
+  s.passes.forEach(function (p) { p.owner = p.id === 'yangping' ? 'shu' : null; });
+  var facs = UI.attackGroups('shu').map(function (g) { return g.fac; });
+  var orphans = [];
+  var hitChangan = false;
+  CFG.CITY_DEFS.concat(CFG.PASS_DEFS).forEach(function (n) {
+    if (n.id === 'hanzhong') return;
+    var path = MIL.routeTo(s, 'hanzhong', n.id, 'shu');
+    if (!path) return;                                        // 置灰区另行渲染，不在本断言范围
+    var dyn = GD.cityById(n.id), ps = GD.passById(n.id) ? s.passes.filter(function (x) { return x.id === n.id; })[0] : null;
+    var mine = GD.passById(n.id) ? (ps && ps.owner === 'shu') : (dyn && dyn.owner === 'shu');
+    var fac = mine ? 'own' : (GD.passById(n.id) ? 'pass' : (dyn && dyn.owner ? dyn.owner : 'other'));
+    if (facs.indexOf(fac) < 0) orphans.push(n.name + '(' + fac + ')');
+    if (n.id === 'changan') hitChangan = true;
+  });
+  ok('汉中可达目标全部有组可归（无整族凭空消失）', orphans.length === 0, orphans.join(' '));
+  ok('玩家=蜀且阳平关归蜀：长安是可达目标且落在魏组', hitChangan && facs.indexOf('wei') >= 0,
+    '可达=' + hitChangan + ' 魏组=' + (facs.indexOf('wei') >= 0));
+})();
+ok('出兵面板分组由势力表派生（不再出现写死的 shu/wu 分组项）',
+  /CFG\.FACTIONS\.forEach/.test(uiSrc) && !/\{\s*fac:\s*'shu'/.test(uiSrc) && !/\{\s*fac:\s*'wu'/.test(uiSrc),
+  /\{\s*fac:\s*'shu'/.test(uiSrc) ? '仍有写死分组' : '已派生');
 
 console.log('\n----------------------------------------');
 console.log('路网审计：' + pass + ' PASS / ' + fail + ' FAIL');

@@ -1,13 +1,16 @@
 /**
  * 三国策略游戏 · 军事系统（Wave 2 · military）
  * 依赖：game-config.js（军事参数）、game-state.js、command.js、game-data.js、pixel-art.js（势力名）
- * 职责：attack 出兵（march）/ 每日行军推进与抵达结算（settleMarch）/ 围城相持每日结算（settleSiege）。
+ * 职责：attack 出兵（march）/ 每日行军推进与抵达结算（settleMarch）/ 围城相持每日结算（settleSiege）；
+ *      可达集（routeTo/sourcesTo/attackOptions）也在此层——出兵面板与 AI 取目标必须共用，不得各建一套邻接。
  *      输入 (state, params, faction)，返回 { ok, msg, ... }，只改 GameState，不碰 DOM。
  *      战报（出兵/攻下/受挫/进驻/围城）统一由本系统写入 GS.log——AI 与玩家共用一套格式。
  * 公式常量集中在 game-config.js 的 MILITARY，围城规则集中在 SIEGE，便于一处调参。
  * 抵达判定三档（Wave 5.2，§3.9）：战力比 ≥ swiftRatio 当日速克、< withdrawRatio 当日退回、
  * 其间转围城相持（army.phase='siege' + city.siege，双方逐日损耗后重算，可破城可退兵）。
  * 关隘仍单日结算：关口无民心/粮草可耗，天险一战定胜负，围城只适用于城池。
+ * Wave 3 子批② 五维接入：army.generalId = 出发城指挥（§3.7），攻方战力 ×领将倍率、守方战力 ×守将倍率、
+ * 单路带兵上限按指挥统御定——倍率一律运行时取 global.Talent，未任命即 1，数值与本文档所述 Wave 2/5 口径逐位一致。
  */
 (function (global) {
   'use strict';
@@ -50,19 +53,37 @@
   }
 
   /**
+   * 五维接入（Wave 3 子批②，§3.7）：领将倍率一律运行时取 global.Talent，本模块不写五维系数。
+   * 未任命（generalId/commanderId 为空）或 talent.js 缺席 → 倍率恒为 1，出兵与守城数值退回 Wave 2 基线。
+   */
+  function atkMultOf(generalId, state) {
+    var T = global.Talent;
+    return T && generalId ? T.atkMult(T.generalById(generalId, state || GS.getState())) : 1;
+  }
+  /** 攻方战力（settleMarch 抵达判定 / settleSiege 每日重算 / 面板预判 / 驰援推演共用） */
+  function atkOf(u, state) { return u.troops * PARAMS.atkPct * atkMultOf(u.generalId, state); }
+  /** 守方将领倍率（本城指挥统御；关隘不设职、副本无 commanderId 时即 1） */
+  function defMultOf(tgt, state) {
+    var T = global.Talent;
+    return T ? T.defMult(state || GS.getState(), tgt) : 1;
+  }
+
+  /**
    * 守方现状（settleMarch 抵达判定、settleSiege 每日重算、assaultOutlook 面板预判的共同公式来源）：
-   * guard = 城内兵力 + 未到期布防兵力；def = guard ×（基础 defPct + 设防 bonus）+ 城墙加成 × 剩余比。
+   * guard = 城内兵力 + 未到期布防兵力；def = guard ×（基础 defPct + 设防 bonus）× 守将统御倍率 + 城墙加成 × 剩余比。
    * wallLeft 只在围城期间 <1（城墙逐日磨损），单日结算恒为 1，与 Wave 5 口径完全一致。
    * forceWall=true 用于关隘：无建筑列表但天险与城墙同级（保持原 defP 算法不变）。
+   * mult 随结果一起返回：驰援预判要按同一斜率反解最小增兵，绝不在装配层重算一遍。
    */
   function defenseOf(tgt, day, wallLeft, forceWall) {
     var hasWall = !!forceWall || (tgt.buildings || []).some(function (b) { return (b.type || b) === '城墙'; });
     var posture = tgt.defend && tgt.defend.until && day <= tgt.defend.until ? tgt.defend : null;
     var guard = tgt.troops + (posture ? posture.sentries : 0);
     var wall = hasWall ? PARAMS.wallBonus * (wallLeft == null ? 1 : wallLeft) : 0;
+    var mult = defMultOf(tgt);
     return {
-      guard: guard, posture: posture, hasWall: hasWall,
-      def: guard * (PARAMS.defPct + (posture ? posture.bonus : 0)) + wall
+      guard: guard, posture: posture, hasWall: hasWall, mult: mult,
+      def: guard * (PARAMS.defPct + (posture ? posture.bonus : 0)) * mult + wall
     };
   }
   /** 战力比：守方战力为 0（空城无墙）视为无穷优势，直接走速克 */
@@ -208,6 +229,59 @@
     return null;
   }
 
+  /** 节点目录（城 + 关）+ 按**传入 state** 取动态节点：归属与兵力必须和 routeTo 同源，不回落 GS 单例 */
+  function allNodes() { return GD.CITY_DEFS.concat(GD.PASS_DEFS); }
+  function dynIn(st, id) {
+    var arr = GD.passById(id) ? (st.passes || []) : (st.cities || []);
+    for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i];
+    return null;
+  }
+
+  /**
+   * 攻打 / 驰援某节点的己方出发节点（反向出兵）：己方城池 + 已占关隘里，凡能沿 routeTo 走廊走到目标者。
+   * 出兵面板（view-ui.attackSources）与 AI 解围共用此函数，杜绝「面板列得出、AI 想不起」。
+   * 返回按行军天数升序的 [{id,name,troops,days,isPass,path}]。
+   */
+  function sourcesTo(state, targetId, factionId) {
+    var st = state || GS.getState(), out = [];
+    allNodes().forEach(function (n) {
+      if (n.id === targetId) return;
+      var dyn = dynIn(st, n.id);
+      if (!dyn || dyn.owner !== factionId) return;                    // 只能从己方节点出征
+      var path = routeTo(st, n.id, targetId, factionId);
+      if (!path) return;
+      out.push({ id: n.id, name: n.name, troops: dyn.troops, days: routeDays(path),
+        isPass: !!GD.passById(n.id), path: path });
+    });
+    out.sort(function (a, b) { return a.days - b.days; });
+    return out;
+  }
+
+  /**
+   * 势力级可出兵目标（AI 扩张用）：每个己方出发节点 × routeTo 可达的非己方目标，按天数升序。
+   * 必须以寻路为准，不能按城池 neighbors 一跳取目标——夺下边关后该关成了己方节点被邻接表排除，
+   * 关后敌城又与该城不相邻，于是「占完阳平关再也打不到长安」，走廊打通在决策层完全没体现。
+   * 返回 [{fromId,fromName,fromTroops,fromIsPass,toId,toName,isPass,days}]；无可出兵目标返回 []。
+   */
+  function attackOptions(state, factionId) {
+    var st = state || GS.getState(), out = [];
+    allNodes().forEach(function (src) {
+      var s = dynIn(st, src.id);
+      if (!s || s.owner !== factionId) return;
+      allNodes().forEach(function (n) {
+        if (n.id === src.id) return;
+        var dyn = dynIn(st, n.id);
+        if (!dyn || dyn.owner === factionId) return;                  // 己方目标是调兵进驻，不算出兵
+        var path = routeTo(st, src.id, n.id, factionId);
+        if (!path) return;
+        out.push({ fromId: src.id, fromName: src.name, fromTroops: s.troops, fromIsPass: !!GD.passById(src.id),
+          toId: n.id, toName: n.name, isPass: !!GD.passById(n.id), days: routeDays(path) });
+      });
+    });
+    out.sort(function (a, b) { return a.days - b.days; });
+    return out;
+  }
+
   // ---------- 出兵（Command 'attack'）：校验 → 寻路 → 扣兵 → 造 army ----------
   // 出发节点可为己方城池或己方关隘（驻军出关调动/出击）
   function march(state, params, faction) {
@@ -221,6 +295,14 @@
     var troops = Math.round(params.troops);
     if (isNaN(troops) || troops < PARAMS.minTroops) return { ok: false, msg: '出兵至少 ' + fmt(PARAMS.minTroops) + ' 兵' };
     if (troops > src.troops) return { ok: false, msg: '兵力不足（城内现 ' + fmt(src.troops) + '）' };
+    // Wave 3 子批②：随行将领默认取出发城指挥（面板无需另选），委任后单路带兵受其统御约束
+    var generalId = params.generalId || src.commanderId || null;
+    var T = global.Talent;
+    var cap = T ? T.marchCap(state, src) : Infinity;
+    if (troops > cap) {
+      return { ok: false, msg: nodeName(src.id) + ' 指挥带兵上限 ' + fmt(cap) +
+        '（统御 ' + (T.generalById(src.commanderId, state) || {}).command + '）：改任高统御武将、解任指挥，或分路出兵' };
+    }
 
     var path = routeTo(state, params.cityId, toId, faction.id);
     if (!path) {
@@ -236,7 +318,7 @@
     var army = {
       id: 'a' + day + '_' + faction.id + '_' + toId + '_' + (++armySeq),
       owner: faction.id, fromId: params.cityId, toId: toId,
-      troops: troops, generalId: params.generalId || null,
+      troops: troops, generalId: generalId,
       progress: 0, path: path,
       phase: 'march',                     // march 在途 / siege 围城相持（抵达不克后置为 siege，见 settleSiege）
       from: params.cityId, to: toId, eta: day + days       // 兼容旧字段名
@@ -304,6 +386,10 @@
     tgt.troops = Math.round(atk * PARAMS.winCapturePct);
     tgt.defend = { until: 0, bonus: 0, sentries: 0 };    // 城破则布防瓦解，新主不继承姿态
     tgt.siege = null;                                    // 围城随破城结束
+    var TL = global.Talent;                              // Wave 3：旧主任命一律解除（失任不叛降，新主从零任命）
+    if (TL && TL.releaseCity) TL.releaseCity(tgt, GS.getState());
+    var DP = global.Diplomacy;                           // Wave 3 子批③：夺他邦之城即邦交恶化，夺盟邦之城即背盟
+    if (DP && DP.onCapture) DP.onCapture(GS.getState(), u.owner, defOwner);
     src.troops += Math.round(u.troops * PARAMS.winSurvivorPct);
     GS.emit('city:changed', { id: tgt.id, from: oldF, to: u.owner });
     emitBattle({ nodeId: tgt.id, nodeKind: 'city', atk: u.owner, def: defOwner, kind: 'capture',
@@ -401,7 +487,7 @@
           return;
         }
         var garrison = pass ? pass.troops : 0;
-        var atkP = u.troops * PARAMS.atkPct;
+        var atkP = atkOf(u, state);
         // 关隘天险 = 墙加成同级（走 defenseOf，与城池判定、面板预判同一套数）
         var defP = pass ? defenseOf(pass, day, 1, true).def : PARAMS.wallBonus;
         if (atkP > defP) {
@@ -418,6 +504,9 @@
           pushLog('第 ' + day + ' 日 · ' + factionName(u.owner) + ' 攻占 ' + tgtName + '（原属 ' + oldPOwner + '），走廊打通，通行无阻！');
           var MSP = global.Milestones;                      // 夺关里程碑（配置里 target 指定关隘）
           if (MSP && MSP.notify) MSP.notify('pass', { passId: u.to, factionId: u.owner });
+          // 关口原属某势力即等同夺其地（中立关隘 defPOwner 为 null，不涉邦交）
+          var DPD = global.Diplomacy;
+          if (defPOwner && DPD && DPD.onCapture) DPD.onCapture(state, u.owner, defPOwner);
         } else {
           if (pass) pass.troops = Math.round(pass.troops * PARAMS.passGarrisonFactor);
           var pSurvivors = Math.round(u.troops * PARAMS.loseSurvivorPct);
@@ -444,7 +533,7 @@
       }
       // ---------- 抵达判定三档（Wave 5.2 §3.9）：速克 / 围城相持 / 难支退回 ----------
       var d = defenseOf(tgt, day, 1);
-      var atk = u.troops * PARAMS.atkPct;
+      var atk = atkOf(u, state);
       var ratio = atkRatio(atk, d.def);
       var veteran = hasBesieger(state.armies, tgt.id, u.owner);   // 本势力已在围 → 并军合围，不重算判定
       if (veteran) { mergeSiege(veteran, u, tgt, day); return; }  // 兵力已并入主力围军，本支出列
@@ -539,15 +628,15 @@
 
       var days = day - tgt.siege.since;                    // 相持已历日数（抵达当日 0，次日起计）
       var d = defenseOf(tgt, day, tgt.siege.wallLeft);
-      var ratio = atkRatio(u.troops * PARAMS.atkPct, d.def);
+      var ratio = atkRatio(atkOf(u, state), d.def);
 
       // 3. 终局判定：强攻破城 → 民心尽处开降 → 力竭/援至退兵 → 期满退兵，其余继续相持
       if (ratio >= SIEGEP.swiftRatio) {
-        captureCity(u, src, tgt, d, u.troops * PARAMS.atkPct, day, days);
+        captureCity(u, src, tgt, d, atkOf(u, state), day, days);
         ended.push(tgt.id);
       } else if (tgt.morale <= SIEGEP.surrenderMorale && ratio >= SIEGEP.withdrawRatio) {
         // 围军虽未达速克，但城里已无人肯守——开降比强攻更省，走同一条 captureCity 链路
-        captureCity(u, src, tgt, d, u.troops * PARAMS.atkPct, day, days, 'surrender');
+        captureCity(u, src, tgt, d, atkOf(u, state), day, days, 'surrender');
         ended.push(tgt.id);
       } else if (u.troops < PARAMS.minTroops) {
         repelCity(u, src, tgt, d, day, { days: days, why: '攻方力竭' }); ended.push(tgt.id);
@@ -571,6 +660,8 @@
   /**
    * 出兵面板预判（§3.9）：抵达当日属速克 swift / 围城 siege / 难支 hopeless。
    * 与 settleMarch 共用 defenseOf + atkRatio + SIEGE 阈值，绝不在视图层另算一套；
+   * 双方将领加成一并走同一条链路（攻方 = 出发城指挥，守方 = 目标城指挥），所以面板上看到的
+   * 战力比与抵达当日结算、与 AI 驰援预判完全一致；mult 回传给面板标注「指挥战力 +x%」。
    * 目标城已在围时（同势力）再派兵只会合围，标记 merged=true，面板据此说明「与城下军合围」。
    */
   function assaultOutlook(state, fromId, toId, troops, factionId) {
@@ -578,13 +669,15 @@
     var isPass = !!GD.passById(toId);
     var tgt = isPass ? GS.passById(toId) : GS.cityById(toId);
     if (!tgt) return null;
+    var src = GS.cityById(fromId) || GS.passById(fromId);
+    var mult = atkMultOf(src && src.commanderId, st);
     var wallLeft = (!isPass && tgt.siege) ? tgt.siege.wallLeft : 1;
     var d = defenseOf(tgt, st.clock.day, wallLeft, isPass);
-    var ratio = atkRatio((troops || 0) * PARAMS.atkPct, d.def);
+    var ratio = atkRatio((troops || 0) * PARAMS.atkPct * mult, d.def);
     var kind = ratio >= SIEGEP.swiftRatio ? 'swift'
       : (isPass || ratio < SIEGEP.withdrawRatio) ? 'hopeless' : 'siege';
     return {
-      kind: kind, ratio: ratio, guard: d.guard, def: d.def, isPass: isPass,
+      kind: kind, ratio: ratio, guard: d.guard, def: d.def, isPass: isPass, mult: mult, defMult: d.mult,
       maxDays: kind === 'siege' ? SIEGEP.maxDays : 0,
       merged: !isPass && !!hasBesieger(st.armies, toId, factionId || (GS.playerFaction() || {}).id)
     };
@@ -606,7 +699,7 @@
       return a.phase === 'siege' && a.to === cityId && a.owner !== tgt.owner;
     });
     if (!siegers.length) return null;
-    var path = routeTo(st, fromId, cityId, (GS.cityById(fromId) || {}).owner);
+    var path = routeTo(st, fromId, cityId, nodeOwner(st, fromId));   // 出发节点可为己方关隘，归属问 nodeOwner
     if (!path) return null;
 
     var day = st.clock.day, arrive = routeDays(path);
@@ -615,11 +708,12 @@
     function copy(c) {
       return {
         id: c.id, troops: c.troops, morale: c.morale, buildings: c.buildings,
+        commanderId: c.commanderId || null,   // Wave 3：守将统御倍率随副本走，否则驰援预判与逐日结算不同源
         defend: c.defend ? { until: c.defend.until, bonus: c.defend.bonus, sentries: c.defend.sentries } : c.defend,
         siege: { wallLeft: c.siege.wallLeft == null ? 1 : c.siege.wallLeft, riot: c.siege.riot }
       };
     }
-    var sim = copy(tgt), atk = siegers.map(function (a) { return { troops: a.troops }; });
+    var sim = copy(tgt), atk = siegers.map(function (a) { return { troops: a.troops, generalId: a.generalId || null }; });
     function oneDay(probe, atkList, d) {
       atkList.forEach(function (v) { applyRiot(probe, d, siegeDailyCost(v, probe, d, 0)); });
       return worstRatio(atkList, probe, d);
@@ -640,18 +734,18 @@
     function ratioAfter(add) {
       var probe = copy(sim);
       probe.troops = sim.troops + add;
-      return oneDay(probe, atk.map(function (v) { return { troops: v.troops }; }), arriveDay);
+      return oneDay(probe, atk.map(function (v) { return { troops: v.troops, generalId: v.generalId }; }), arriveDay);
     }
     var r0 = ratioAfter(0);
     var need = 1;
     if (r0 >= SIEGEP.withdrawRatio) {
-      // 守方战力随兵力线性（斜率 = defPct + 布防加成），据此解出最小增兵；取整与墙/兵合并项再由 ratioAfter 校验收敛
+      // 守方战力随兵力线性（斜率 =（defPct + 布防加成）× 守将统御倍率），据此解出最小增兵；取整与墙/兵合并项再由 ratioAfter 校验收敛
       var worstAtk = 0;
       atk.forEach(function (v) {
-        var t = v.troops * (1 - SIEGEP.atkDailyLossPct) * PARAMS.atkPct;
+        var t = v.troops * (1 - SIEGEP.atkDailyLossPct) * PARAMS.atkPct * atkMultOf(v.generalId, st);
         if (t > worstAtk) worstAtk = t;
       });
-      var per = PARAMS.defPct + (sim.defend && sim.defend.until >= arriveDay ? sim.defend.bonus : 0);
+      var per = (PARAMS.defPct + (sim.defend && sim.defend.until >= arriveDay ? sim.defend.bonus : 0)) * defMultOf(sim, st);
       var def0 = worstAtk / r0;
       need = Math.max(1, Math.ceil(def0 * (r0 / SIEGEP.withdrawRatio - 1) / (per * (1 - SIEGEP.defDailyLossPct))));
       for (var tries = 0; tries < 24 && ratioAfter(need) >= SIEGEP.withdrawRatio; tries++) {
@@ -665,11 +759,19 @@
     return base;
   }
 
+  /** 单路带兵上限（面板与出兵校验同一数）：未委任指挥 = 城内兵力，委任后按统御受限 */
+  function marchCapOf(state, nodeId) {
+    var T = global.Talent;
+    var node = state && (GS.cityById(nodeId) || GS.passById(nodeId));
+    if (!T || !node || !node.commanderId) return (node && node.troops) || 0;
+    return Math.min(node.troops, T.marchCap(state, node));
+  }
+
   /** 多路围军里的最大战力比（守方越弱、攻方越强越接近破城），settleSiege 与 reliefOutlook 共用 */
   function worstRatio(atkList, sim, day) {
     var def = defenseOf(sim, day, sim.siege ? sim.siege.wallLeft : 1).def, worst = 0;
     atkList.forEach(function (v) {
-      var r = atkRatio(v.troops * PARAMS.atkPct, def);
+      var r = atkRatio(atkOf(v, GS.getState()), def);
       if (r > worst) worst = r;
     });
     return worst;
@@ -710,7 +812,13 @@
     assaultOutlook: assaultOutlook,    // 出兵面板预判（与抵达判定同源）
     reliefOutlook: reliefOutlook,      // 驰援预判（AI 解围用，与 settleSiege 同源）
     defenseOf: defenseOf,              // 守方现状（面板/断言复用，避免另算一套）
+    atkOf: atkOf,                      // 攻方战力（Wave 3 子批②：兵力 × 系数 × 领将倍率，全链路同一式）
+    atkMultOf: atkMultOf,              // 领将出兵战力倍率（面板标注与结算同源）
+    defMultOf: defMultOf,              // 守将统御倍率（同上）
+    marchCapOf: marchCapOf,            // 单路带兵上限（面板 max 与出兵校验同一数）
     routeTo: routeTo,          // 出兵面板寻路（目标可达性/最短路线）
+    sourcesTo: sourcesTo,      // 攻打/驰援某节点的己方出发节点（面板反向出兵与 AI 解围同源）
+    attackOptions: attackOptions,  // 势力级可出兵目标（AI 扩张按走廊寻路取目标，不再一跳邻接）
     routeBlockers: routeBlockers,  // 不可达目标「需先占领哪些关隘」（面板灰显原因，只读推演）
     routeLegs: routeLegs,      // 逐段天数（视图按段分配行军进度）
     routeDays: routeDays,      // 全程天数（面板标注/敌关出发节点/settleMarch 同源）

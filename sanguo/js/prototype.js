@@ -211,6 +211,11 @@
         g = Math.round(g * global.Events.factor(city, 'gold', day));
         f = Math.round(f * global.Events.factor(city, 'food', day));
       }
+      // Wave 3 子批②：太守政治加成（未任命太守 → 倍率 1，产出保持 Wave 0~5 基线）
+      if (window.Economy && window.Economy.politicsMult) {
+        g = Math.round(g * window.Economy.politicsMult(city, 'gold'));
+        f = Math.round(f * window.Economy.politicsMult(city, 'food'));
+      }
       city.food += f;
       var fac = GS.factionById(city.owner);
       if (fac) fac.gold += g;
@@ -218,6 +223,59 @@
     GS.emit('faction:changed', null);
     renderTopbar();                              // 资源显示每日刷新（内政/AI 易主另有事件订阅即时刷新）
     renderClock();
+  }
+
+  /** 扩张目标加权挑选（Wave 3 子批③）：权重全为 0（邻接全是盟友）返回 null，由调用方进冷却 */
+  function pickDipTarget(factionId, targets) {
+    var DP = global.Diplomacy;
+    if (!DP) return targets[Math.floor(Math.random() * targets.length)];
+    var focus = DP.focusOf(factionId, GS_STATE);
+    var pool = targets.map(function (n) {
+      var holder = GS.cityById(n.id) || GS.passById(n.id);
+      var owner = holder ? holder.owner : null;
+      var w = owner ? DP.attackWeight(factionId, owner, GS_STATE) : 1;   // 中立关隘不涉邦交
+      if (focus && owner === focus.factionId) w *= (DP.PARAMS.focusBoost || 1);
+      return { node: n, w: w };
+    }).filter(function (x) { return x.w > 0; });
+    if (!pool.length) return null;
+    var sum = pool.reduce(function (s, x) { return s + x.w; }, 0);
+    var roll = Math.random() * sum, acc = 0;
+    for (var i = 0; i < pool.length; i++) {
+      acc += pool[i].w;
+      if (roll < acc) return pool[i].node;
+    }
+    return pool[pool.length - 1].node;
+  }
+
+  /** AI 用人（Wave 3 子批③）：发展期寻访在野将，滞留地在自家者优先，登用后补一个空缺职位 */
+  function aiUseTalent(self, mine, day, fn) {
+    var TL = global.Talent;
+    if (!TL) return;
+    var ai = CFG.AI;
+    var pick = null, pickCity = null, pickScore = -1;
+    TL.freeGenerals(GS_STATE).forEach(function (g) {
+      var at = GS.cityById(g.home);
+      var cands = (at && at.owner === self.id) ? [at] : mine.map(function (d) { return GS.cityById(d.id); });
+      for (var i = 0; i < cands.length; i++) {
+        if (!TL.canRecruit(GS_STATE, self, g, cands[i]).ok) continue;
+        var score = TL.statSum(g) + ((at && at === cands[i]) ? 100 : 0);   // 在家门口才好寻访
+        if (score > pickScore) { pickScore = score; pick = g; pickCity = cands[i]; }
+        return;                                                            // 同一将只取首个可用出使城
+      }
+    });
+    if (!pick || !pickCity) return;
+    var r = global.Command.issue('talent', { cityId: pickCity.id, generalId: pick.id }, self.id);
+    if (!r.ok) return;
+    var here = GD.cityById(pickCity.id) || {};
+    addLog('第 ' + day + ' 日 · ' + fn + '·' + (here.name || pickCity.id) + ' 遣使寻访：' + r.msg);
+    var c = GS.cityById(pickCity.id);
+    if (!c || pick.post) return;
+    for (var p = 0; p < TL.PARAMS.posts.length; p++) {
+      var post = TL.PARAMS.posts[p];
+      if (c[post + 'Id']) continue;
+      if ((pick[TL.PARAMS.postStats[post]] || 0) < (ai.talentStatMin || 0)) continue;   // 主维不够就别占位
+      if (global.Command.issue('appoint', { cityId: c.id, post: post, generalId: pick.id }, self.id).ok) break;
+    }
   }
 
   // AI 独立计时器：到期的势力各做一次决策（发展/扩张/决战）
@@ -242,7 +300,7 @@
       if (!mine.length) { aiCooldown[factionId] = day + ai.noCityCooldown; return; }
       // Wave 5.2 围城相持：自家城池被围 → 解围优先于一切常规决策。
       // 派不派、派多少一律问 Military.reliefOutlook（与 settleSiege 同一套 defenseOf/atkRatio/阈值）：
-      //   能压退 → 只从赶得及的邻城抽「压退所需的最小兵」，余兵留城自守，不再全军搬空去凑热闹；
+      //   能压退 → 只从走廊可达的己方节点（城池/已占关隘）抽「压退所需的最小兵」，余兵留地自守，不再全军搬空去凑热闹；
       //   压不退 → 不白送，改为就地设防（死守→固守→警戒试档）把相持拖住，等围军力竭、期满或他城来救；
       //   围魏救赵（打围军后方）要读关系与科技权重，留 Wave 6 的 ai.js 状态机。
       var underSiege = mine.filter(function (def) { return !!GS.cityById(def.id).siege; })
@@ -250,22 +308,23 @@
       if (underSiege.length) {
         var relief = null;
         underSiege.forEach(function (def) {
-          (def.neighbors || []).forEach(function (id) {
-            var n = GD.cityById(id);
-            var nc = n && GS.cityById(n.id);
-            if (!nc || nc.owner !== factionId || nc.troops < CFG.MILITARY.minTroops) return;
-            var ro = global.Military.reliefOutlook(GS_STATE, def.id, id, null);
+          // 驰援出发节点问军事层 sourcesTo（己方城池 + 已占关隘，须沿 routeTo 走廊可达被围城）：
+          // 旧口径只扫 def.neighbors 的邻城，占下的边关既当不了驿站也出不了兵，走廊另一侧的城等于放弃解围
+          Military.sourcesTo(GS_STATE, def.id, factionId).forEach(function (s) {
+            var avail = Military.marchCapOf(GS_STATE, s.id);
+            if (avail < CFG.MILITARY.minTroops) return;             // 一路兵都凑不出，不占解围名额
+            var ro = Military.reliefOutlook(GS_STATE, def.id, s.id, null);
             if (!ro || !ro.lifts || ro.arrive > ro.daysLeft) return;   // 压不退或赶在围城结束之后都不算
-            var send = Math.min(nc.troops, ro.need);
-            if (send < ro.need) return;                                 // 这座邻城抽不出够用的兵
+            var send = Math.min(avail, ro.need);
+            if (send < ro.need) return;                                // 这座城抽不出够用的兵
             if (!relief || send < relief.send || (send === relief.send && ro.arrive < relief.arrive)) {
-              relief = { def: def, donorId: id, send: send, arrive: ro.arrive };
+              relief = { def: def, donorId: s.id, send: send, arrive: ro.arrive };
             }
           });
         });
         if (relief) {
           var rr = global.Command.issue('attack', { cityId: relief.donorId, toId: relief.def.id, troops: relief.send }, factionId);
-          if (rr.ok) addLog('第 ' + day + ' 日 · ' + fn + '·' + GD.cityById(relief.donorId).name + ' 出兵 ' +
+          if (rr.ok) addLog('第 ' + day + ' 日 · ' + fn + '·' + Military.nodeName(relief.donorId) + ' 出兵 ' +
             fmt(relief.send) + ' 驰援被围的 ' + relief.def.name + '（' + relief.arrive + ' 日可至，预计压退围军）');
           renderLog();
           aiCooldown[factionId] = day + ai.reliefCooldown;   // 解围调援比常规出兵更急，冷却更短
@@ -292,22 +351,35 @@
         var amount = ai.recruitMin + Math.floor(Math.random() * ai.recruitSpan);
         var r = global.Command.issue('recruit', { cityId: def.id, amount: amount }, factionId);
         if (r.ok) addLog('第 ' + day + ' 日 · ' + fn + '·' + def.name + ' ' + r.msg);
+        aiUseTalent(self, mine, day, fn);
         aiCooldown[factionId] = day + ai.recruitCooldownMin + Math.floor(Math.random() * ai.recruitCooldownSpan);
       } else if (phase === '扩张') {
-        var srcDef = mine[Math.floor(Math.random() * mine.length)];
-        // 目标含关隘：三方交界只由边关相通（阳平关/濡须口/西陵），不会夺关的 AI 将永远打不出自家境内
-        var targets = srcDef.neighbors.map(function (id) { return GD.cityById(id) || GD.passById(id); })
-          .filter(function (n) {
-            if (!n) return false;
-            var holder = GS.cityById(n.id) || GS.passById(n.id);
-            return holder && holder.owner !== factionId;
-          });
+        // 目标一律问军事层的走廊可达集（与出兵面板同一 routeTo）：夺下边关后关后敌城立刻成为目标。
+        // 旧口径随机取一城再看它一跳 neighbors——关隘一旦归己就被邻接表排除、关后城又不相邻，
+        // 于是蜀占阳平关后目标恒空，永远打不到长安（濡须口/西陵同病）。
+        var opts = Military.attackOptions(GS_STATE, factionId);
+        var best = {};                                       // 目标 → 出发节点：城池优先于关隘，同级取最近的
+        opts.forEach(function (o) {
+          if (Military.marchCapOf(GS_STATE, o.fromId) < CFG.MILITARY.minTroops) return;   // 凑不出一路兵的出发节点丢弃
+          var cur = best[o.toId];
+          if (cur) {
+            if (cur.fromIsPass === o.fromIsPass) return;   // opts 已按天数升序，先到先得即最近
+            if (!cur.fromIsPass) return;                   // 关隘只剩残驻军，不抢城池出发的名额
+          }
+          best[o.toId] = o;
+        });
+        var targets = Object.keys(best).map(function (id) { return GD.cityById(id) || GD.passById(id); });
         if (!targets.length) { aiCooldown[factionId] = day + ai.noTargetCooldown; return; }
-        var tgt = targets[Math.floor(Math.random() * targets.length)];
-        // 全城兵出征（旧值口径）；战报由 military.march 统一写入日志
+        // Wave 3 子批③：目标按邦交加权挑选——盟友权重 0 直接出局、停战打折、交兵加权，
+        // 中立关隘（无归属）不受外交影响仍可夺；全是盟友时视为无目标进冷却，绝不硬打盟约
+        var tgt = pickDipTarget(factionId, targets);
+        if (!tgt) { aiCooldown[factionId] = day + ai.noTargetCooldown; return; }
+        var opt = best[tgt.id];
+        var srcNode = GD.passById(opt.fromId) ? GS.passById(opt.fromId) : GS.cityById(opt.fromId);
+        // 出兵量 = 出发节点兵力与随行指挥带兵上限取小：超过上限的指令会被 march 直接拒绝，白耗一次决策
         global.Command.issue('attack', {
-          cityId: srcDef.id, toId: tgt.id,
-          troops: GS.cityById(srcDef.id).troops
+          cityId: opt.fromId, toId: tgt.id,
+          troops: Math.min(srcNode.troops, Military.marchCapOf(GS_STATE, opt.fromId))
         }, factionId);
         aiCooldown[factionId] = day + ai.attackCooldownMin + Math.floor(Math.random() * ai.attackCooldownSpan);
       } else {
@@ -458,6 +530,14 @@
   // 订阅只挂一次（GameState 的 listeners 跨局保留），故放在模块作用域而非 boot 内。
   GS.on('city:changed', function (p) { if (p && p.from && p.to) autoSave('城池易主'); });
   GS.on('pass:changed', function (p) { if (p && p.from && p.to) autoSave('关隘易主'); });
+  // 外交变故即时存档（玩家参与的宣战/停战/结盟/请兵）；夺城、挖角带来的关系下滑已随易主事件存过，不重复落盘
+  var SAVE_DIP_OPS = { war: 1, truce: 1, alliance: 1, request: 1 };
+  GS.on('diplomacy:changed', function (p) {
+    var pf = GS.playerFaction();
+    if (!p || !SAVE_DIP_OPS[p.op] || !pf) return;
+    if (p.a !== pf.id && p.b !== pf.id) return;
+    autoSave('外交变故');
+  });
 
   function onPauseToggle() {
     GS_STATE.clock.paused = !GS_STATE.clock.paused;
@@ -812,10 +892,16 @@
             (m.factor >= 1 ? '+' : '') + Math.round((m.factor - 1) * 100) + '% · 至第 ' + m.until + ' 日</span>');
         });
       }
+      // Wave 3 子批②：在任三职一览（文案与人才面板同源 CFG.TALENT；未任命显示破折号，敌城同样可看）
+      var PT = CFG.TALENT.posts.map(function (post) {
+        var g = global.Talent && global.Talent.postGeneral ? global.Talent.postGeneral(GS_STATE, dyn, post) : null;
+        return '<span class="ic-tag' + (g ? ' st-post' : '') + '">' + CFG.TALENT.postLabels[post] + ' ' + (g ? g.name : '—') + '</span>';
+      }).join('');
       html += '<div class="ic-stats">' +
         stat('兵力', fmt(dyn.troops)) + stat('粮草', fmt(dyn.food)) + stat('金钱', fmt(GS.factionById(owner).gold)) + '</div>' +
         (chips.length ? '<div class="ic-sub">状态</div><div class="ic-tags">' + chips.join('') + '</div>' : '') +
         '<div class="ic-sub">建筑</div><div class="ic-tags">' + dyn.buildings.map(function (b) { return '<span class="ic-tag">' + (b.type || b) + '</span>'; }).join('') + '</div>' +
+        '<div class="ic-sub">在任</div><div class="ic-tags">' + PT + '</div>' +
         '<div class="ic-sub">相邻</div><div class="ic-tags">' + n.neighbors.map(function (id) {
           var nc = GD.cityById(id), np = GD.passById(id);
           return '<span class="ic-tag alt">' + (nc ? nc.name : (np ? np.name : id)) + '</span>';

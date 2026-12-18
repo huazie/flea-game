@@ -241,6 +241,27 @@ ok('aiTick 遍历 GS_STATE.factions', /function\s+aiTick[\s\S]{0,320}GS_STATE\.f
 ok('aiTick 按 isPlayer 跳过玩家', /function\s+aiTick[\s\S]{0,320}if\s*\(\s*self\.isPlayer\s*\)\s*return/.test(protoSrc));
 eq('prototype.js 不再引用 ai.factions', /ai\.factions/.test(protoSrc), false);
 
+// ---------------------------------------------------------------- 7. 势力旗与图例挂载（防空白方框回退）
+section('7. 结算旗帜 / 帮助图例挂载（像素帧同源）');
+require('../js/pixel-anim.js');
+var PA = global.PixelArt, PAnim = global.PixelAnim;
+var uiSrc = fs.readFileSync(require('path').join(__dirname, '..', 'js', 'view-ui.js'), 'utf8');
+var helpSrc = fs.readFileSync(require('path').join(__dirname, '..', 'tools', 'build-index.js'), 'utf8');
+eq('S 帧表确无 flag 键（旗帜只存在于动画帧）', PA.SPRITES.flag, undefined);
+ok('ANIMS.flag 存在且按势力主色 P 上色', !!(PAnim.ANIMS.flag && PAnim.ANIMS.flag.frames.length),
+  'frames=' + (PAnim.ANIMS.flag || {}).frames.length);
+eq('不再用 makeCanvas 画不存在的 flag 帧', /makeCanvas\(\s*'flag'/.test(uiSrc), false);
+ok('旗帜统一走 PixelAnim 首帧（主菜单/结算/HUD 同源）', /new\s+PAnim\.Animator\('flag'/.test(uiSrc));
+ok('占位元素统一由 mountSprites 挂帧', /function\s+mountSprites[\s\S]{0,320}querySelectorAll\('\[data-sprite\]'\)/.test(uiSrc));
+ok('结算层重建后先挂旗再开层', /res\.innerHTML[\s\S]{0,900}mountSprites\(res,\s*2\)[\s\S]{0,80}res\.classList\.add\('open'\)/.test(uiSrc));
+ok('帮助层开局挂载图例', /getElementById\('helpMask'\)[\s\S]{0,120}mountSprites\(helpEl/.test(uiSrc));
+// 帮助层每个 data-sprite 都必须有帧可画，否则就是一个空白方框
+var spriteKeys = (helpSrc.match(/data-sprite="([a-z_]+)"/g) || []).map(function (m) { return m.slice(13, -1); });
+var missing = spriteKeys.filter(function (k) { return k !== 'flag' && !PA.SPRITES[k]; });
+ok('帮助图例 sprite 键全部有帧（flag 走动画分支）', missing.length === 0, '缺失 ' + missing.join(',') + ' / 共 ' + spriteKeys.length + ' 处');
+var cssSrc = fs.readFileSync(require('path').join(__dirname, '..', 'css', 'prototype.css'), 'utf8');
+ok('.rs-flag 有确定盒尺寸且像素硬边', /\.rs-flag canvas\s*\{[^}]*width:\s*32px[^}]*image-rendering:\s*pixelated/.test(cssSrc));
+
 // ---------------------------------------------------------------- 汇总
 console.log('\n----------------------------------------');
 console.log('Wave 4 校验：' + pass + ' PASS / ' + fail + ' FAIL');
