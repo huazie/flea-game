@@ -710,6 +710,9 @@ body:not(.game-active) .evt-panel { display: none; }
   background: var(--px-white); border-left: 3px solid var(--px-slate);
 }
 .rs-row.is-me { border-left-color: var(--px-gold); background: var(--px-sand); }
+/* 势力旗：16×16 源图 2× 显示，与 HUD/主菜单旗帜同一动画首帧（含势力主色，非纯色块） */
+.rs-flag { display: block; width: 32px; height: 32px; }
+.rs-flag canvas { display: block; width: 32px; height: 32px; image-rendering: pixelated; }
 .rs-row i, .rs-row em { font-style: normal; color: var(--px-slate); }
 .rs-meta { padding: 10px 14px 0; font-size: 10px; color: var(--px-slate); }
 .rs-btns { display: flex; gap: 8px; padding: 12px 14px 14px; }
