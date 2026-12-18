@@ -5,6 +5,8 @@
  *      AI 势力与「全部忽略」托管走 default 选项即时了结；效果写入 city.mods（带到期日的产出系数）
  *      与民心，不改粮/兵底数；挂起超过 autoAfterDays 日自动兜底了结，pending 超 pendingCap 同处理。
  *      本模块只改 GameState 并 emit（event:pending / city:changed），DOM 由 view-ui 订阅渲染。
+ *      Wave 3 子批②：托管与 AI 的选项不再写死 default——该城若任命军师，按智力定采纳率掷骰取「贤策」
+ *      选项（advice / advisedIndex），无军师恒按默认，保持 Wave 5 基线；玩家手动处置始终自己选。
  * 可调参数集中在 game-config.js 的 EVENTS，便于一处调参；RNG 可注入以便 Node 回归复现。
  */
 (function (global) {
@@ -78,6 +80,46 @@
     return 0;
   }
 
+  /**
+   * 军师贤策（Wave 3 子批②，§3.7「智力 → 旬事件有利结果概率」）：把同一事件的候选选项折算成
+   * 一个可比分值（民心增益 + 产出修正的幅度×持续日 − 耗金），分值最高即贤策所指。
+   * 权重来自 EVENTS.advice，采纳概率来自 TALENT.effects，本模块不硬编码任何数值。
+   */
+  function optionScore(o) {
+    var W = PARAMS.advice;
+    var v = (o.morale || 0) * W.morale - (o.goldCost || 0) * W.goldPer;
+    (o.mods || []).forEach(function (m) { v += (m.factor - 1) * 100 * (m.days || 0) / 100 * W.modPerDay; });
+    return v;
+  }
+  function bestIndex(ev) {
+    var best = 0, bv = null;
+    (ev.options || []).forEach(function (o, i) {
+      var v = optionScore(o);
+      if (bv === null || v > bv) { bv = v; best = i; }
+    });
+    return best;
+  }
+  /** 军师建议（面板只读）：该城无军师 / talent 缺席 → null，弹窗按原样只给默认标记 */
+  function advice(ev) {
+    var T = global.Talent;
+    if (!T) return null;
+    var st = GS.getState(), city = GS.cityById(ev.cityId);
+    var a = T.advisorOf(st, city);
+    if (!a) return null;
+    var idx = bestIndex(ev);
+    return {
+      idx: idx, advisor: a.name, intelligence: a.intelligence, skill: a.skill || '',
+      chance: Math.round(T.adviceChance(st, city) * 100), defaultIdx: defaultIndex(ev),
+      score: Math.round(optionScore(ev.options[idx]) * 10) / 10
+    };
+  }
+  /** 托管处置取哪项：有军师则按智力对应的采纳率掷骰，命中用贤策、未命中仍用默认（无军师 = 恒默认） */
+  function advisedIndex(ev) {
+    var adv = advice(ev);
+    if (!adv) return null;
+    return rng() * 100 < adv.chance ? adv.idx : null;
+  }
+
   // ---------- 效果落地：民心 + 产出系数（city.mods，带 until）+ 金币消耗 ----------
   function apply(f, ev, idx, how) {
     var opt = ev.options[idx];
@@ -141,7 +183,8 @@
   function autoResolve(s, f, ev, why) {
     var i = indexOfPending(s, ev.id);
     if (i >= 0) s.events.pending.splice(i, 1);
-    var r = apply(f, ev, defaultIndex(ev), why || '托管处置');
+    var idx = advisedIndex(ev);                                  // Wave 3：有军师且掷中贤策 → 按军师建议处置
+    var r = apply(f, ev, idx == null ? defaultIndex(ev) : idx, why || '托管处置');
     r.msg = (why || '托管处置') + '：' + (r.msg || ev.name);
     return r;
   }
@@ -188,7 +231,8 @@
         GS.emit('event:pending', ev);
         out.push(ev);
       } else {
-        apply(f, ev, defaultIndex(ev));                      // AI 自动按默认选项行事
+        var ai = advisedIndex(ev);                              // Wave 3：AI 同样按麾下军师智力决定采纳贤策
+        apply(f, ev, ai == null ? defaultIndex(ev) : ai);
       }
     });
     return out;
@@ -256,6 +300,7 @@
     factor: factor,
     activeMods: activeMods,
     prune: prune,
+    advice: advice, bestIndex: bestIndex, advisedIndex: advisedIndex,
     setRng: function (fn) { rng = typeof fn === 'function' ? fn : Math.random; },
     fmt: fmt
   };

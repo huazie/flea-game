@@ -67,8 +67,8 @@ ok('事件效果只含 mods/morale/goldCost（不改粮兵底数）', EC.defs.ev
   });
 }));
 ok('里程碑链带 kind 与 reward', CFG.MILESTONES.every(function (m) { return !!m.kind && !!m.reward; }));
-equal('stateVersion 升到 4（Wave 5.2 起城池带 siege）', CFG.STARTING.stateVersion, 4);
-equal('GS.STATE_VERSION', GS.STATE_VERSION, 4);
+equal('stateVersion 现为 5（v4 起 siege，v5 起武将三职与任命字段）', CFG.STARTING.stateVersion, 5);
+equal('GS.STATE_VERSION', GS.STATE_VERSION, 5);
 
 fresh();
 ok('新建局每城有 defend 空姿态', GS.getState().cities.every(function (c) { return c.defend && c.defend.until === 0 && c.defend.bonus === 0; }));

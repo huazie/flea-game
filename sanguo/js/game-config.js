@@ -12,7 +12,9 @@
  *   FACTIONS   势力初始元数据（id/名/色板 key/玩家标记）
  *   STARTING   开局状态常量（政令点/民心/关隘驻军/初始日/状态版本）
  *   MILESTONES 里程碑链
- *   GENERALS   武将数据（12 位_frame；游戏逻辑用，pixel-art.js 的 GENERAL_INFO 供展示页保留）
+ *   GENERALS   武将池（44 位：魏蜀吴各 12 + 在野 8，五维/特技/相性/初始归属）；游戏逻辑用，pixel-art.js 的 GENERAL_INFO 供展示页保留
+ *   TALENT     人才系统参数（五维区间与字段名 / 登用公式系数 / 金费分档 / 三职 / 五维接入系数 / 特技目录）
+ *   DIPLOMACY  外交系统参数（关系区间与开局基线 / 三态阈值与停战时长 / 五种动作金费与增益 / AI 攻打权重 / 请兵焦点）
  *   ECONOMY    内政系统参数（税收/开发/建造/征兵 + 建筑目录）
  *   MILITARY   军事系统参数（行军/战斗/伤亡/防守三档）
  *   SIEGE      围城相持参数（抵达三档判定/每日损耗/墙磨损/民心压力与民变开降/争城干涉/最长围城日数）
@@ -114,7 +116,7 @@
     day: 1,
     speed: 1,
     paused: false,
-    stateVersion: 4,        // Wave 5.2 起：城池新增 siege（围城相持）、部队新增 phase='siege' → 升版本，旧档读时提示不兼容（§2.1）
+    stateVersion: 5,        // Wave 5.2 siege/phase 升 v4；Wave 3 武将新增 kind/skill/compat/home/post/cityId/cooldownUntil → 升 v5，旧档提示不兼容（§2.1）
     decreePoints: 10,
     lastDecreeDay: 1,
     morale: 70,
@@ -132,23 +134,148 @@
     { id: 'five_cities',   text: '控制五座城池', kind: 'cityCount',  target: 5,       reward: { gold: 1000, decree: 2 } }
   ];
 
-  // ---------- GENERALS（武将数据，游戏逻辑用）----------
-  // 12 位帧武将；faction 'other' → 初始在野(factionId=null)；五维占位 0（Wave 3 填真实值）
-  // 注：pixel-art.js 的 GENERAL_INFO 保留同名元数据供展示页使用，两者 name/faction 保持一致
+  // ---------- GENERALS（武将池，Wave 3 · §3.7）----------
+  // 44 位：魏 12 / 蜀 12 / 吴 12 / 在野群雄 8；faction 'other' → 初始在野（factionId=null）。
+  // 立绘三级：12 位已定版帧武将用专属 spriteKey，其余一律通用 'general'（由势力色 + kind 换色，不新增像素资产）。
+  // 五维口径：30–100（TALENT.stats），数值高低对应汉末公认的长短，非某一具体年份的严格考据；
+  //           初始归属取 199–207 前后各将的主要阵营关联（如 黄忠 本在荆州、后归蜀）。
+  // role 为图鉴身份（与 pixel-art.js GENERAL_INFO 的 12 位保持一致），kind 决定展示配色：lord 君主 / war 武将 / civil 文臣。
+  // skill 为特技标签，取值必在 TALENT.skills 目录内；compat 为相性势力（在野者可为 null）；home 为在野滞留地。
   var GENERALS = [
-    { id: 'caocao',     name: '曹操',   spriteKey: 'caocao',     faction: 'wei',   role: '霸主', weapon: '倚天剑',     force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '霸主', loyalty: 80, age: 0, compat: 'wei' },
-    { id: 'simayi',     name: '司马懿', spriteKey: 'simayi',     faction: 'wei',   role: '谋臣', weapon: '羽扇',       force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '谋臣', loyalty: 80, age: 0, compat: 'wei' },
-    { id: 'xiahoudun',  name: '夏侯惇', spriteKey: 'xiahoudun',  faction: 'wei',   role: '猛将', weapon: '长枪',       force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '猛将', loyalty: 80, age: 0, compat: 'wei' },
-    { id: 'zhangliao',  name: '张辽',   spriteKey: 'zhangliao',  faction: 'wei',   role: '名将', weapon: '钩镰刀',     force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '名将', loyalty: 80, age: 0, compat: 'wei' },
-    { id: 'guanyu',     name: '关羽',   spriteKey: 'guanyu',     faction: 'shu',   role: '名将', weapon: '青龙偃月刀', force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '名将', loyalty: 80, age: 0, compat: 'shu' },
-    { id: 'zhangfei',   name: '张飞',   spriteKey: 'zhangfei',   faction: 'shu',   role: '猛将', weapon: '丈八蛇矛',   force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '猛将', loyalty: 80, age: 0, compat: 'shu' },
-    { id: 'zhaoyun',    name: '赵云',   spriteKey: 'zhaoyun',    faction: 'shu',   role: '名将', weapon: '龙胆亮银枪', force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '名将', loyalty: 80, age: 0, compat: 'shu' },
-    { id: 'zhugeliang', name: '诸葛亮', spriteKey: 'zhugeliang', faction: 'shu',   role: '谋臣', weapon: '羽扇',       force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '谋臣', loyalty: 80, age: 0, compat: 'shu' },
-    { id: 'zhouyu',     name: '周瑜',   spriteKey: 'zhouyu',     faction: 'wu',    role: '都督', weapon: '佩剑',       force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '都督', loyalty: 80, age: 0, compat: 'wu' },
-    { id: 'sunce',      name: '孙策',   spriteKey: 'sunce',      faction: 'wu',    role: '霸王', weapon: '长枪',       force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '霸王', loyalty: 80, age: 0, compat: 'wu' },
-    { id: 'ganning',    name: '甘宁',   spriteKey: 'ganning',    faction: 'wu',    role: '猛将', weapon: '铃刀',       force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '猛将', loyalty: 80, age: 0, compat: 'wu' },
-    { id: 'lubu',       name: '吕布',   spriteKey: 'lubu',       faction: 'other', role: '群雄', weapon: '方天画戟',   force: 0, command: 0, intelligence: 0, politics: 0, charm: 0, skill: '群雄', loyalty: 80, age: 0, compat: null }
+    // 魏 12（专属立绘 4 + 通用 8）
+    { id: 'caocao',     name: '曹操',   spriteKey: 'caocao',     faction: 'wei', role: '霸主', kind: 'lord',  weapon: '倚天剑',     force: 72, command: 96,  intelligence: 90, politics: 94, charm: 96, skill: '统略', loyalty: 100, age: 45, compat: 'wei', home: null },
+    { id: 'simayi',     name: '司马懿', spriteKey: 'simayi',     faction: 'wei', role: '谋臣', kind: 'civil', weapon: '羽扇',       force: 40, command: 84,  intelligence: 98, politics: 92, charm: 78, skill: '神算', loyalty: 82,  age: 21, compat: 'wei', home: null },
+    { id: 'xiahoudun',  name: '夏侯惇', spriteKey: 'xiahoudun',  faction: 'wei', role: '猛将', kind: 'war',   weapon: '长枪',       force: 90, command: 80,  intelligence: 55, politics: 55, charm: 70, skill: '武勇', loyalty: 95,  age: 45, compat: 'wei', home: null },
+    { id: 'zhangliao',  name: '张辽',   spriteKey: 'zhangliao',  faction: 'wei', role: '名将', kind: 'war',   weapon: '钩镰刀',     force: 88, command: 89,  intelligence: 68, politics: 50, charm: 76, skill: '武勇', loyalty: 90,  age: 32, compat: 'wei', home: null },
+    { id: 'xiahouyuan', name: '夏侯渊', spriteKey: 'general',    faction: 'wei', role: '猛将', kind: 'war',   weapon: '长枪',       force: 86, command: 82,  intelligence: 52, politics: 45, charm: 64, skill: '武勇', loyalty: 92,  age: 45, compat: 'wei', home: null },
+    { id: 'caoren',     name: '曹仁',   spriteKey: 'general',    faction: 'wei', role: '名将', kind: 'war',   weapon: '佩刀',       force: 80, command: 90,  intelligence: 60, politics: 52, charm: 68, skill: '守御', loyalty: 92,  age: 33, compat: 'wei', home: null },
+    { id: 'dianwei',    name: '典韦',   spriteKey: 'general',    faction: 'wei', role: '猛将', kind: 'war',   weapon: '双铁戟',     force: 98, command: 62,  intelligence: 35, politics: 30, charm: 52, skill: '无双', loyalty: 95,  age: 40, compat: 'wei', home: null },
+    { id: 'xuchu',      name: '许褚',   spriteKey: 'general',    faction: 'wei', role: '猛将', kind: 'war',   weapon: '长枪',       force: 96, command: 60,  intelligence: 32, politics: 30, charm: 48, skill: '武勇', loyalty: 96,  age: 36, compat: 'wei', home: null },
+    { id: 'zhanghe',    name: '张郃',   spriteKey: 'general',    faction: 'wei', role: '名将', kind: 'war',   weapon: '长枪',       force: 85, command: 88,  intelligence: 65, politics: 45, charm: 62, skill: '统略', loyalty: 88,  age: 40, compat: 'wei', home: null },
+    { id: 'xuhuang',    name: '徐晃',   spriteKey: 'general',    faction: 'wei', role: '名将', kind: 'war',   weapon: '大斧',       force: 87, command: 86,  intelligence: 60, politics: 48, charm: 60, skill: '治军', loyalty: 90,  age: 45, compat: 'wei', home: null },
+    { id: 'xunyu',      name: '荀彧',   spriteKey: 'general',    faction: 'wei', role: '文臣', kind: 'civil', weapon: '笏板',       force: 32, command: 45,  intelligence: 94, politics: 96, charm: 86, skill: '政通', loyalty: 92,  age: 48, compat: 'wei', home: null },
+    { id: 'guojia',     name: '郭嘉',   spriteKey: 'general',    faction: 'wei', role: '谋臣', kind: 'civil', weapon: '羽扇',       force: 30, command: 50,  intelligence: 97, politics: 78, charm: 84, skill: '奇计', loyalty: 94,  age: 37, compat: 'wei', home: null },
+    // 蜀 12（专属立绘 4 + 通用 8）
+    { id: 'guanyu',     name: '关羽',   spriteKey: 'guanyu',     faction: 'shu', role: '名将', kind: 'war',   weapon: '青龙偃月刀', force: 97, command: 94,  intelligence: 75, politics: 60, charm: 90, skill: '无双', loyalty: 100, age: 40, compat: 'shu', home: null },
+    { id: 'zhangfei',   name: '张飞',   spriteKey: 'zhangfei',   faction: 'shu', role: '猛将', kind: 'war',   weapon: '丈八蛇矛',   force: 98, command: 85,  intelligence: 40, politics: 32, charm: 58, skill: '武勇', loyalty: 98,  age: 35, compat: 'shu', home: null },
+    { id: 'zhaoyun',    name: '赵云',   spriteKey: 'zhaoyun',    faction: 'shu', role: '名将', kind: 'war',   weapon: '龙胆亮银枪', force: 96, command: 86,  intelligence: 62, politics: 50, charm: 82, skill: '武勇', loyalty: 96,  age: 33, compat: 'shu', home: null },
+    { id: 'zhugeliang', name: '诸葛亮', spriteKey: 'zhugeliang', faction: 'shu', role: '谋臣', kind: 'civil', weapon: '羽扇',       force: 38, command: 88,  intelligence: 100, politics: 95, charm: 92, skill: '神算', loyalty: 100, age: 27, compat: 'shu', home: null },
+    { id: 'liubei',     name: '刘备',   spriteKey: 'general',    faction: 'shu', role: '君主', kind: 'lord',  weapon: '双股剑',     force: 73, command: 80,  intelligence: 72, politics: 82, charm: 98, skill: '德望', loyalty: 100, age: 39, compat: 'shu', home: null },
+    { id: 'huangzhong', name: '黄忠',   spriteKey: 'general',    faction: 'shu', role: '名将', kind: 'war',   weapon: '弓',         force: 92, command: 84,  intelligence: 55, politics: 42, charm: 66, skill: '神射', loyalty: 85,  age: 60, compat: 'shu', home: null },
+    { id: 'weiyuan',    name: '魏延',   spriteKey: 'general',    faction: 'shu', role: '猛将', kind: 'war',   weapon: '大刀',       force: 90, command: 86,  intelligence: 58, politics: 40, charm: 52, skill: '武勇', loyalty: 82,  age: 40, compat: 'shu', home: null },
+    { id: 'yanyan',     name: '严颜',   spriteKey: 'general',    faction: 'shu', role: '名将', kind: 'war',   weapon: '长枪',       force: 85, command: 80,  intelligence: 52, politics: 48, charm: 64, skill: '忠烈', loyalty: 78,  age: 58, compat: 'shu', home: null },
+    { id: 'pangtong',   name: '庞统',   spriteKey: 'general',    faction: 'shu', role: '谋臣', kind: 'civil', weapon: '羽扇',       force: 32, command: 65,  intelligence: 96, politics: 88, charm: 80, skill: '奇计', loyalty: 88,  age: 28, compat: 'shu', home: null },
+    { id: 'fazheng',    name: '法正',   spriteKey: 'general',    faction: 'shu', role: '谋臣', kind: 'civil', weapon: '笏板',       force: 30, command: 58,  intelligence: 92, politics: 80, charm: 68, skill: '奇计', loyalty: 85,  age: 45, compat: 'shu', home: null },
+    { id: 'maliang',    name: '马良',   spriteKey: 'general',    faction: 'shu', role: '文臣', kind: 'civil', weapon: '笏板',       force: 30, command: 48,  intelligence: 88, politics: 92, charm: 86, skill: '政通', loyalty: 88,  age: 22, compat: 'shu', home: null },
+    { id: 'mizhu',      name: '糜竺',   spriteKey: 'general',    faction: 'shu', role: '文臣', kind: 'civil', weapon: '算筹',       force: 30, command: 35,  intelligence: 66, politics: 84, charm: 80, skill: '商才', loyalty: 95,  age: 50, compat: 'shu', home: null },
+    // 吴 12（专属立绘 3 + 通用 9）
+    { id: 'zhouyu',     name: '周瑜',   spriteKey: 'zhouyu',     faction: 'wu',  role: '都督', kind: 'war',   weapon: '佩剑',       force: 78, command: 97,  intelligence: 96, politics: 86, charm: 93, skill: '统略', loyalty: 98,  age: 25, compat: 'wu',  home: null },
+    { id: 'sunce',      name: '孙策',   spriteKey: 'sunce',      faction: 'wu',  role: '霸王', kind: 'lord',  weapon: '长枪',       force: 92, command: 90,  intelligence: 68, politics: 60, charm: 88, skill: '无双', loyalty: 100, age: 25, compat: 'wu',  home: null },
+    { id: 'ganning',    name: '甘宁',   spriteKey: 'ganning',    faction: 'wu',  role: '猛将', kind: 'war',   weapon: '铃刀',       force: 88, command: 78,  intelligence: 50, politics: 38, charm: 60, skill: '武勇', loyalty: 88,  age: 40, compat: 'wu',  home: null },
+    { id: 'sunquan',    name: '孙权',   spriteKey: 'general',    faction: 'wu',  role: '君主', kind: 'lord',  weapon: '佩剑',       force: 70, command: 84,  intelligence: 82, politics: 90, charm: 94, skill: '德望', loyalty: 100, age: 18, compat: 'wu',  home: null },
+    { id: 'taishici',   name: '太史慈', spriteKey: 'general',    faction: 'wu',  role: '猛将', kind: 'war',   weapon: '弓',         force: 93, command: 80,  intelligence: 55, politics: 42, charm: 72, skill: '神射', loyalty: 88,  age: 36, compat: 'wu',  home: null },
+    { id: 'lvmeng',     name: '吕蒙',   spriteKey: 'general',    faction: 'wu',  role: '名将', kind: 'war',   weapon: '佩刀',       force: 82, command: 92,  intelligence: 80, politics: 55, charm: 66, skill: '博学', loyalty: 88,  age: 30, compat: 'wu',  home: null },
+    { id: 'luxun',      name: '陆逊',   spriteKey: 'general',    faction: 'wu',  role: '谋臣', kind: 'civil', weapon: '羽扇',       force: 58, command: 95,  intelligence: 96, politics: 90, charm: 86, skill: '统略', loyalty: 90,  age: 20, compat: 'wu',  home: null },
+    { id: 'chengpu',    name: '程普',   spriteKey: 'general',    faction: 'wu',  role: '宿将', kind: 'war',   weapon: '铁鞭',       force: 86, command: 84,  intelligence: 56, politics: 48, charm: 70, skill: '守御', loyalty: 90,  age: 60, compat: 'wu',  home: null },
+    { id: 'huanggai',   name: '黄盖',   spriteKey: 'general',    faction: 'wu',  role: '宿将', kind: 'war',   weapon: '铁鞭',       force: 84, command: 78,  intelligence: 52, politics: 46, charm: 62, skill: '忠烈', loyalty: 92,  age: 56, compat: 'wu',  home: null },
+    { id: 'lusu',       name: '鲁肃',   spriteKey: 'general',    faction: 'wu',  role: '文臣', kind: 'civil', weapon: '笏板',       force: 60, command: 82,  intelligence: 89, politics: 92, charm: 88, skill: '政通', loyalty: 92,  age: 38, compat: 'wu',  home: null },
+    { id: 'zhangzhao',  name: '张昭',   spriteKey: 'general',    faction: 'wu',  role: '文臣', kind: 'civil', weapon: '笏板',       force: 30, command: 45,  intelligence: 85, politics: 94, charm: 78, skill: '博学', loyalty: 86,  age: 45, compat: 'wu',  home: null },
+    { id: 'lingtong',   name: '凌统',   spriteKey: 'general',    faction: 'wu',  role: '猛将', kind: 'war',   weapon: '双刀',       force: 85, command: 76,  intelligence: 45, politics: 38, charm: 64, skill: '武勇', loyalty: 88,  age: 25, compat: 'wu',  home: null },
+    // 在野群雄 8（faction 'other' → factionId null；忠诚为投靠意愿基线，越低越易登用）
+    { id: 'lubu',       name: '吕布',   spriteKey: 'lubu',       faction: 'other', role: '群雄', kind: 'war',   weapon: '方天画戟',   force: 100, command: 82, intelligence: 30, politics: 30, charm: 72, skill: '桀骜', loyalty: 35, age: 40, compat: null,   home: 'xiapi' },
+    { id: 'zhangyan',   name: '张燕',   spriteKey: 'general',    faction: 'other', role: '群雄', kind: 'war',   weapon: '长枪',       force: 84, command: 82,  intelligence: 58, politics: 42, charm: 60, skill: '武勇', loyalty: 45, age: 45, compat: 'wei',  home: 'jinyang' },
+    { id: 'hansui',     name: '韩遂',   spriteKey: 'general',    faction: 'other', role: '群雄', kind: 'war',   weapon: '长枪',       force: 72, command: 80,  intelligence: 64, politics: 58, charm: 76, skill: '桀骜', loyalty: 40, age: 55, compat: null,   home: 'changan' },
+    { id: 'zhanglu',    name: '张鲁',   spriteKey: 'general',    faction: 'other', role: '诸侯', kind: 'lord',  weapon: '如意',       force: 45, command: 55,  intelligence: 72, politics: 78, charm: 84, skill: '德望', loyalty: 42, age: 50, compat: 'wei',  home: 'hanzhong' },
+    { id: 'liuzhang',   name: '刘璋',   spriteKey: 'general',    faction: 'other', role: '诸侯', kind: 'lord',  weapon: '佩剑',       force: 35, command: 48,  intelligence: 58, politics: 70, charm: 72, skill: '政通', loyalty: 45, age: 40, compat: 'shu',  home: 'chengdu' },
+    { id: 'gongsundu',  name: '公孙度', spriteKey: 'general',    faction: 'other', role: '群雄', kind: 'war',   weapon: '佩刀',       force: 78, command: 76,  intelligence: 60, politics: 56, charm: 58, skill: '桀骜', loyalty: 38, age: 55, compat: null,   home: 'jinan' },
+    { id: 'simahui',    name: '司马徽', spriteKey: 'general',    faction: 'other', role: '名士', kind: 'civil', weapon: '麈尾',       force: 30, command: 35,  intelligence: 92, politics: 82, charm: 90, skill: '识鉴', loyalty: 40, age: 60, compat: 'shu',  home: 'xiangyang' },
+    { id: 'xushu',      name: '徐庶',   spriteKey: 'general',    faction: 'other', role: '谋臣', kind: 'civil', weapon: '佩剑',       force: 62, command: 74,  intelligence: 90, politics: 82, charm: 84, skill: '奇计', loyalty: 45, age: 35, compat: 'shu',  home: 'xuchang' }
   ];
+
+  // ---------- TALENT（人才系统参数，Wave 3 · §3.7）----------
+  // stats：五维合法区间（校验与后续生成用）；posts：每城可设的三职（太守/军师/指挥）。
+  // recruit：登用成功率 p = clamp(base + 魅力差×charmDiff + 相性×compat − 忠诚×loyaltyK + 特技修正 + 军师智力×advisorBonus, pMin, pMax)；
+  //          失败或已登用者进入 cooldownDays 冷却，防同旬刷将；goldTiers 按五维总和分档收费（升序，取最后一个 sum ≤ 总和 的门槛档）。
+  // hostileBelow：与目标所属势力关系低于此值视为敌对，不得挖角在任将（外交在子批③接入，此前关系为空即中立）；
+  //  advisorBonus：出发城有军师时按其智力追加的成功率加成（魅力始终取势力最高魅力武将）。
+  var TALENT = {
+    stats: { min: 30, max: 100 },
+    posts: ['governor', 'advisor', 'commander'],
+    postLabels: { governor: '太守', advisor: '军师', commander: '指挥' },
+    // 各职主维（面板排序、候选推荐与加成口径同一来源，视图层不再自行判定）
+    postStats: { governor: 'politics', advisor: 'intelligence', commander: 'command' },
+    // 五维字段序与名称：名牌串、总和计算、帮助文案都从这里取，视图不另排一遍
+    statKeys: ['force', 'command', 'intelligence', 'politics', 'charm'],
+    statLabels: { force: '武力', command: '统御', intelligence: '智力', politics: '政治', charm: '魅力' },
+    statShorts: { force: '武', command: '统', intelligence: '智', politics: '政', charm: '魅' },
+    recruit: {
+      base: 0.35, charmDiff: 0.01, compat: 0.15, loyaltyK: 0.35,
+      pMin: 0.05, pMax: 0.95, cooldownDays: 15, hostileBelow: -50,
+      freeLoyalty: 40, joinLoyalty: 65, advisorBonus: 0.10
+    },
+    // 五维接入系数（子批②，§3.7 生效映射表）：一切加成都走「系数 × 五维/100」，
+    // 未任命（无将领对象）时系数项恒为 0，出兵战力/守军战力/产出与 Wave 2 基线逐位一致。
+    effects: {
+      atkForce: 0.30,          // 指挥武力 → 出兵战力 ×(1 + force/100 × 0.30)
+      atkCommand: 0.15,        // 指挥统御 → 出兵战力追加 ×(1 + command/100 × 0.15)
+      defCommand: 0.30,        // 本城指挥统御 → 守军战力 ×(1 + command/100 × 0.30)
+      marchCapBase: 10000,     // 委任指挥后单路带兵基数（未委任不限，保持 Wave 2 口径）
+      marchCapCommand: 200,    // 统御每点再 +200 兵（统御 96 → 29,200，弱将统兵反而受束）
+      politicsGold: 0.30,      // 太守政治 → 每日金币产出
+      politicsFood: 0.30,      // 太守政治 → 每日粮草产出
+      politicsDevelop: 0.20,   // 太守政治 → 开发增益（商/农单次 +12 ×(1 + pol/100 × 0.20)）
+      eventAdvice: 0.60,       // 军师智力 → 旬事件采纳贤策的概率增益（p = floor + int/100 × 本值）
+      adviceFloor: 0.20,       // 贤策保底采纳率（庸才偶尔也说对一句）
+      techSpeed: 0.20,         // 军师智力 → 科技研发速度（Wave 6 科技落地后接入，本波仅预留系数）
+      skillBoost: 0.15         // 特技主维命中该项时，该项加成再 ×(1 + 0.15)
+    },
+    goldTiers: [
+      { sum: 0, gold: 800 },
+      { sum: 300, gold: 1800 },
+      { sum: 340, gold: 3200 },
+      { sum: 380, gold: 5000 },
+      { sum: 420, gold: 8000 }
+    ],
+    // 特技目录：stat 为该特技加成的主维（五维接入在子批②落地），recruit 为作为登用目标时的成功率修正
+    skills: {
+      武勇: { stat: 'force' },
+      神射: { stat: 'force' },
+      无双: { stat: 'force' },
+      忠烈: { stat: 'force', recruit: -0.10 },
+      桀骜: { stat: 'force', recruit: 0.08 },
+      统略: { stat: 'command' },
+      治军: { stat: 'command' },
+      守御: { stat: 'command' },
+      奇计: { stat: 'intelligence' },
+      神算: { stat: 'intelligence' },
+      博学: { stat: 'intelligence' },
+      政通: { stat: 'politics' },
+      商才: { stat: 'politics' },
+      德望: { stat: 'charm', recruit: 0.06 },
+      识鉴: { stat: 'charm', recruit: 0.10 }
+    }
+  };
+
+  // ---------- DIPLOMACY（外交关系，Wave 3 子批③ · §3.7）----------
+  // 关系值 −100~100 写在 GS.factions[].relations[他势力id]，三态一律由关系派生，不另存标志位：
+  //   交兵 = rel ≤ warBelow；同盟 = rel ≥ allySet；停战 = truces[t] > 当日（到期在读取时判定，无需每日结算）。
+  //   allyMin（可请盟线）低于 allySet（结盟礼成值）：光靠赠礼也能堆到同盟，正式结盟只是省几步并留出缓冲。
+  // init 为 199~207 年间的态势基线（官渡前后魏强、孙氏割江东、刘曹尚未公开决裂），取值全部高于 TALENT.recruit.hostileBelow，
+  // 保证子批①② 与 Wave 2 的挖角/出兵基线零漂移。宣战/结盟直接把关系写到 warSet/allySet（越过阈值即成态），
+  // 背盟（攻打盟友）一步跌到 betraySet 并进入交兵；占领城池与挖角在任将按 captureDrop/poachDrop 扣分。
+  var DIPLOMACY = {
+    min: -100, max: 100,
+    init: { wei_shu: -30, wei_wu: -20, shu_wu: 15 },
+    warBelow: -50, allyMin: 50,
+    warSet: -70, allySet: 80, betraySet: -90, truceSet: 0,
+    truceDays: 40,
+    focusDays: 15,           // 请兵奏效后盟友维持该出兵意愿的游戏日数
+    captureDrop: -12, poachDrop: -15,
+    cost: { truceGold: 1500, giftGold: 800, requestGold: 1200 },
+    gain: { gift: 12, request: 6 },
+    aiWeight: { war: 1.6, neutral: 1.0, truce: 0.35, ally: 0 },   // 键与 statusOf 的状态名一致
+    focusBoost: 1.5          // 请兵焦点方在 AI 目标加权里的加成（0 = 关闭请兵效果）
+  };
 
   // ---------- ECONOMY（内政参数，原 economy.js PARAMS）----------
   var ECONOMY = {
@@ -236,6 +363,9 @@
     chance: 0.55,              // 每旬有事件发生的概率（其余旬平静，不打断节奏）
     pendingCap: 3,             // 玩家挂起队列上限，超出即按默认选项自动了结最早一件
     autoAfterDays: 3,          // 挂起超过 N 个游戏日未处置 → 按默认选项自动了结（托管兜底）
+    // Wave 3 子批② 军师贤策（§3.7 智力 → 旬事件有利结果概率）：把候选选项折算成同一分值以便比较，
+    // 采纳与否的概率由 TALENT.effects（adviceFloor / eventAdvice）算，本处只定义「什么算有利」。
+    advice: { morale: 1, modPerDay: 5, goldPer: 0.001 },
     defs: [
       {
         id: 'refugees', name: '流民投奔', weight: 20, target: 'rich', when: { minDay: 6 },
@@ -294,7 +424,7 @@
     recoverEveryDays: 3,
     costs: {
       tax: 1, develop: 1, build: 2, recruit: 1,
-      diplomacy: 1, talent: 1, attack: 1, defend: 1, scout: 1
+      diplomacy: 1, talent: 1, appoint: 1, attack: 1, defend: 1, scout: 1
     }
   };
 
@@ -317,7 +447,8 @@
     attackCooldownMin: 12,     // 出兵冷却 12 + rand(8)
     attackCooldownSpan: 8,
     decisiveCooldown: 10,      // 决战期冷却
-    reliefCooldown: 3          // 己方城池被围 → 解围优先，每 3 日一次调援（短于常规出兵冷却）
+    reliefCooldown: 3,         // 己方城池被围 → 解围优先，每 3 日一次调援（短于常规出兵冷却）
+    talentStatMin: 80          // 发展期登用在野将后，该职主维达此值才占位任命（不够就别浪费三职之一）
   };
 
   // ---------- PRODUCTION（每日产出系数，原 prototype.js settleEconomy）----------
@@ -368,10 +499,11 @@
     { type: 'attack',   sprite: 'attack',    label: '出兵', enable: true },
     { type: 'defend',   sprite: 'defend',    label: '防守', enable: true },
     { type: 'scout',    sprite: 'scout',    label: '侦察', hint: '侦察指令后续开放' },
-    { type: 'diplomacy',sprite: 'diplomacy', label: '外交', wave: 3 },
-    { type: 'talent',   sprite: 'talent',    label: '招揽', wave: 3 }
+    { type: 'diplomacy',sprite: 'diplomacy', label: '外交', enable: true },
+    { type: 'talent',   sprite: 'talent',    label: '招揽', enable: true }
   ];
-  var WAVE_TEXT = { 3: '人才与外交' };
+  // 未开放操作按「波次 → 原因」文案置灰；外交（Wave 3 子批③）与防守（Wave 5）已开放，侦察走 OPS.hint
+  var WAVE_TEXT = {};
 
   global.GameConfig = {
     WORLD: WORLD,
@@ -382,6 +514,8 @@
     STARTING: STARTING,
     MILESTONES: MILESTONES,
     GENERALS: GENERALS,
+    TALENT: TALENT,
+    DIPLOMACY: DIPLOMACY,
     ECONOMY: ECONOMY,
     MILITARY: MILITARY,
     SIEGE: SIEGE,

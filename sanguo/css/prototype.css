@@ -310,6 +310,8 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 /* Wave 5.3 围城时间线：民心（灰底，久围崩到阈值即生变/开降）与多家争城（橙底，围军互耗） */
 .ic-tag.st-morale { background: var(--px-slate); color: var(--px-paper); }
 .ic-tag.st-rival { background: var(--px-orange); color: var(--px-ink); }
+/* Wave 3 子批②：在任文武（太守/军师/指挥），有任命才着色，未任命保持灰底以示该城无武将加成 */
+.ic-tag.st-post { background: var(--px-sky); color: var(--px-ink); }
 .ic-note { font-size: 11px; color: var(--px-ink); line-height: 1.7; margin-top: 6px; }
 
 /* ---------------------------------------------------------------------------
@@ -360,6 +362,38 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
   border-left: 3px solid var(--px-gold);
 }
 .od-group:first-child { margin-top: 0; }
+/* 招揽面板：页签行与下方组标题之间留一行气口（组标题首行原本被上面那条清零） */
+.od-btns + .od-targets > .od-group:first-child { margin-top: 7px; }
+/* Wave 3 子批② 招揽面板：武将名牌。头像由 view-ui 的 mountFaces 挂 sprite canvas
+   （12 位专属帧 + 其余 general 通用帧按势力换色），边框色区分霸主/文臣/武将，不新增像素资产 */
+.gen-face {
+  display: inline-block; width: 32px; height: 32px; flex: 0 0 auto;
+  border: 2px solid var(--px-ink); background: var(--px-paper); image-rendering: pixelated;
+}
+.gen-face canvas { display: block; image-rendering: pixelated; }
+.gen-face.is-civil { border-color: var(--px-sky); }
+.gen-face.is-lord { border-color: var(--px-gold); }
+/* 武将名牌竖排：头像在上、姓名在下（一行容得下 5 位，三字名也不换行），
+   姓名居中且与头像同宽起算，长名不撑破卡片 */
+.od-btn.gen-btn {
+  flex-direction: column; align-items: center; gap: 2px; text-align: center;
+  min-width: 46px; padding: 3px 4px; line-height: 1.2;
+}
+.od-btn.gen-btn i { margin-left: 0; }
+/* 精简后的武将行只剩头像与姓名：五维、特技与后果改由 title（PC 悬浮）与点开的详情块
+   （手机无悬浮）承载。详情块沿用出兵浮层口径——整行独占、排在被点行下方、不遮挡邻近按钮 */
+.gen-detail {
+  width: 100%; box-sizing: border-box; clear: both;
+  margin: 3px 0 4px; padding: 5px 6px 6px;
+  border: 2px solid var(--px-ink); border-left: 3px solid var(--px-gold);
+  background: var(--px-sand); font-size: 9.5px; line-height: 1.5; color: var(--px-ink);
+}
+.gd-tip { display: block; }
+.gd-tip b { color: var(--px-red); }
+.gd-acts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.gd-acts .od-btn { font-size: 9.5px; padding: 3px 5px; }
+.gd-ok { background: var(--px-gold); }
+.od-group i { font-style: normal; font-weight: normal; color: var(--px-slate); }
 .od-btn {
   padding: 3px 6px; font-size: 10px; border: 2px solid var(--px-ink); border-radius: 0;
   background: var(--px-paper); color: var(--px-ink); box-shadow: 2px 2px 0 var(--px-ink); cursor: pointer;
@@ -375,6 +409,29 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
   border-style: dashed; text-decoration: line-through;
 }
 .od-btn.is-off i { text-decoration: none; font-style: normal; opacity: .9; }
+/* Wave 3 子批③ 外交面板：一家一行（势力旗 + 关系与态势 + 动作按钮）。
+   旗帜与地图/HUD/结算同源，取 PixelAnim 的 flag 首帧按势力主色染色，不新增像素资产 */
+.dip-row {
+  display: grid; grid-template-columns: 32px 1fr; gap: 2px 6px;
+  margin: 0 0 6px; padding-bottom: 5px; border-bottom: 2px dotted var(--px-slate);
+}
+.dip-row:last-of-type { border-bottom: none; margin-bottom: 0; }
+.dip-flag { display: block; width: 32px; height: 32px; }
+.dip-flag canvas { display: block; width: 32px; height: 32px; image-rendering: pixelated; }
+.dip-info b { font-size: 11px; }
+.dip-tag {
+  margin-left: 4px; padding: 0 3px; font-size: 9px; border: 2px solid var(--px-ink);
+  background: var(--px-slate); color: var(--px-white);
+}
+.dip-tag.is-war { background: var(--px-red); }
+.dip-tag.is-ally { background: var(--px-forest); }
+.dip-tag.is-truce { background: var(--px-gold); color: var(--px-ink); }
+.dip-tag.is-none { visibility: hidden; }
+.dip-rel { margin-left: 5px; font-size: 9.5px; font-style: normal; color: var(--px-ink); }
+.dip-sub { font-size: 9px; font-style: normal; color: var(--px-slate); }
+.dip-acts { grid-column: 2; }
+.dip-acts .od-btn { font-size: 9.5px; padding: 2px 5px; }
+.dip-off { border-style: dashed; }
 /* 出兵面板：自定义兵数输入行 */
 .od-numrow { display: flex; gap: 4px; margin-top: 5px; }
 .od-num {
@@ -561,6 +618,8 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 .evt-opt b { color: var(--px-ink); }
 .evt-opt em { font-style: normal; font-size: 9px; color: var(--px-slate); }
 .evt-opt .evt-def { font-style: normal; font-size: 8.5px; color: var(--px-gold); margin-left: auto; }
+/* Wave 3 子批②：军师贤策标记（该城任命了军师才出现），与「默认」同位、绿底以示是建议而非规则兜底 */
+.evt-opt .evt-adv { font-style: normal; font-size: 8.5px; color: var(--px-forest); margin-left: auto; }
 .evt-foot {
   display: flex; align-items: center; gap: 6px; margin-top: 6px;
   padding-top: 5px; border-top: 1px dashed var(--px-wood);
@@ -804,6 +863,8 @@ body:not(.game-active) .evt-panel { display: none; }
 #stage.force-landscape .od-hint { font-size: 9px; }
 #stage.force-landscape .od-out { font-size: 9px; }
 #stage.force-landscape .od-pick { padding: 4px 5px 5px; }
+#stage.force-landscape .gen-detail { padding: 4px 5px 5px; font-size: 9px; }
+#stage.force-landscape .gd-acts .od-btn { font-size: 9px; padding: 3px 4px; }
 /* 横屏逻辑宽=物理高，(max-width:560px) 的 100vw-96px 口径失真；按 stage 逻辑宽放宽（预留 48px 给逻辑右上角 ? 按钮），保证速度/城/势力全显示一行放得下 */
 #stage.force-landscape .hud { max-width: calc(100% - 48px); }
 #stage.force-landscape .float-card::-webkit-scrollbar { width: 10px; }
@@ -831,5 +892,7 @@ body:not(.game-active) .evt-panel { display: none; }
   .od-hint { font-size: 9px; }
   .od-out { font-size: 9px; }
   .od-pick { padding: 4px 5px 5px; }
+  .gen-detail { padding: 4px 5px 5px; font-size: 9px; }
+  .gd-acts .od-btn { font-size: 9px; padding: 3px 4px; }
   .float-card::-webkit-scrollbar { width: 10px; }
 }

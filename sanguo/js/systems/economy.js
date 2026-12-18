@@ -32,6 +32,20 @@
     return 0;
   }
 
+  /**
+   * Wave 3 子批② 太守政治接入（§3.7）：倍率一律运行时取 global.Talent，本模块不写五维系数。
+   * 未任命太守（或 talent.js 缺席）→ 恒为 1，产出与开发数值保持 Wave 1~5 基线。
+   */
+  function politicsMult(city, kind) {
+    var T = global.Talent;
+    return T ? T.yieldMult(GS.getState(), city, kind) : 1;
+  }
+  /** 开发增益倍率：太守政治决定同一笔投入换到多少商业/农业提升 */
+  function developMult(city) {
+    var T = global.Talent;
+    return T ? T.developMult(GS.getState(), city) : 1;
+  }
+
   // ---------- 税收：调整税率，民心随之反向变动 ----------
   function tax(state, params, faction) {
     var city = cityOf(state, params.cityId);
@@ -59,10 +73,12 @@
       return { ok: false, msg: '开发度已达上限' };
     }
     faction.gold -= PARAMS.develop.cost;
-    city.commerce = Math.min(PARAMS.develop.cap, (city.commerce || 0) + PARAMS.develop.gain);
-    city.agriculture = Math.min(PARAMS.develop.cap, (city.agriculture || 0) + PARAMS.develop.gain);
+    // Wave 3 子批②：同一笔投入的提升量按太守政治放大（无任命 → 倍率 1，与 Wave 1 基线逐位一致）
+    var gain = Math.max(1, Math.round(PARAMS.develop.gain * developMult(city)));
+    city.commerce = Math.min(PARAMS.develop.cap, (city.commerce || 0) + gain);
+    city.agriculture = Math.min(PARAMS.develop.cap, (city.agriculture || 0) + gain);
     GS.emit('city:changed', { id: city.id, op: 'develop' });
-    return { ok: true, msg: '开发完成：商 ' + city.commerce + ' · 农 ' + city.agriculture + '（−' + PARAMS.develop.cost + ' 金）' };
+    return { ok: true, msg: '开发完成：商 ' + city.commerce + ' · 农 ' + city.agriculture + '（各 +' + gain + ' · −' + PARAMS.develop.cost + ' 金）' };
   }
 
   // ---------- 建造 / 升级：槽位 + 3 级 ----------
@@ -144,6 +160,8 @@
     PARAMS: PARAMS,
     tax: tax, develop: develop, build: build, recruit: recruit,
     taxFactor: taxFactor,
+    politicsMult: politicsMult,      // 太守政治 → 金/粮产出倍率（面板与 settleEconomy 同一式）
+    developMult: developMult,        // 太守政治 → 开发增益倍率
     hasBuilding: hasBuilding,
     buildingLevel: buildingLevel,
     catalog: PARAMS.build.catalog
