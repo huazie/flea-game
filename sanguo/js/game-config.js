@@ -189,8 +189,9 @@
     // 在野群雄 8（faction 'other' → factionId null；忠诚为投靠意愿基线，越低越易登用）
     // home 是「滞留地」：取图上可寻访的城；凉州·金城与辽东不在 18 城图内，故 韩遂 / 公孙度 home 留空，
     //   界面只标「在野」，任何己方城皆可出使（不再享本城滞留优先）。
-    // 吕布（198 殁）·张鲁·刘璋 的滞留地按史实标注，而该城在图上已归三家 —— 这是「敌城藏贤」的登用入口，
-    //   诸侯该走「夺其根据地则降附」而非招募，属第二刀范围（§3.7 归属分层）。
+    // 吕布（198 殁）·张鲁·刘璋 的滞留地按史实标注，而该城在图上已归三家 —— 贤才走「敌城藏贤」的登用入口，
+    //   诸侯（张鲁 据 汉中、刘璋 据 成都）则不得登用，改走「夺其根据地即举城降附」（§3.7 归属分层第二刀，
+    //   由 NOBLES 派生、talent 层 tierOf 与 surrenderNobles 单点落地）。
     { id: 'lubu',       name: '吕布',   spriteKey: 'lubu',       faction: 'other', role: '群雄', kind: 'war',   weapon: '方天画戟',   force: 100, command: 82, intelligence: 30, politics: 30, charm: 72, skill: '桀骜', loyalty: 35, age: 40, compat: null,   home: 'xiapi' },
     { id: 'zhangyan',   name: '张燕',   spriteKey: 'general',    faction: 'other', role: '群雄', kind: 'war',   weapon: '长枪',       force: 84, command: 82,  intelligence: 58, politics: 42, charm: 60, skill: '武勇', loyalty: 45, age: 45, compat: 'wei',  home: 'jinyang' },
     { id: 'hansui',     name: '韩遂',   spriteKey: 'general',    faction: 'other', role: '群雄', kind: 'war',   weapon: '长枪',       force: 72, command: 80,  intelligence: 64, politics: 58, charm: 76, skill: '桀骜', loyalty: 40, age: 55, compat: null,   home: null },
@@ -210,6 +211,16 @@
     LORDS[f.id] = hit.length === 1 ? hit[0].id : null;
   });
 
+  // ---------- 诸侯派生（§3.7 归属分层第二刀）----------
+  // 在野池里 kind='lord' 者即「据城诸侯」（张鲁 据 汉中、刘璋 据 成都）：不得登用，夺其根据地则举城降附。
+  // 只从武将池派生、绝不另写名单；id → 根据地城 id，home 缺失或图上无此城即落 null 由校验判负。
+  // 群雄（吕布 / 张燕 / 韩遂 / 公孙度，kind='war'）与贤才（司马徽 / 徐庶，kind='civil'）都不进此表。
+  var NOBLES = {};
+  GENERALS.forEach(function (g) {
+    if (g.faction !== 'other' || g.kind !== 'lord') return;
+    NOBLES[g.id] = g.home || null;
+  });
+
   // ---------- TALENT（人才系统参数，Wave 3 · §3.7）----------
   // stats：五维合法区间（校验与后续生成用）；posts：每城可设的三职（太守/军师/指挥）。
   // recruit：登用成功率 p = clamp(base + 魅力差×charmDiff + 相性×compat − 忠诚×loyaltyK + 特技修正 + 军师智力×advisorBonus, pMin, pMax)；
@@ -220,6 +231,8 @@
     stats: { min: 30, max: 100 },
     // lords：势力 id → 开局之主武将 id（由 GENERALS 派生，见上）。逻辑层据此拦登用与任命，界面据此过滤候选
     lords: LORDS,
+    // nobles：在野诸侯 id → 根据地城 id（同样由池派生）。talent 层据此分组、按城归属决定拦登用还是破城降附，界面据此分组
+    nobles: NOBLES,
     posts: ['governor', 'advisor', 'commander'],
     postLabels: { governor: '太守', advisor: '军师', commander: '指挥' },
     // 名牌角标单字（头像太小放不下两字职务）：太守取「守」、军师取「军」，指挥取史称督军之「督」
@@ -230,14 +243,26 @@
     statKeys: ['force', 'command', 'intelligence', 'politics', 'charm'],
     statLabels: { force: '武力', command: '统御', intelligence: '智力', politics: '政治', charm: '魅力' },
     statShorts: { force: '武', command: '统', intelligence: '智', politics: '政', charm: '魅' },
-    // 候选名额：任命页每职按主维列前 appointTop 人，登用页列前 recruitTop 人。
-    // 面板与帮助文案同读这两个数（绝不在文案里写第二遍），名册页不受名额限制故全列。
+    // 候选名额：任命页每职按主维列前 appointTop 人；登用页按归属分层各自取前 N 人（tiers 顺序即页面分组顺序）。
+    // 面板与帮助文案同读这几个数（绝不在文案里写第二遍），名册页不受名额限制故全列。
+    // 分成四组而非共用一个总名额，是为了让「别部在任」的挖角入口不至于被在野占满（台账 id 39）。
     appointTop: 6,
-    recruitTop: 8,
+    tiers: ['sage', 'warlord', 'noble', 'serving'],
+    tierLabels: { sage: '贤才', warlord: '群雄', noble: '诸侯', serving: '别部在任' },
+    tierNotes: {
+      sage: '在野文臣谋士，常态寻访即可登用',
+      warlord: '在野武人豪帅，忠诚较高须靠相性与军师',
+      noble: '据城之主，城在他邦则不可登用、须破城令其降附，城已归我邦则随土待登用',
+      serving: '他邦在任之将，可重金挖角（与之交恶则不可挖）'
+    },
+    recruitGroups: { sage: 4, warlord: 4, noble: 2, serving: 6 },
     recruit: {
       base: 0.35, charmDiff: 0.01, compat: 0.15, loyaltyK: 0.35,
       pMin: 0.05, pMax: 0.95, cooldownDays: 15, hostileBelow: -50,
-      freeLoyalty: 40, joinLoyalty: 65, advisorBonus: 0.10
+      freeLoyalty: 40, joinLoyalty: 65, advisorBonus: 0.10,
+      // 来投后的忠诚基线：被挖角 joinLoyalty、举城降附 surrenderLoyalty（失国来投低于主动受挖），
+      // 相性与新主契合者再 +compatLoyalty。视图层不得另写这三个数。
+      surrenderLoyalty: 45, compatLoyalty: 10
     },
     // 五维接入系数（子批②，§3.7 生效映射表）：一切加成都走「系数 × 五维/100」，
     // 未任命（无将领对象）时系数项恒为 0，出兵战力/守军战力/产出与 Wave 2 基线逐位一致。

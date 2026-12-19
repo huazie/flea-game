@@ -388,16 +388,20 @@
     tgt.siege = null;                                    // 围城随破城结束
     var TL = global.Talent;                              // Wave 3：旧主任命一律解除（失任不叛降，新主从零任命）
     if (TL && TL.releaseCity) TL.releaseCity(tgt, GS.getState());
+    // §3.7 归属分层第二刀：城破即让据该城的诸侯降附夺方（与登用是两条入口，故不经 Command）
+    var joined = TL && TL.surrenderNobles ? TL.surrenderNobles(tgt, GS.getState()) : [];
     var DP = global.Diplomacy;                           // Wave 3 子批③：夺他邦之城即邦交恶化，夺盟邦之城即背盟
     if (DP && DP.onCapture) DP.onCapture(GS.getState(), u.owner, defOwner);
     src.troops += Math.round(u.troops * PARAMS.winSurvivorPct);
     GS.emit('city:changed', { id: tgt.id, from: oldF, to: u.owner });
     emitBattle({ nodeId: tgt.id, nodeKind: 'city', atk: u.owner, def: defOwner, kind: 'capture',
       via: via || null, atkTroops: u.troops, defTroops: d.guard, day: day });
-    pushLog(via === 'surrender'
-      ? '第 ' + day + ' 日 · ' + nodeName(tgt.id) + ' 民心崩溃，城内应开降，' + factionName(u.owner) + ' 不战而得（原属 ' + oldF + '，相持 ' + siegeDays + ' 日）'
+    // 降附与破城同一条战报（战报上限 12 条），插在「版图变更」之前避免句末叠标点
+    var nobleNote = joined.length ? '，' + joined.join('、') + ' 举城降附 ' + factionName(u.owner) : '';
+    pushLog((via === 'surrender'
+      ? '第 ' + day + ' 日 · ' + nodeName(tgt.id) + ' 民心崩溃，城内应开降，' + factionName(u.owner) + ' 不战而得（原属 ' + oldF + '，相持 ' + siegeDays + ' 日）' + nobleNote
       : '第 ' + day + ' 日 · ' + factionName(u.owner) + ' 攻下 ' + nodeName(tgt.id) + '（原属 ' + oldF + '）' +
-        (siegeDays ? '，相持 ' + siegeDays + ' 日城破' : '') + '，版图变更！');
+        (siegeDays ? '，相持 ' + siegeDays + ' 日城破' : '') + nobleNote + '，版图变更！'));
   }
 
   /**
