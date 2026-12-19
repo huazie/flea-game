@@ -5,7 +5,7 @@
  *      → 金费分档与成功率公式 → 登用成功/失败/冷却/敌对拒绝/政令点与金币守恒 → 军师加成同源 → 任命三职（顶替/迁任/解任/非法路径）
  * 子批② 覆盖：太守魅力→征兵上限（未任命保持 Wave 2 基线）→ 破城实链路离任 → 指挥武力/统御→出兵战力与带兵上限
  *      → 守将统御→守军战力与驰援预判同源 → 太守政治→产出与开发 → 军师智力→旬事件贤策采纳
- *      → 呈现层与算式同源（视图零裸系数）→ 构建产物接线
+ *      → 呈现层与算式同源（视图零裸系数）→ 归属改写的 unpost 引用清理与麾下名册可见性（v1.27）→ 构建产物接线
  */
 'use strict';
 require('../js/game-config.js');
@@ -100,8 +100,23 @@ eq('compat 限于三家势力或 null', compatBad.length, 0);
 var inServiceHome = G.filter(function (g) { return g.faction !== 'other' && g.home; });
 eq('在任将不设 home（home 仅在野专用）', inServiceHome.length, 0);
 var wild = G.filter(function (g) { return g.faction === 'other'; });
-var badHome = wild.filter(function (g) { return !CFG.CITY_DEFS.some(function (c) { return c.id === g.home; }); });
-eq('在野将 home 均为合法城池', badHome.map(function (g) { return g.id + ':' + g.home; }).join(','), '');
+var badHome = wild.filter(function (g) { return g.home && !CFG.CITY_DEFS.some(function (c) { return c.id === g.home; }); });
+eq('在野将 home 为空或合法城池', badHome.map(function (g) { return g.id + ':' + g.home; }).join(','), '');
+// home 留空 = 其根据地（凉州·金城 / 辽东）不在 18 城图内，只作无固定滞留地的在野将
+var NO_HOME = ['hansui', 'gongsundu'];
+var homeNull = wild.filter(function (g) { return !g.home; }).map(function (g) { return g.id; });
+eq('无滞留地的在野将仅限图上无其根据地者', homeNull.slice().sort().join(','), NO_HOME.slice().sort().join(','));
+eq('在野将多数有滞留地（本城寻访优先的前提）', wild.length - homeNull.length, 6);
+// 主公口径（§3.7 归属分层第一刀）：每家阵营的 kind='lord' 唯一那位由池派生成 TALENT.lords
+var campLord = G.filter(function (g) { return g.kind === 'lord' && g.faction !== 'other'; });
+eq('阵营 lord 恰为三家之主（孙策按猛将列，不与孙权并立）',
+  campLord.map(function (g) { return g.id; }).sort().join(','), 'caocao,liubei,sunquan');
+eq('三家 lords 派生齐备（无一位缺失即无双主/无主）',
+  ['wei', 'shu', 'wu'].filter(function (id) { return !P.lords[id]; }).join(','), '');
+eq('lords 值与阵营 lord 一致', [P.lords.wei, P.lords.shu, P.lords.wu].join('/'), 'caocao/liubei/sunquan');
+eq('在野诸侯（lord 而无阵营）不算任何邦之主',
+  wild.filter(function (g) { return g.kind === 'lord'; }).map(function (g) { return g.id; }).sort().join(','),
+  'liuzhang,zhanglu');
 var loyalBad = wild.filter(function (g) { return g.loyalty > R.freeLoyalty + 5; });
 eq('在野将忠诚 ≤ 投靠意愿基线（' + (R.freeLoyalty + 5) + '）', loyalBad.map(function (g) { return g.id; }).join(','), '');
 var serveLoyal = G.filter(function (g) { return g.faction !== 'other' && g.loyalty < 50; });
@@ -110,6 +125,9 @@ eq('配置分区数含 TALENT/DIPLOMACY 共 23', Object.keys(CFG).length, 23);
 ok('TALENT 分区完整（stats/posts/recruit/goldTiers/skills）',
   !!P.stats && P.posts.length === 3 && !!R && Array.isArray(P.goldTiers) && Object.keys(P.skills).length === 15);
 eq('三职与标签齐备', P.posts.map(function (k) { return P.postLabels[k]; }).join('/'), '太守/军师/指挥');
+eq('三职角标齐备且互不相同', P.posts.map(function (k) { return P.postBadges[k]; }).filter(Boolean).length, 3);
+ok('角标与标签不同字（单字压角不与两字职务混读）',
+  P.posts.every(function (k) { return P.postBadges[k] !== P.postLabels[k]; }));
 eq('政令点：talent 与 appoint 各 1', CMD.costOf('talent') + '/' + CMD.costOf('appoint'), '1/1');
 
 // ============ 2. 状态实例化 ============
@@ -252,6 +270,15 @@ ok('拒绝文案说明交恶', String(hostile.msg).indexOf('交恶') >= 0, hosti
 f2.relations.shu = 0;
 var neutral = TL.canRecruit(GS.getState(), f2, TL.generalById('guanyu'), GS.cityById('luoyang'));
 eq('中立关系允许挖角（低成功率）', neutral.ok, true);
+// 主公不可登用：关系中立、金币充足也照拒（挖走一国之君不成立）
+var lordCheck = TL.canRecruit(GS.getState(), f2, TL.generalById('liubei'), GS.cityById('luoyang'));
+eq('别邦之主即使中立也不可售买', lordCheck.ok, false);
+ok('拒绝文案点明邦主身份', String(lordCheck.msg).indexOf('蜀之主，不可登用') >= 0, lordCheck.msg);
+var lordGold = f2.gold, lordDp = f2.decreePoints;
+eq('登用主公指令被拒', CMD.issue('talent', { generalId: 'liubei', cityId: 'luoyang' }).ok, false);
+eq('被拒不扣金', f2.gold, lordGold);
+eq('被拒不扣政令点', f2.decreePoints, lordDp);
+eq('lordOf 取本邦之主', TL.lordOf('wei').id + '/' + TL.lordOf('wu').id + '/' + TL.lordOf('shu').id, 'caocao/sunquan/liubei');
 // 军师加成同源
 fresh('wei');
 var f3 = GS.playerFaction(); rich(f3);
@@ -308,6 +335,56 @@ eq('空槽解任被拒', a9.ok, false);
 // 关隘不设职
 var a10 = CMD.issue('appoint', { cityId: 'hulao', post: 'governor', generalId: 'zhangliao' });
 eq('关隘不可任命', a10.ok, false);
+// 主公不出任三职（§3.7 归属分层第一刀）
+var dpL = fa.decreePoints;
+var a11 = CMD.issue('appoint', { cityId: 'luoyang', post: 'governor', generalId: 'caocao' });
+eq('本邦之主不出任太守', a11.ok, false);
+ok('拒绝文案点明邦主与职务', String(a11.msg).indexOf('魏之主，不出任太守') >= 0, a11.msg);
+eq('主公任命被拒不扣政令点', fa.decreePoints, dpL);
+eq('在野诸侯来投后不算邦主（可任三职）',
+  (function () { var z = TL.generalById('liuzhang'); z.factionId = 'wei'; return TL.isLord(z) === false && CMD.issue('appoint', { cityId: 'changan', post: 'governor', generalId: 'liuzhang' }).ok; })(), true);
+
+// 引用清理单点 unpost（v1.27 · §3.7 归属改写）：迁任与挖角都不得在旧城留残引用
+fa.decreePoints += 12;
+var a12 = CMD.issue('appoint', { cityId: 'luoyang', post: 'commander', generalId: 'xuchu' });
+var a13 = CMD.issue('appoint', { cityId: 'changan', post: 'commander', generalId: 'xuchu' });
+ok('同职跨城迁任成功', a12.ok === true && a13.ok === true, a12.msg + ' / ' + a13.msg);
+eq('同职跨城不双挂（原城同职槽清空）', GS.cityById('luoyang').commanderId, null);
+eq('新城槽位与武将驻地互校', GS.cityById('changan').commanderId + '/' + TL.generalById('xuchu').cityId, 'xuchu/changan');
+eq('unpost 返回离任职位并摘城池引用',
+  TL.unpost(TL.generalById('xuchu')) + '/' + GS.cityById('changan').commanderId, 'commander/null');
+eq('unpost 后武将自身字段清空', TL.generalById('xuchu').post + '/' + TL.generalById('xuchu').cityId, 'null/null');
+eq('unpost 幂等（无职者与无将均返回空）',
+  String(TL.unpost(TL.generalById('xuchu'))) + '/' + String(TL.unpost(null)), 'null/null');
+var cdu = GS.cityById('chengdu');
+CMD.issue('appoint', { cityId: 'chengdu', post: 'commander', generalId: 'guanyu' }, 'shu');
+eq('敌将原城引用先建立', cdu.commanderId + '/' + TL.generalById('guanyu').post, 'guanyu/commander');
+var goldA = fa.gold, dpA2 = fa.decreePoints;
+TL.setRng(seqRng([0]));
+var po = CMD.issue('talent', { cityId: 'luoyang', generalId: 'guanyu' });
+ok('挖角在任将来投', po.ok === true && po.gained === true, po.msg);
+eq('挖角后原城槽位清空（不再挂敌城在任名单）', cdu.commanderId, null);
+eq('挖角后武将职务与驻地清空', TL.generalById('guanyu').post + '/' + TL.generalById('guanyu').cityId, 'null/null');
+eq('挖角结果带离任职位（供播报与界面引用）', po.unposted, 'commander');
+ok('登用播报注明卸任原职与去处', /同时卸任 成都指挥/.test(po.msg) && /「麾下」页/.test(po.msg), po.msg);
+eq('归属只此一家（魏有蜀无）',
+  TL.factionGenerals('wei').filter(function (g) { return g.id === 'guanyu'; }).length + '/' +
+  TL.factionGenerals('shu').filter(function (g) { return g.id === 'guanyu'; }).length, '1/0');
+eq('挖角照常扣金扣点（守恒不破）',
+  (fa.gold < goldA) + '/' + (fa.decreePoints === dpA2 - 1), 'true/true');
+eq('全图城池槽位与武将任职互校无残留', (function () {
+  var bad = [];
+  GS.getState().cities.forEach(function (c) {
+    TL.PARAMS.posts.forEach(function (p) {
+      var id = c[p + 'Id'];
+      if (!id) return;
+      var g = TL.generalById(id);
+      if (!g || g.post !== p || g.cityId !== c.id || g.factionId !== c.owner) bad.push(c.id + '.' + p + '=' + id);
+    });
+  });
+  return bad.join(',');
+})(), '');
+TL.setRng(Math.random);
 
 // ============ 6. 五维接入既有链路 ============
 section('6. 太守魅力→征兵（未任命保持 Wave 2 基线）');
@@ -540,8 +617,16 @@ ok('面板概率取 Talent.recruitChance 的算式结果', /\bT(L)?\.recruitChan
 ok('面板带兵上限取 Military.marchCapOf', /MIL\.marchCapOf\(/.test(uiSrc));
 ok('面板五维串读配置字段序', /CFG\.TALENT\.statKeys/.test(uiSrc) && /CFG\.TALENT\.statShorts/.test(uiSrc));
 ok('面板候选排序读各职主维', /CFG\.TALENT\.postStats\[post\]/.test(uiSrc));
+// 主公口径（§3.7 归属分层第一刀）：判定单点在 talent，界面只做同一判定的过滤，不写第二套名单
+var tlSrc = readSrc('js/systems/talent.js');
+eq('逻辑层主公判定只此一处定义', (tlSrc.match(/function isLord\(/g) || []).length, 1);
+eq('登用与任命各自引用 isLord', (tlSrc.match(/if \(isLord\(g\)\)/g) || []).length, 2);
+ok('lords 名单只在配置派生（talent 与界面不各自硬编码三主）',
+  !/caocao|liubei|sunquan/.test(tlSrc) && !/caocao|liubei|sunquan/.test(uiSrc));
+eq('界面候选过滤调用 isLord（任命与登用两处）', (uiSrc.match(/!T\.isLord\(g\)/g) || []).length, 2);
+ok('面板提示里的主公姓名取 lordOf 派生', /TL\.lordOf\(f\.id\)/.test(uiSrc) && /lordNames\(\)/.test(uiSrc));
 // 两步交互（§3.7 呈现精简）：行内只留头像与姓名，五维与后果只在悬浮串/详情块出现一次
-ok('武将行只排头像与姓名', /function genBtn[\s\S]{0,300}\+ faceTag\(g\) \+ g\.name \+ '<\/button>'/.test(uiSrc));
+ok('武将行只排头像（内含角标）与姓名', /function genBtn[\s\S]{0,400}\+ faceTag\(g, postMark\(g, tone\)\) \+ g\.name \+ '<\/button>'/.test(uiSrc));
 ok('五维串只出现在悬浮与详情的 tip 里（按钮正文不留第二份）',
   uiSrc.split('\n').filter(function (l) { return /statLine\(/.test(l); }).every(function (l) {
     return /function statLine/.test(l) || /[Tt]ip/.test(l);
@@ -555,6 +640,21 @@ ok('选中行是视图态、换面板与换城即清（不入 GameState）',
 ok('一步直发的旧入参键已删净（无 data-general、data-post 残留）', !/data-(general|post)=/.test(uiSrc));
 var cssSrc = readSrc('css/prototype.css');
 ok('像素头像与在任徽标样式齐备', /\.gen-face/.test(cssSrc) && /\.st-post/.test(cssSrc) && /\.evt-adv/.test(cssSrc));
+ok('角标单字一律取配置（面板与帮助层不各写一套）',
+  /CFG\.TALENT\.postBadges\[g\.post\]/.test(uiSrc) && /CFG\.TALENT\.postBadges\[k\]/.test(uiSrc) &&
+  /TA\.postBadges\[k\]/.test(readSrc('tools/build-index.js')));
+ok('现任与迁任名牌分色（post 描金、away 灰底，三个调用点都带任职态）',
+  /function genBtn\(key, g, tip, off, tone\)/.test(uiSrc) &&
+  /tone === 'post' \? ' is-post' : ''/.test(uiSrc) && /tone === 'away' \? ' is-away' : ''/.test(uiSrc) &&
+  /genBtn\(unKey, holder, unTip, false, 'post'\)/.test(uiSrc) &&
+  /genBtn\(key, g, tip, false, 'away'\)/.test(uiSrc) &&
+  /genBtn\(key, g, tip, !chk\.ok, 'away'\)/.test(uiSrc));
+ok('角标压在头像角上不占排布并随横屏与小屏收紧',
+  /\.gen-face \{\s*position: relative/.test(cssSrc) &&
+  /\.gen-post \{[^}]*position: absolute[^}]*min-width: 13px/.test(cssSrc) &&
+  /\.gen-post\.is-away \{ background: var\(--px-slate\)/.test(cssSrc) &&
+  /\.od-btn\.gen-btn\.is-post \{ border-color: var\(--px-gold\)/.test(cssSrc) &&
+  /force-landscape \.gen-post/.test(cssSrc) && /\n  \.gen-post \{ font-size: 8px/.test(cssSrc));
 ok('头像按文/武/主分色（civil sky、lord gold）', /\.gen-face\.is-civil[\s\S]{0,60}--px-sky[\s\S]{0,120}\.gen-face\.is-lord/.test(cssSrc));
 ok('详情块整行独占并随横屏收紧（手机点开看得清）', /\.gen-detail \{[\s\S]{0,240}width: 100%/.test(cssSrc) &&
   /\.gd-tip/.test(cssSrc) && /\.gd-acts/.test(cssSrc) && /force-landscape \.gen-detail/.test(cssSrc));
@@ -573,10 +673,33 @@ ok('招揽与外交操作栏均已开放（Wave 3 整波收口）', /type: 'tale
 var helpBuild = readSrc('tools/build-index.js');
 ok('帮助栏招揽条目为已开放态', /<b>招揽<\/b> ✅/.test(helpBuild));
 ok('帮助含人才章节且数值派生自配置', /人才 · 招揽/.test(helpBuild) && /TE\.atkForce/.test(helpBuild) && /GOLD_TIERS/.test(helpBuild));
+ok('帮助层主公条同读 lords 派生（面板与帮助不各写一套）',
+  /<b>主公<\/b>/.test(helpBuild) && /LORD_NAMES/.test(helpBuild) && /TA\.lords\[f\.id\]/.test(helpBuild));
 ok('战斗公式两行接入武将倍率说明', /领将战力倍率/.test(helpBuild) && /守将倍率/.test(helpBuild));
 ok('帮助声明未任命即基线', /未任命即基线/.test(helpBuild) && /不另算第二套数/.test(helpBuild));
 ok('帮助层与面板同为两步交互口径', /点武将看详情/.test(helpBuild) && /按确认才下令/.test(helpBuild));
+ok('面板 hint 与帮助层同口径说明角标含义', /角标即职务/.test(uiSrc) && /角标即职务/.test(helpBuild));
 ok('build 无未使用派生变量', !/GOLD_MIN|GOLD_MAX/.test(helpBuild));
+
+// 麾下名册页（v1.27 · §3.7）：任命页受名额限制，全名册必须可见且可就地任用
+ok('招揽面板三页含名册入口并按页分派渲染', /'roster', '麾下 '/.test(uiSrc) && /talentTab === 'roster' \? rosterSection\(city, f\)/.test(uiSrc));
+ok('名册名单一律取 factionGenerals（界面不写第二套归属判定）', /function rosterSection[\s\S]{0,220}T\.factionGenerals\(f\.id, st\)/.test(uiSrc));
+ok('名册三组为 本城在任/他城在任/未任命', /'本城在任'/.test(uiSrc) && /'他城在任'/.test(uiSrc) && /'未任命'/.test(uiSrc));
+ok('详情块动作区单点（genActs 复用同一 tip，genDetail 退化为单令）',
+  /function genActs\(key, tip, acts\)/.test(uiSrc) && /return genActs\(key, tip, \[\[key, label, off\]\]\)/.test(uiSrc));
+ok('名册解任按武将自身任职发令（可与当前选中城不同）', /p\[0\] === 'up'[\s\S]{0,200}cityId: g\.cityId, post: g\.post/.test(uiSrc));
+ok('名册主公标记同读 isLord（登用与任命两处取反过滤计数不变）',
+  /var lord = T\.isLord\(g\)/.test(uiSrc) && /一邦之主（不入三职）/.test(uiSrc) &&
+  (uiSrc.match(/!T\.isLord\(g\)/g) || []).length === 2);
+ok('候选与登用名额读配置（面板无裸数字）',
+  /pool\.slice\(0, CFG\.TALENT\.appointTop\)/.test(uiSrc) && /pool\.slice\(0, CFG\.TALENT\.recruitTop\)/.test(uiSrc) &&
+  /appointTop: 6/.test(cfgSrc) && /recruitTop: 8/.test(cfgSrc));
+ok('面板 hint 与帮助层同口径讲名额与名册入口',
+  /任命页每职只列主维前 ' \+ CFG\.TALENT\.appointTop/.test(uiSrc) && /<b>名册<\/b>/.test(helpBuild) &&
+  /POST_CAND_TOP/.test(helpBuild) && /TA\.appointTop/.test(helpBuild));
+ok('talent 层 post 置空只此一处（unpost 单点已导出）',
+  (tlSrc.match(/\.post = null/g) || []).length === 1 && /function unpost\(g\)/.test(tlSrc) && /unpost: unpost/.test(tlSrc));
+ok('挖角卸任文案由系统层给（unposted 字段与 msg 同源）', /unposted: wasPost \|\| null/.test(tlSrc) && /同时卸任/.test(tlSrc));
 
 // ============ 13. 构建产物接线 ============
 section('13. 构建产物接线');
@@ -593,6 +716,10 @@ ok('产物内联带兵上限与守将倍率算式', html.indexOf('marchCapOf: ma
 ok('产物内联贤策入口', html.indexOf('advice: advice, bestIndex: bestIndex') >= 0);
 ok('产物面板含招揽两页与头像挂载', html.indexOf('data-tab=') >= 0 && html.indexOf('mountFaces(detail)') >= 0);
 ok('产物帮助栏招揽与外交均已开放', /<b>招揽<\/b> ✅/.test(html) && /<b>外交<\/b> ✅/.test(html));
+ok('产物内联 lords 派生与主公拦截', html.indexOf('lords: LORDS') >= 0 && html.indexOf('if (isLord(g))') >= 0);
+ok('产物帮助栏含主公条', /<b>主公<\/b>/.test(html));
+ok('产物内联 unpost 单点与名册页', html.indexOf('function unpost(g)') >= 0 && html.indexOf('function rosterSection(') >= 0 && html.indexOf("'roster', '麾下 '") >= 0);
+ok('产物内联名册名额与帮助条', html.indexOf('appointTop: 6') >= 0 && /<b>名册<\/b>/.test(html) && /主维前 6 人/.test(html));
 
 console.log('\n========================================');
 console.log('  ' + (fail === 0 ? 'ALL PASS' : 'HAS FAILURES') + '  pass=' + pass + '  fail=' + fail);
