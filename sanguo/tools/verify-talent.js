@@ -568,7 +568,7 @@ ok('详情块与兵数浮层同口径（量行前脱流、插到被点行末尾�
   /insertBefore\(det, lastInRow\.nextSibling\)/.test(genPosFn) &&
   /targets\.appendChild\(det\)/.test(genPosFn) &&
   /positionGenDetail\(\);\s*\n\s*positionPick\(\);/.test(uiSrc) &&
-  /\.od-btns \+ \.od-targets > \.od-group:first-child \{ margin-top: 7px; \}/.test(cssSrc));
+  /\.od-btns \+ \.od-targets \{ padding-top: 7px; \}/.test(cssSrc));
 ok('招揽与外交操作栏均已开放（Wave 3 整波收口）', /type: 'talent',[\s\S]{0,60}enable: true/.test(cfgSrc) && /type: 'diplomacy',[\s\S]{0,60}enable: true/.test(cfgSrc));
 var helpBuild = readSrc('tools/build-index.js');
 ok('帮助栏招揽条目为已开放态', /<b>招揽<\/b> ✅/.test(helpBuild));
