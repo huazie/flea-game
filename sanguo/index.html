@@ -465,8 +465,11 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
   border-left: 3px solid var(--px-gold);
 }
 .od-group:first-child { margin-top: 0; }
-/* 招揽面板：页签行与下方组标题之间留一行气口（组标题首行原本被上面那条清零） */
-.od-btns + .od-targets > .od-group:first-child { margin-top: 7px; }
+/* 招揽面板：页签行与下方内容之间留一行气口。加在容器上而非组标题上——
+   任命页首行是组标题、登用页首行直接是武将名牌，只给标题补间距会漏掉后者。
+   该选择器只命中招揽面板：出兵与攻打面板的列表容器是 .od-btns.od-targets 同一元素，
+   外交面板的 .od-targets 前兄弟是 .od-title */
+.od-btns + .od-targets { padding-top: 7px; }
 /* Wave 3 子批② 招揽面板：武将名牌。头像由 view-ui 的 mountFaces 挂 sprite canvas
    （12 位专属帧 + 其余 general 通用帧按势力换色），边框色区分霸主/文臣/武将，不新增像素资产 */
 .gen-face {
