@@ -370,12 +370,24 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 /* Wave 3 子批② 招揽面板：武将名牌。头像由 view-ui 的 mountFaces 挂 sprite canvas
    （12 位专属帧 + 其余 general 通用帧按势力换色），边框色区分霸主/文臣/武将，不新增像素资产 */
 .gen-face {
+  position: relative;
   display: inline-block; width: 32px; height: 32px; flex: 0 0 auto;
   border: 2px solid var(--px-ink); background: var(--px-paper); image-rendering: pixelated;
 }
 .gen-face canvas { display: block; image-rendering: pixelated; }
 .gen-face.is-civil { border-color: var(--px-sky); }
 .gen-face.is-lord { border-color: var(--px-gold); }
+/* 在任角标：单字职务压在头像右上角，金底为本城现任、灰底为他城已任（确认即迁任）。
+   绝对定位不参与排布，头像 canvas 由 mountFaces 追加在其后，故名牌宽度不受影响 */
+.gen-post {
+  position: absolute; right: -4px; top: -4px; z-index: 2; min-width: 13px; box-sizing: border-box;
+  padding: 0 1px; font-size: 9px; font-style: normal; font-weight: 700; line-height: 13px;
+  text-align: center; border: 2px solid var(--px-ink);
+  background: var(--px-gold); color: var(--px-ink);
+}
+.gen-post.is-away { background: var(--px-slate); color: var(--px-white); }
+/* 现任名牌整块描金并加粗姓名，缩略图与列表里也能一眼认出谁在任 */
+.od-btn.gen-btn.is-post { border-color: var(--px-gold); background: var(--px-sand); font-weight: 700; }
 /* 武将名牌竖排：头像在上、姓名在下（一行容得下 5 位，三字名也不换行），
    姓名居中且与头像同宽起算，长名不撑破卡片 */
 .od-btn.gen-btn {
@@ -868,6 +880,7 @@ body:not(.game-active) .evt-panel { display: none; }
 #stage.force-landscape .od-pick { padding: 4px 5px 5px; }
 #stage.force-landscape .gen-detail { padding: 4px 5px 5px; font-size: 9px; }
 #stage.force-landscape .gd-acts .od-btn { font-size: 9px; padding: 3px 4px; }
+#stage.force-landscape .gen-post { font-size: 8px; line-height: 12px; min-width: 12px; }
 /* 横屏逻辑宽=物理高，(max-width:560px) 的 100vw-96px 口径失真；按 stage 逻辑宽放宽（预留 48px 给逻辑右上角 ? 按钮），保证速度/城/势力全显示一行放得下 */
 #stage.force-landscape .hud { max-width: calc(100% - 48px); }
 #stage.force-landscape .float-card::-webkit-scrollbar { width: 10px; }
@@ -897,5 +910,6 @@ body:not(.game-active) .evt-panel { display: none; }
   .od-pick { padding: 4px 5px 5px; }
   .gen-detail { padding: 4px 5px 5px; font-size: 9px; }
   .gd-acts .od-btn { font-size: 9px; padding: 3px 4px; }
+  .gen-post { font-size: 8px; line-height: 12px; min-width: 12px; }
   .float-card::-webkit-scrollbar { width: 10px; }
 }
