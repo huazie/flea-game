@@ -139,8 +139,12 @@
   // 立绘三级：12 位已定版帧武将用专属 spriteKey，其余一律通用 'general'（由势力色 + kind 换色，不新增像素资产）。
   // 五维口径：30–100（TALENT.stats），数值高低对应汉末公认的长短，非某一具体年份的严格考据；
   //           初始归属取 199–207 前后各将的主要阵营关联（如 黄忠 本在荆州、后归蜀）。
+  //           人物取「汉末群像」：典韦（197 殁）·吕布（198 殁）等仍在池内作可招之将，属有意游戏化，不作年份考据。
   // role 为图鉴身份（与 pixel-art.js GENERAL_INFO 的 12 位保持一致），kind 决定展示配色：lord 君主 / war 武将 / civil 文臣。
-  // skill 为特技标签，取值必在 TALENT.skills 目录内；compat 为相性势力（在野者可为 null）；home 为在野滞留地。
+  // kind='lord' 且 faction 非 other 者即该邦**主公**，每家恰好一位（吴主为孙权，孙策按猛将列）——
+  //   由池派生成 TALENT.lords，供 talent 层拦「登用主公」与「主公出任三职」，界面候选过滤同读这一份判定。
+  // skill 为特技标签，取值必在 TALENT.skills 目录内；compat 为相性势力（在野者可为 null）；
+  // home 为在野滞留地（仅在野者有，图上无其根据地者留 null）。
   var GENERALS = [
     // 魏 12（专属立绘 4 + 通用 8）
     { id: 'caocao',     name: '曹操',   spriteKey: 'caocao',     faction: 'wei', role: '霸主', kind: 'lord',  weapon: '倚天剑',     force: 72, command: 96,  intelligence: 90, politics: 94, charm: 96, skill: '统略', loyalty: 100, age: 45, compat: 'wei', home: null },
@@ -170,7 +174,8 @@
     { id: 'mizhu',      name: '糜竺',   spriteKey: 'general',    faction: 'shu', role: '文臣', kind: 'civil', weapon: '算筹',       force: 30, command: 35,  intelligence: 66, politics: 84, charm: 80, skill: '商才', loyalty: 95,  age: 50, compat: 'shu', home: null },
     // 吴 12（专属立绘 3 + 通用 9）
     { id: 'zhouyu',     name: '周瑜',   spriteKey: 'zhouyu',     faction: 'wu',  role: '都督', kind: 'war',   weapon: '佩剑',       force: 78, command: 97,  intelligence: 96, politics: 86, charm: 93, skill: '统略', loyalty: 98,  age: 25, compat: 'wu',  home: null },
-    { id: 'sunce',      name: '孙策',   spriteKey: 'sunce',      faction: 'wu',  role: '霸王', kind: 'lord',  weapon: '长枪',       force: 92, command: 90,  intelligence: 68, politics: 60, charm: 88, skill: '无双', loyalty: 100, age: 25, compat: 'wu',  home: null },
+    // 孙策 200 年即卒、此后吴主为孙权，故按「霸王」猛将列，不与孙权并立为 lord（每家阵营 lord 唯一，见下 LORDS 派生）
+    { id: 'sunce',      name: '孙策',   spriteKey: 'sunce',      faction: 'wu',  role: '霸王', kind: 'war',   weapon: '长枪',       force: 92, command: 90,  intelligence: 68, politics: 60, charm: 88, skill: '无双', loyalty: 100, age: 25, compat: 'wu',  home: null },
     { id: 'ganning',    name: '甘宁',   spriteKey: 'ganning',    faction: 'wu',  role: '猛将', kind: 'war',   weapon: '铃刀',       force: 88, command: 78,  intelligence: 50, politics: 38, charm: 60, skill: '武勇', loyalty: 88,  age: 40, compat: 'wu',  home: null },
     { id: 'sunquan',    name: '孙权',   spriteKey: 'general',    faction: 'wu',  role: '君主', kind: 'lord',  weapon: '佩剑',       force: 70, command: 84,  intelligence: 82, politics: 90, charm: 94, skill: '德望', loyalty: 100, age: 18, compat: 'wu',  home: null },
     { id: 'taishici',   name: '太史慈', spriteKey: 'general',    faction: 'wu',  role: '猛将', kind: 'war',   weapon: '弓',         force: 93, command: 80,  intelligence: 55, politics: 42, charm: 72, skill: '神射', loyalty: 88,  age: 36, compat: 'wu',  home: null },
@@ -182,15 +187,39 @@
     { id: 'zhangzhao',  name: '张昭',   spriteKey: 'general',    faction: 'wu',  role: '文臣', kind: 'civil', weapon: '笏板',       force: 30, command: 45,  intelligence: 85, politics: 94, charm: 78, skill: '博学', loyalty: 86,  age: 45, compat: 'wu',  home: null },
     { id: 'lingtong',   name: '凌统',   spriteKey: 'general',    faction: 'wu',  role: '猛将', kind: 'war',   weapon: '双刀',       force: 85, command: 76,  intelligence: 45, politics: 38, charm: 64, skill: '武勇', loyalty: 88,  age: 25, compat: 'wu',  home: null },
     // 在野群雄 8（faction 'other' → factionId null；忠诚为投靠意愿基线，越低越易登用）
+    // home 是「滞留地」：取图上可寻访的城；凉州·金城与辽东不在 18 城图内，故 韩遂 / 公孙度 home 留空，
+    //   界面只标「在野」，任何己方城皆可出使（不再享本城滞留优先）。
+    // 吕布（198 殁）·张鲁·刘璋 的滞留地按史实标注，而该城在图上已归三家 —— 贤才走「敌城藏贤」的登用入口，
+    //   诸侯（张鲁 据 汉中、刘璋 据 成都）则不得登用，改走「夺其根据地即举城降附」（§3.7 归属分层第二刀，
+    //   由 NOBLES 派生、talent 层 tierOf 与 surrenderNobles 单点落地）。
     { id: 'lubu',       name: '吕布',   spriteKey: 'lubu',       faction: 'other', role: '群雄', kind: 'war',   weapon: '方天画戟',   force: 100, command: 82, intelligence: 30, politics: 30, charm: 72, skill: '桀骜', loyalty: 35, age: 40, compat: null,   home: 'xiapi' },
     { id: 'zhangyan',   name: '张燕',   spriteKey: 'general',    faction: 'other', role: '群雄', kind: 'war',   weapon: '长枪',       force: 84, command: 82,  intelligence: 58, politics: 42, charm: 60, skill: '武勇', loyalty: 45, age: 45, compat: 'wei',  home: 'jinyang' },
-    { id: 'hansui',     name: '韩遂',   spriteKey: 'general',    faction: 'other', role: '群雄', kind: 'war',   weapon: '长枪',       force: 72, command: 80,  intelligence: 64, politics: 58, charm: 76, skill: '桀骜', loyalty: 40, age: 55, compat: null,   home: 'changan' },
+    { id: 'hansui',     name: '韩遂',   spriteKey: 'general',    faction: 'other', role: '群雄', kind: 'war',   weapon: '长枪',       force: 72, command: 80,  intelligence: 64, politics: 58, charm: 76, skill: '桀骜', loyalty: 40, age: 55, compat: null,   home: null },
     { id: 'zhanglu',    name: '张鲁',   spriteKey: 'general',    faction: 'other', role: '诸侯', kind: 'lord',  weapon: '如意',       force: 45, command: 55,  intelligence: 72, politics: 78, charm: 84, skill: '德望', loyalty: 42, age: 50, compat: 'wei',  home: 'hanzhong' },
     { id: 'liuzhang',   name: '刘璋',   spriteKey: 'general',    faction: 'other', role: '诸侯', kind: 'lord',  weapon: '佩剑',       force: 35, command: 48,  intelligence: 58, politics: 70, charm: 72, skill: '政通', loyalty: 45, age: 40, compat: 'shu',  home: 'chengdu' },
-    { id: 'gongsundu',  name: '公孙度', spriteKey: 'general',    faction: 'other', role: '群雄', kind: 'war',   weapon: '佩刀',       force: 78, command: 76,  intelligence: 60, politics: 56, charm: 58, skill: '桀骜', loyalty: 38, age: 55, compat: null,   home: 'jinan' },
+    { id: 'gongsundu',  name: '公孙度', spriteKey: 'general',    faction: 'other', role: '群雄', kind: 'war',   weapon: '佩刀',       force: 78, command: 76,  intelligence: 60, politics: 56, charm: 58, skill: '桀骜', loyalty: 38, age: 55, compat: null,   home: null },
     { id: 'simahui',    name: '司马徽', spriteKey: 'general',    faction: 'other', role: '名士', kind: 'civil', weapon: '麈尾',       force: 30, command: 35,  intelligence: 92, politics: 82, charm: 90, skill: '识鉴', loyalty: 40, age: 60, compat: 'shu',  home: 'xiangyang' },
     { id: 'xushu',      name: '徐庶',   spriteKey: 'general',    faction: 'other', role: '谋臣', kind: 'civil', weapon: '佩剑',       force: 62, command: 74,  intelligence: 90, politics: 82, charm: 84, skill: '奇计', loyalty: 45, age: 35, compat: 'shu',  home: 'xuchang' }
   ];
+
+  // ---------- 主公派生（§3.7 归属分层第一刀）----------
+  // 阵营里 kind='lord' 的唯一那位即「开局之主」，只从 GENERALS 派生、不另写名单，免得与武将池漂移。
+  // 一位都没有或有两位（如 孙策 与 孙权 并立）时该行落 null，由 tools/verify-talent.js 判负，绝不静默取首个。
+  var LORDS = {};
+  FACTIONS.forEach(function (f) {
+    var hit = GENERALS.filter(function (g) { return g.faction === f.id && g.kind === 'lord'; });
+    LORDS[f.id] = hit.length === 1 ? hit[0].id : null;
+  });
+
+  // ---------- 诸侯派生（§3.7 归属分层第二刀）----------
+  // 在野池里 kind='lord' 者即「据城诸侯」（张鲁 据 汉中、刘璋 据 成都）：不得登用，夺其根据地则举城降附。
+  // 只从武将池派生、绝不另写名单；id → 根据地城 id，home 缺失或图上无此城即落 null 由校验判负。
+  // 群雄（吕布 / 张燕 / 韩遂 / 公孙度，kind='war'）与贤才（司马徽 / 徐庶，kind='civil'）都不进此表。
+  var NOBLES = {};
+  GENERALS.forEach(function (g) {
+    if (g.faction !== 'other' || g.kind !== 'lord') return;
+    NOBLES[g.id] = g.home || null;
+  });
 
   // ---------- TALENT（人才系统参数，Wave 3 · §3.7）----------
   // stats：五维合法区间（校验与后续生成用）；posts：每城可设的三职（太守/军师/指挥）。
@@ -200,18 +229,40 @@
   //  advisorBonus：出发城有军师时按其智力追加的成功率加成（魅力始终取势力最高魅力武将）。
   var TALENT = {
     stats: { min: 30, max: 100 },
+    // lords：势力 id → 开局之主武将 id（由 GENERALS 派生，见上）。逻辑层据此拦登用与任命，界面据此过滤候选
+    lords: LORDS,
+    // nobles：在野诸侯 id → 根据地城 id（同样由池派生）。talent 层据此分组、按城归属决定拦登用还是破城降附，界面据此分组
+    nobles: NOBLES,
     posts: ['governor', 'advisor', 'commander'],
     postLabels: { governor: '太守', advisor: '军师', commander: '指挥' },
+    // 名牌角标单字（头像太小放不下两字职务）：太守取「守」、军师取「军」，指挥取史称督军之「督」
+    postBadges: { governor: '守', advisor: '军', commander: '督' },
     // 各职主维（面板排序、候选推荐与加成口径同一来源，视图层不再自行判定）
     postStats: { governor: 'politics', advisor: 'intelligence', commander: 'command' },
     // 五维字段序与名称：名牌串、总和计算、帮助文案都从这里取，视图不另排一遍
     statKeys: ['force', 'command', 'intelligence', 'politics', 'charm'],
     statLabels: { force: '武力', command: '统御', intelligence: '智力', politics: '政治', charm: '魅力' },
     statShorts: { force: '武', command: '统', intelligence: '智', politics: '政', charm: '魅' },
+    // 候选名额：任命页每职按主维列前 appointTop 人；登用页按归属分层各自取前 N 人（tiers 顺序即页面分组顺序）。
+    // 面板与帮助文案同读这几个数（绝不在文案里写第二遍），名册页不受名额限制故全列。
+    // 分成四组而非共用一个总名额，是为了让「别部在任」的挖角入口不至于被在野占满（台账 id 39）。
+    appointTop: 6,
+    tiers: ['sage', 'warlord', 'noble', 'serving'],
+    tierLabels: { sage: '贤才', warlord: '群雄', noble: '诸侯', serving: '别部在任' },
+    tierNotes: {
+      sage: '在野文臣谋士，常态寻访即可登用',
+      warlord: '在野武人豪帅，忠诚较高须靠相性与军师',
+      noble: '据城之主，城在他邦则不可登用、须破城令其降附，城已归我邦则随土待登用',
+      serving: '他邦在任之将，可重金挖角（与之交恶则不可挖）'
+    },
+    recruitGroups: { sage: 4, warlord: 4, noble: 2, serving: 6 },
     recruit: {
       base: 0.35, charmDiff: 0.01, compat: 0.15, loyaltyK: 0.35,
       pMin: 0.05, pMax: 0.95, cooldownDays: 15, hostileBelow: -50,
-      freeLoyalty: 40, joinLoyalty: 65, advisorBonus: 0.10
+      freeLoyalty: 40, joinLoyalty: 65, advisorBonus: 0.10,
+      // 来投后的忠诚基线：被挖角 joinLoyalty、举城降附 surrenderLoyalty（失国来投低于主动受挖），
+      // 相性与新主契合者再 +compatLoyalty。视图层不得另写这三个数。
+      surrenderLoyalty: 45, compatLoyalty: 10
     },
     // 五维接入系数（子批②，§3.7 生效映射表）：一切加成都走「系数 × 五维/100」，
     // 未任命（无将领对象）时系数项恒为 0，出兵战力/守军战力/产出与 Wave 2 基线逐位一致。

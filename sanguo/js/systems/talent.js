@@ -9,7 +9,12 @@
  *   - 一切改状态只经 Command.issue 进入，本模块不扣政令点（由指令层统一扣）；
  *   - 金费按五维总和分档、无论成败即付（寻访之资），失败另进 cooldownDays 冷却防刷；
  *   - 未任命（post/cityId 为空）时五维不产生任何加成，数值与 Wave 2 基线逐位一致；
- *   - 敌对势力（关系 < TALENT.recruit.hostileBelow）不得挖角其在任将——关系值由外交（子批③）写入。
+ *   - 敌对势力（关系 < TALENT.recruit.hostileBelow）不得挖角其在任将——关系值由外交（子批③）写入；
+ *   - 一邦之主（TALENT.lords 派生）既不可被他邦登用，也不出任本邦三职；在野诸侯来投后不在此列；
+ *   - 在野池分 贤才 / 群雄 / 诸侯 三层（tierOf 单点判定，诸侯即 TALENT.nobles 表内者）：
+ *     诸侯不得登用，其根据地城被攻下时经 surrenderNobles 改归属新主，与登用是两条入口；
+ *   - 任何摘除任职（解任/迁任/挖角来投/城池易主/诸侯降附）都经 unpost(g, state) 单点，
+ *     城池在任引用与武将自身字段同清，且只动传入的那份状态。
  * 本文件无 DOM 依赖，可在 Node 中 require 做逻辑校验。
  */
 (function (global) {
@@ -31,8 +36,10 @@
     if (s.log.length > 12) s.log.shift();
   }
   function factionName(id) {
-    var PA = global.PixelArt;
-    return (id && PA && PA.FACTIONS[id] && PA.FACTIONS[id].name) || '在野';
+    // 势力名只从 CFG.FACTIONS 派生（像素表 PA.FACTIONS 只管配色，不作第二份名单）
+    if (!id) return '在野';
+    var f = CFG.FACTIONS.filter(function (x) { return x.id === id; })[0];
+    return f ? f.name : '群雄';
   }
 
   // ---------- 查询 ----------
@@ -46,6 +53,47 @@
   }
   function freeGenerals(state) {
     return ((state || GS.getState()).generals || []).filter(function (g) { return !g.factionId; });
+  }
+  /**
+   * 某邦之主（§3.7 归属分层第一刀）：id 一律取 CFG.TALENT.lords（由武将池派生），此处不另写名单。
+   * 据城诸侯（tierOf='noble'）以夺城降附为主入口，只有在其根据地已归我方时才退回普通登用；
+   * 降附者 id 不在 lords 表内 → 按普通武将对待（可任三职、可再被他邦挖角）。
+   */
+  function lordOf(factionId, state) {
+    var id = PARAMS.lords[factionId];
+    return id ? generalById(id, state) : null;
+  }
+  /** 是否某邦之主：登用拦截与任命拦截的同一判定，界面过滤候选也走它（呈现与逻辑同源） */
+  function isLord(g) {
+    return !!(g && g.factionId && PARAMS.lords[g.factionId] === g.id);
+  }
+  /**
+   * 归属分层（§3.7 第二刀）：在野池的三层与「别部在任」都由同一份派生表判定，界面分组、置灰原因、
+   * 帮助文案与逻辑拦截都读这一个函数，绝不在视图层另写 kind 比较。
+   *   noble   诸侯 —— 在野且 id 在 TALENT.nobles 里（据城之主：城在他邦则不可登用、夺其城即降附，
+   *                  城已归我邦则无城可据，按在野待登用）
+   *   sage    贤才 —— 其余在野文臣（kind='civil'），常态寻访可登用
+   *   warlord 群雄 —— 其余在野武人（kind='war'），忠诚偏高须靠相性与军师
+   *   serving 别部在任 —— 已属他邦者，走挖角入口
+   * 诸侯降附新主后 factionId 非空即转为 serving（此后与别部在任同规则：可挖、可任三职）。
+   */
+  function tierOf(g) {
+    if (!g) return '';
+    if (g.factionId) return 'serving';
+    if (PARAMS.nobles[g.id]) return 'noble';
+    return g.kind === 'civil' ? 'sage' : 'warlord';
+  }
+  /** 是否据城诸侯（分层归属判定，与 tierOf 同一份表；能否登用另看 seatHeldBy） */
+  function isNoble(g) { return tierOf(g) === 'noble'; }
+  /** 诸侯根据地城 id（不在表内返回 null） */
+  function nobleSeat(g) { return g ? PARAMS.nobles[g.id] || null : null; }
+  /**
+   * 诸侯的根据地是否已归某邦：登用放行与界面「据/已归本邦」标签同读这一个判定，视图层不自行比 owner。
+   * 城不在我名下 → 他确有国，遣使说不动；城已在我名下 → 他无城可据，按在野随土待登用。
+   */
+  function seatHeldBy(g, factionId, state) {
+    var seat = cityIn(nobleSeat(g), state);
+    return !!(seat && factionId && seat.owner === factionId);
   }
   function statSum(g) {
     return PARAMS.statKeys.reduce(function (s, k) { return s + (g[k] || 0); }, 0);
@@ -151,6 +199,14 @@
     var day = state.clock.day;
     if (!g) return { ok: false, msg: '武将不存在' };
     if (g.factionId === faction.id) return { ok: false, msg: g.name + ' 已在我方麾下' };
+    // 别邦之主不可登用：挖走一国之君会让该势力群龙无首，史实与玩法都不成立（§3.7 主公口径）
+    if (isLord(g)) return { ok: false, msg: g.name + ' 为' + factionName(g.factionId) + '之主，不可登用' };
+    // 据城诸侯（§3.7 第二刀）：根据地仍在他邦之手时不可登用，须夺其城令其举城降附。
+    // 根据地已归我方时放行——开局 汉中/成都 即属蜀，若一律拦死则 张鲁/刘璋 对蜀永久不可达（含蜀的 AI），
+    // 城都姓我了他还「据」什么，按在野随土待登用处理，敌邦视角照旧走破城入口。
+    if (isNoble(g) && !seatHeldBy(g, faction.id, state)) {
+      return { ok: false, msg: g.name + ' 据 ' + nodeName(nobleSeat(g)) + ' 为诸侯，不可登用；破其城则举城降附' };
+    }
     if (!city || city.owner !== faction.id) return { ok: false, msg: '须由本势力城池出使寻访' };
     if (g.cooldownUntil > day) return { ok: false, msg: g.name + ' 新近拒绝登用，第 ' + g.cooldownUntil + ' 日方可再试' };
     if (g.factionId) {
@@ -162,6 +218,33 @@
     var cost = goldCost(g);
     if (faction.gold < cost) return { ok: false, msg: '金币不足（需 ' + fmt(cost) + '，现有 ' + fmt(faction.gold) + '）' };
     return { ok: true, cost: cost };
+  }
+
+  // ---------- 任职清理（单点） ----------
+  /** 取城：显式传 state 时从该份状态取（推演副本与降附链路可复用），不传则取实时状态 */
+  function cityIn(id, state) {
+    if (!id) return null;
+    if (!state || state === GS.getState()) return GS.cityById(id);
+    var list = state.cities || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  /**
+   * 摘除一处任职：武将身上的 post/cityId 与原城池字段引用同时清，返回离任职位（无职则 null）。
+   * 归属改写（登用挖角）、迁任、解任、城池易主一律走这里——否则会出现一将两城同职、
+   * 或人已来投却仍挂在敌城在任名单上（本模块唯一写空 post/cityId 的地方）。
+   */
+  function unpost(g, state) {
+    if (!g) return null;
+    var post = g.post;
+    if (post) {
+      var city = cityIn(g.cityId, state);
+      var field = post + 'Id';
+      if (city && city[field] === g.id) city[field] = null;
+    }
+    g.post = null;
+    g.cityId = null;
+    return post;
   }
 
   // ---------- 登用（Command 'talent'）----------
@@ -176,20 +259,24 @@
     var from = g.factionId ? factionName(g.factionId) : '在野';
     if (rng() <= odds.p) {
       var poachedFrom = g.factionId;                      // 他邦在任将 → 撬墙脚要还外交债（子批③）
+      var wasPost = g.post, wasCity = g.cityId;           // 摘职前先记下原任职，供播报与城池重绘
+      unpost(g, state);                                       // 挖角在任将：原城在任引用一并摘除，不留一将两邦
       g.factionId = faction.id;
-      g.loyalty = R.joinLoyalty + (g.compat === faction.id ? 10 : 0);
+      g.loyalty = R.joinLoyalty + (g.compat === faction.id ? R.compatLoyalty : 0);
       g.cooldownUntil = 0;
       pushLog('第 ' + day + ' 日 · ' + factionName(faction.id) + '·' + nodeName(city.id) + ' 出使 ' +
         (g.home ? nodeName(g.home) : from) + '，' + g.name + '（' + g.skill + '）应召来投！');
       GS.emit('general:changed', { id: g.id, to: faction.id, op: 'recruit', day: day });
       GS.emit('city:changed', { id: city.id, op: 'recruit' });
+      if (wasPost) GS.emit('city:changed', { id: wasCity, op: 'appoint' });
       var MS = global.Milestones;                      // 「招揽第一名将」里程碑（运行时取，与加载顺序无关）
       if (MS && MS.notify) MS.notify('general', { factionId: faction.id, generalId: g.id });
       var DP = global.Diplomacy;                       // 挖角在任将 → 原主关系下滑（低于 hostileBelow 后其属将不再放人）
       if (poachedFrom && DP && DP.onPoach) DP.onPoach(state, faction.id, poachedFrom);
       return {
-        ok: true, general: g, cost: chk.cost, chance: odds.p, gained: true,
-        msg: g.name + '（' + g.skill + '）登用成功（率 ' + Math.round(odds.p * 100) + '% · −' + fmt(chk.cost) + ' 金）'
+        ok: true, general: g, cost: chk.cost, chance: odds.p, gained: true, unposted: wasPost || null,
+        msg: g.name + '（' + g.skill + '）登用成功（率 ' + Math.round(odds.p * 100) + '% · −' + fmt(chk.cost) + ' 金）' +
+          (wasPost ? '同时卸任 ' + nodeName(wasCity) + PARAMS.postLabels[wasPost] + '，可在「麾下」页重新任用' : '')
       };
     }
     g.cooldownUntil = day + R.cooldownDays;
@@ -212,7 +299,7 @@
   // ---------- 任命（Command 'appoint'）----------
   /**
    * 一城三职：太守 governorId / 军师 advisorId / 指挥 commanderId。
-   * generalId 传空 = 解任该职；武将已在他职则自动迁任（原职清空），保证「一职一将、一将一职」。
+   * generalId 传空 = 解任该职；武将已在别城任职（无论同职异职）则自动迁任，原城槽位由 unpost 一并清空。
    * 关隘不设职（无内政与随军编制）。
    */
   function appoint(state, params, faction) {
@@ -231,7 +318,7 @@
       if (!city[field]) return { ok: false, msg: label + '本无人任职' };
       var out = generalById(city[field], state);
       city[field] = null;
-      if (out) { out.post = null; out.cityId = null; }
+      if (out) unpost(out, state);
       pushLog('第 ' + day + ' 日 · ' + factionName(faction.id) + '·' + nodeName(city.id) + ' ' + (out ? out.name : '') + ' 离任' + label);
       GS.emit('city:changed', { id: city.id, op: 'appoint' });
       GS.emit('general:changed', { id: out ? out.id : null, op: 'unpost', post: post, day: day });
@@ -240,13 +327,13 @@
     var g = generalById(params.generalId, state);
     if (!g) return { ok: false, msg: '武将不存在' };
     if (g.factionId !== faction.id) return { ok: false, msg: g.name + ' 非本势力武将' };
+    // 主公不自领郡职：一国之君不入太守/军师/指挥序列，加成改由麾下武将承担（§3.7 主公口径）
+    if (isLord(g)) return { ok: false, msg: g.name + ' 为' + factionName(faction.id) + '之主，不出任' + label };
     if (city[field] === g.id) return { ok: false, msg: g.name + ' 已任' + label };
     var prev = city[field] ? generalById(city[field], state) : null;
-    if (prev) { prev.post = null; prev.cityId = null; }
-    if (g.post && g.cityId && g.post !== post) {
-      var old = GS.cityById(g.cityId);
-      if (old && old[g.post + 'Id'] === g.id) old[g.post + 'Id'] = null;
-    }
+    if (prev) unpost(prev, state);
+    // 迁任一律先摘旧职（含「同职跨城」：原写法带 post !== post 前置条件，会让一将两城同职）
+    unpost(g, state);
     city[field] = g.id;
     g.post = post;
     g.cityId = city.id;
@@ -272,10 +359,33 @@
       if (!city[field]) return;
       var g = generalById(city[field], state);
       city[field] = null;
-      if (g) { g.post = null; g.cityId = null; released.push(g.name + '·' + PARAMS.postLabels[post]); }
+      if (g) { unpost(g, state); released.push(g.name + '·' + PARAMS.postLabels[post]); }
     });
     if (released.length) GS.emit('city:changed', { id: city.id, op: 'release' });
     return released;
+  }
+
+  /**
+   * 破城后让据该城的诸侯举城降附新主（§3.7 归属分层第二刀）。与 releaseCity 分工明确：
+   * 那边解旧主任命（失任不叛降），这边只改诸侯归属——有国之人被夺国即来投，不受登用规则约束。
+   * 忠诚取 surrenderLoyalty（失国来投低于主动受挖角），相性与新主契合再 +compatLoyalty；
+   * 一并按 unpost 摘除其在别城可能残留的任职，降附后与别部在任同规则（可任三职、可被挖角）。
+   */
+  function surrenderNobles(city, state) {
+    if (!city || !city.owner) return [];
+    var joined = [];
+    Object.keys(PARAMS.nobles).forEach(function (gid) {
+      if (PARAMS.nobles[gid] !== city.id) return;              // 只认以该城为根据地的诸侯
+      var g = generalById(gid, state);
+      if (!g || g.factionId === city.owner) return;            // 已属此主则不重复降附
+      unpost(g, state);
+      g.factionId = city.owner;
+      g.loyalty = R.surrenderLoyalty + (g.compat === city.owner ? R.compatLoyalty : 0);
+      g.cooldownUntil = 0;
+      joined.push(g.name);
+      GS.emit('city:changed', { id: city.id, op: 'appoint' });
+    });
+    return joined;
   }
 
   CMD.register('talent', recruit);
@@ -285,12 +395,13 @@
     PARAMS: PARAMS,
     COSTS: { talent: CMD.costOf('talent'), appoint: CMD.costOf('appoint') },
     generalById: generalById, factionGenerals: factionGenerals, freeGenerals: freeGenerals,
+    lordOf: lordOf, isLord: isLord, tierOf: tierOf, isNoble: isNoble, nobleSeat: nobleSeat, seatHeldBy: seatHeldBy,
     statSum: statSum, skillStat: skillStat, goldCost: goldCost,
     postGeneral: postGeneral, governorOf: governorOf, commanderOf: commanderOf,
     eff: eff, atkMult: atkMult, defMult: defMult, yieldMult: yieldMult, marchCap: marchCap,
     developMult: developMult, adviceChance: adviceChance,
     recruitCharm: recruitCharm, advisorOf: advisorOf, recruitChance: recruitChance, canRecruit: canRecruit,
-    recruit: recruit, appoint: appoint, releaseCity: releaseCity,
+    recruit: recruit, appoint: appoint, releaseCity: releaseCity, surrenderNobles: surrenderNobles, unpost: unpost,
     setRng: function (fn) { rng = typeof fn === 'function' ? fn : Math.random; }
   };
 })(typeof window !== 'undefined' ? window : global);
