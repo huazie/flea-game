@@ -293,7 +293,9 @@
       el.appendChild(PA.makeCanvas(el.getAttribute('data-face'), 2, el.getAttribute('data-fac') || 'other'));
     });
   }
-  function facName(id) { return (PA.FACTIONS[id] || {}).name || '群雄'; }
+  // 势力名只从 CFG.FACTIONS 派生（PA.FACTIONS 仅管配色，不作第二份名单），图上无归属者显示为群雄
+  var FAC_NAMES = CFG.FACTIONS.reduce(function (m, f) { m[f.id] = f.name; return m; }, {});
+  function facName(id) { return FAC_NAMES[id] || '群雄'; }
   function statSum(g) { return TL.statSum(g); }
 
   /**
@@ -374,31 +376,49 @@
     return html;
   }
 
-  /** 登用页：本城滞留的在野将 → 其他在野 → 别部在任，率与金费一律取 Talent 的算式结果 */
+  /**
+   * 登用页：按归属分层四组各取名额（贤才 / 群雄 / 诸侯 / 别部在任，组序与组名都读 CFG.TALENT）。
+   * 分成四组而不是共用一个总名额，是因为在野恒 8 位会把「别部在任」的挖角入口挤光（台账 id 39）；
+   * 诸侯照列，能否登用与置灰原因一律取 canRecruit——其根据地仍在他邦则写明「破其城则举城降附」，
+   * 城已归本邦则放行并按普通登用给率与金费（标签随之改「已归本邦」），本层不自写第二套判定。
+   * 率与金费一律取 Talent 的算式结果，本层不写任何系数。
+   */
   function recruitSection(city, f) {
-    var st = GS.getState(), T = TL, day = st.clock.day;
+    var st = GS.getState(), T = TL, day = st.clock.day, Q = CFG.TALENT.recruitGroups, LAB = CFG.TALENT.tierLabels;
     // 别邦之主不可登用（logic 层 canRecruit 同口径拒绝），列出只会白占一个名额，故直接出池
     var pool = (st.generals || []).filter(function (g) { return g.factionId !== f.id && !T.isLord(g); });
     function rank(g) { return g.home === city.id ? 0 : (g.factionId ? 2 : 1); }
-    pool.sort(function (a, b) { return rank(a) - rank(b) || statSum(b) - statSum(a) || (a.id < b.id ? -1 : 1); });
-    var html = '';
-    pool.slice(0, CFG.TALENT.recruitTop).forEach(function (g) {
-      var odds = T.recruitChance(st, f, g, city), chk = T.canRecruit(st, f, g, city);
-      var from = g.factionId ? facName(g.factionId) + '·' + (g.post ? MIL.nodeName(g.cityId) + CFG.TALENT.postLabels[g.post] : '在任')
-        : (g.home ? '在野·' + MIL.nodeName(g.home) : '在野');
-      var tail = chk.ok ? '率 ' + Math.round(odds.p * 100) + '% · ' + fmt(T.goldCost(g)) + ' 金'
-        : (g.cooldownUntil > day ? '冷却至第 ' + g.cooldownUntil + ' 日' : chk.msg);
-      var tip = g.name + ' ' + statLine(g) + (g.skill ? ' · ' + g.skill : '') + ' · ' + from + ' · ' + tail;
-      var key = 'rc:' + g.id;
-      html += genBtn(key, g, tip, !chk.ok, 'away') +
-        genDetail(key, tip, chk.ok ? '登用 ' + g.name + '（' + fmt(T.goldCost(g)) + ' 金）' : tail, !chk.ok);
+    var html = '', listed = 0;
+    CFG.TALENT.tiers.forEach(function (tier) {
+      var list = pool.filter(function (g) { return T.tierOf(g) === tier; });
+      list.sort(function (a, b) { return rank(a) - rank(b) || statSum(b) - statSum(a) || (a.id < b.id ? -1 : 1); });
+      var shown = list.slice(0, Q[tier]);
+      if (!shown.length) return;
+      listed += shown.length;
+      html += '<div class="od-group">' + LAB[tier] + '<i>（列 ' + shown.length + ' / 共 ' + list.length + '）</i></div>';
+      shown.forEach(function (g) {
+        var odds = T.recruitChance(st, f, g, city), chk = T.canRecruit(st, f, g, city);
+        var seat = tier === 'noble' ? MIL.nodeName(T.nobleSeat(g)) : '';
+        var from = g.factionId ? facName(g.factionId) + '·' + (g.post ? MIL.nodeName(g.cityId) + CFG.TALENT.postLabels[g.post] : '在任')
+          : (seat ? (T.seatHeldBy(g, f.id, st) ? '诸侯·' + seat + ' 已归本邦' : '诸侯·据 ' + seat)
+            : (g.home ? '在野·' + MIL.nodeName(g.home) : '在野'));
+        var tail = chk.ok ? '率 ' + Math.round(odds.p * 100) + '% · ' + fmt(T.goldCost(g)) + ' 金'
+          : (g.cooldownUntil > day ? '冷却至第 ' + g.cooldownUntil + ' 日' : chk.msg);
+        var tip = g.name + ' ' + statLine(g) + (g.skill ? ' · ' + g.skill : '') + ' · ' + from + ' · ' + tail;
+        var key = 'rc:' + g.id;
+        html += genBtn(key, g, tip, !chk.ok, 'away') +
+          genDetail(key, tip, chk.ok ? '登用 ' + g.name + '（' + fmt(T.goldCost(g)) + ' 金）' : tail, !chk.ok);
+      });
     });
-    if (!pool.length) html = '<div class="od-hint">四方无待登用之士（本势力之外已无武将）。</div>';
+    if (!listed) html = '<div class="od-hint">四方无待登用之士（本势力之外已无武将）。</div>';
     var R = CFG.TALENT.recruit;
     return html + '<div class="od-hint">点武将看五维与登用率，再按确认才下令。成功率 = 基础 ' + Math.round(R.base * 100) + '% + 魅力差×' + R.charmDiff +
       ' + 相性 ' + Math.round(R.compat * 100) + '% + 特技 − 忠诚/100×' + R.loyaltyK + ' + 军师智力/100×' + R.advisorBonus +
       '（钳制 ' + Math.round(R.pMin * 100) + '~' + Math.round(R.pMax * 100) + '%）；金费按五维总和分档、无论成败即付，' +
-      '婉拒后 ' + R.cooldownDays + ' 日不得再试。与之为敌（关系 < ' + R.hostileBelow + '）不可挖其在任将。</div>';
+      '婉拒后 ' + R.cooldownDays + ' 日不得再试。与之为敌（关系 < ' + R.hostileBelow + '）不可挖其在任将。</div>' +
+      '<div class="od-hint">' + CFG.TALENT.tiers.map(function (k) {
+        return LAB[k] + ' ' + Q[k] + ' 人：' + CFG.TALENT.tierNotes[k];
+      }).join('；') + '。</div>';
   }
 
   /**
@@ -636,7 +656,9 @@
         '<div class="od-btns">' + tabs + '</div>' +
         '<div class="od-targets">' + page +
         '<div class="od-hint">麾下 ' + roster.length + ' 将（在任 ' + inpost + '）· 天下在野 ' + free +
-        ' 人。任命页每职只列主维前 ' + CFG.TALENT.appointTop + ' 人，落选者（含刚登用回来的）在「麾下 ' + roster.length + '」页全列并就地任用。' +
+        ' 人（' + CFG.TALENT.tiers.filter(function (k) { return k !== 'serving'; }).map(function (k) {
+          return CFG.TALENT.tierLabels[k] + (st.generals || []).filter(function (g) { return TL.tierOf(g) === k; }).length;
+        }).join('/') + '）。任命页每职只列主维前 ' + CFG.TALENT.appointTop + ' 人，落选者（含刚登用回来的）在「麾下 ' + roster.length + '」页全列并就地任用。' +
         '一城三职、一职一将：武将行只显示头像与姓名，头像右上角角标即职务——金底是本城现任（' +
         CFG.TALENT.posts.map(function (k) { return CFG.TALENT.postBadges[k]; }).join(' ') +
         '）、灰底是他城已任；PC 悬浮或手机点开即看五维与后果，' +

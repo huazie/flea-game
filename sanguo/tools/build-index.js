@@ -53,6 +53,28 @@ var LORD_NAMES = global.GameConfig.FACTIONS.map(function (f) {
 }).filter(Boolean).join(' / ');
 var CMD_COST_TALENT = global.GameConfig.DECREE.costs.talent;
 var GOLD_TIERS = TA.goldTiers.map(function (t) { return t.gold; }).join(' / ');
+// §3.7 归属分层第二刀：分层名额、释义与降附忠诚一律读 TALENT，帮助层不另写名单或数字
+var TIER_LAB = TA.tierLabels;
+var TIER_QUOTAS = TA.tiers.map(function (k) { return TIER_LAB[k] + ' ' + TA.recruitGroups[k]; }).join(' / ');
+// 四组释义同样直接抄 tierNotes（登用页底部说明读同一份），帮助层不再复述一遍诸侯规则
+var TIER_NOTES = TA.tiers.map(function (k) { return TIER_LAB[k] + '＝' + TA.tierNotes[k]; }).join(' · ');
+var CITY_NAMES = {};
+global.GameConfig.CITY_DEFS.forEach(function (c) { CITY_NAMES[c.id] = c.name; });
+// 在野池按 nobles 表 + kind 分层（与 Talent.tierOf 同一份判据），帮助层只取计数不取逻辑
+var TIER_COUNTS = {};
+global.GameConfig.GENERALS.forEach(function (g) {
+  if (g.faction !== 'other') return;
+  var k = TA.nobles[g.id] ? 'noble' : (g.kind === 'civil' ? 'sage' : 'warlord');
+  TIER_COUNTS[k] = (TIER_COUNTS[k] || 0) + 1;
+});
+var WILD_TOTAL = global.GameConfig.GENERALS.filter(function (g) { return g.faction === 'other'; }).length;
+var WILD_SPLIT = ['sage', 'warlord', 'noble'].map(function (k) {
+  return TIER_LAB[k] + ' ' + (TIER_COUNTS[k] || 0);
+}).join(' / ');
+var NOBLE_NAMES = Object.keys(TA.nobles).map(function (id) {
+  var hit = global.GameConfig.GENERALS.filter(function (x) { return x.id === id; })[0];
+  return hit ? hit.name + '（据 ' + (CITY_NAMES[TA.nobles[id]] || '？') + '）' : '';
+}).filter(Boolean).join(' / ');
 // Wave 3 子批③ 外交文案同样派生自配置（阈值 / 价目 / 开局态势），调参后说明不漂移
 var DIP = global.GameConfig.DIPLOMACY;
 var FC = {};
@@ -250,12 +272,13 @@ var body = [
   '      <div class="help-sec">',
   '        <h3>人才 · 招揽（操作栏第 9 项）</h3>',
   '        <div class="help-grid">',
-  '          <div class="help-line"><b>武将池</b> — 全图 ' + GEN_TOTAL + ' 位（魏蜀吴各 12 + 在野 8），五维 30~100、各有特技/相性/滞留地；立绘 12 位用专属帧，其余共用 general 帧按势力换色（像素资产零新增）</div>',
+  '          <div class="help-line"><b>武将池</b> — 全图 ' + GEN_TOTAL + ' 位（魏蜀吴各 12 + 在野 ' + WILD_TOTAL + '：' + WILD_SPLIT + '），五维 30~100、各有特技/相性/滞留地；立绘 12 位用专属帧，其余共用 general 帧按势力换色（像素资产零新增）</div>',
+  '          <div class="help-line"><b>归属分层</b> — 招揽页把在野与别部拆成四组各列其名额（' + TIER_QUOTAS + '），不再混排互相挤位：' + TIER_NOTES + '。诸侯（' + NOBLE_NAMES + '）的主入口是打仗：破其根据地即举城降附，忠诚按失国基线 ' + TR.surrenderLoyalty + '（相性契合再 +' + TR.compatLoyalty + '）转为我将，之后按普通武将任命；行内置灰与放行都出自这条归属判定，界面不另写原因</div>',
   '          <div class="help-line"><b>登用</b> — 选己方城 → 招揽 → 登用武将 → 点武将看详情 → 按确认（PC 悬浮即看五维与登用率）：成功率 = 基础 ' + Math.round(TR.base * 100) + '% + 魅力差×' + TR.charmDiff + ' + 相性 ' + Math.round(TR.compat * 100) + '% + 特技 − 忠诚/100×' + TR.loyaltyK + ' + 军师智力/100×' + TR.advisorBonus + '，钳制在 ' + Math.round(TR.pMin * 100) + '~' + Math.round(TR.pMax * 100) + '%；耗金按五维总和分档（' + GOLD_TIERS + '）且无论成败即付，另 ' + CMD_COST_TALENT + ' 政令点；婉拒后该将 ' + TR.cooldownDays + ' 日内不得再试</div>',
-  '          <div class="help-line"><b>挖角</b> — 别部在任将同样可登用（成功即来投、忠诚重置 ' + TR.joinLoyalty + '，同相性再 +10，并当场卸其原职、原城槽位同时空出）；但与之关系低于 ' + TR.hostileBelow + ' 的敌对势力不放人。在野将多滞留本郡（详情写「在野·某城」），先取该城便于寻访；图上无其根据地的边地群雄只标「在野」，任何己方城皆可出使</div>',
+  '          <div class="help-line"><b>挖角</b> — 别部在任将同样可登用（成功即来投、忠诚重置 ' + TR.joinLoyalty + '，同相性再 +' + TR.compatLoyalty + '，并当场卸其原职、原城槽位同时空出）；但与之关系低于 ' + TR.hostileBelow + ' 的敌对势力不放人。在野将多滞留本郡（详情写「在野·某城」），先取该城便于寻访；图上无其根据地的边地群雄只标「在野」，任何己方城皆可出使</div>',
   '          <div class="help-line"><b>名册</b> — 招揽页第 3 页「麾下 N」按 本城在任 / 他城在任 / 未任命 三组列全本邦武将（含主公）：任命页每职只列主维前 ' + POST_CAND_TOP + ' 人，落选者（含刚登用回来的）在此全列，点行即可任命为本城三职或解任现职</div>',
   '          <div class="help-line"><b>任命</b> — 一城三职（' + POST_LABELS + '），一职一将：武将行只显示头像与姓名，头像右上角角标即职务（' + POST_BADGES + '：金底本城现任、灰底他城已任），PC 悬浮或手机点开即看五维、特技与后果，按确认才下令（灰底确认即迁任、金底确认即解任）；关隘不设职；城池易主时旧主三职一并解除（失任不叛降，新主从零任命）</div>',
-  '          <div class="help-line"><b>主公</b> — ' + LORD_NAMES + ' 各为其邦之主：不可被他邦登用，也不出任本邦 ' + POST_LABELS + '（一国之君不入郡职序列）；在野诸侯来投后按普通武将任用，不再算一邦之主</div>',
+  '          <div class="help-line"><b>主公</b> — ' + LORD_NAMES + ' 各为其邦之主：不可被他邦登用，也不出任本邦 ' + POST_LABELS + '（一国之君不入郡职序列）；据城诸侯 ' + NOBLE_NAMES + ' 以破其根据地举城降附为主入口，仅当该城已归我邦时才退回普通登用；降附后来投即按普通武将任用，不再算一邦之主</div>',
   '          <div class="help-line"><b>五维加成</b> — 指挥：武力 → 出兵战力 +' + Math.round(TE.atkForce * 100) + '%、统御 → 战力 +' + Math.round(TE.atkCommand * 100) + '% 且守军 +' + Math.round(TE.defCommand * 100) + '%，并按统御定单路带兵上限（' + fmtHelp(TE.marchCapBase) + ' + 统御×' + TE.marchCapCommand + '，未设指挥则不限但无加成）；太守：政治 → 金粮产出 +' + Math.round(TE.politicsGold * 100) + '%、开发增益 +' + Math.round(TE.politicsDevelop * 100) + '%，魅力 → 单次征兵上限；军师：智力 → 登用率 +' + Math.round(TR.advisorBonus * 100) + '% 与旬事件贤策采纳率（保底 ' + Math.round(TE.adviceFloor * 100) + '% + 智力/100×' + Math.round(TE.eventAdvice * 100) + '%）；特技命中该维时该项加成再 ×' + (1 + TE.skillBoost).toFixed(2) + '</div>',
   '          <div class="help-line"><b>未任命即基线</b> — 三职皆空时出兵/守城战力、每日产出、征兵与事件处置与 Wave 2/5 逐位一致；面板里的概率与倍率一律读系统算式（Talent.recruitChance、Military.assaultOutlook），界面不另算第二套数</div>',
   '        </div>',

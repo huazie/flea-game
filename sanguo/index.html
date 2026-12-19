@@ -1157,12 +1157,13 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       <div class="help-sec">
         <h3>人才 · 招揽（操作栏第 9 项）</h3>
         <div class="help-grid">
-          <div class="help-line"><b>武将池</b> — 全图 44 位（魏蜀吴各 12 + 在野 8），五维 30~100、各有特技/相性/滞留地；立绘 12 位用专属帧，其余共用 general 帧按势力换色（像素资产零新增）</div>
+          <div class="help-line"><b>武将池</b> — 全图 44 位（魏蜀吴各 12 + 在野 8：贤才 2 / 群雄 4 / 诸侯 2），五维 30~100、各有特技/相性/滞留地；立绘 12 位用专属帧，其余共用 general 帧按势力换色（像素资产零新增）</div>
+          <div class="help-line"><b>归属分层</b> — 招揽页把在野与别部拆成四组各列其名额（贤才 4 / 群雄 4 / 诸侯 2 / 别部在任 6），不再混排互相挤位：贤才＝在野文臣谋士，常态寻访即可登用 · 群雄＝在野武人豪帅，忠诚较高须靠相性与军师 · 诸侯＝据城之主，城在他邦则不可登用、须破城令其降附，城已归我邦则随土待登用 · 别部在任＝他邦在任之将，可重金挖角（与之交恶则不可挖）。诸侯（张鲁（据 汉中） / 刘璋（据 成都））的主入口是打仗：破其根据地即举城降附，忠诚按失国基线 45（相性契合再 +10）转为我将，之后按普通武将任命；行内置灰与放行都出自这条归属判定，界面不另写原因</div>
           <div class="help-line"><b>登用</b> — 选己方城 → 招揽 → 登用武将 → 点武将看详情 → 按确认（PC 悬浮即看五维与登用率）：成功率 = 基础 35% + 魅力差×0.01 + 相性 15% + 特技 − 忠诚/100×0.35 + 军师智力/100×0.1，钳制在 5~95%；耗金按五维总和分档（800 / 1800 / 3200 / 5000 / 8000）且无论成败即付，另 1 政令点；婉拒后该将 15 日内不得再试</div>
           <div class="help-line"><b>挖角</b> — 别部在任将同样可登用（成功即来投、忠诚重置 65，同相性再 +10，并当场卸其原职、原城槽位同时空出）；但与之关系低于 -50 的敌对势力不放人。在野将多滞留本郡（详情写「在野·某城」），先取该城便于寻访；图上无其根据地的边地群雄只标「在野」，任何己方城皆可出使</div>
           <div class="help-line"><b>名册</b> — 招揽页第 3 页「麾下 N」按 本城在任 / 他城在任 / 未任命 三组列全本邦武将（含主公）：任命页每职只列主维前 6 人，落选者（含刚登用回来的）在此全列，点行即可任命为本城三职或解任现职</div>
           <div class="help-line"><b>任命</b> — 一城三职（太守 / 军师 / 指挥），一职一将：武将行只显示头像与姓名，头像右上角角标即职务（守 军 督：金底本城现任、灰底他城已任），PC 悬浮或手机点开即看五维、特技与后果，按确认才下令（灰底确认即迁任、金底确认即解任）；关隘不设职；城池易主时旧主三职一并解除（失任不叛降，新主从零任命）</div>
-          <div class="help-line"><b>主公</b> — 曹操 / 刘备 / 孙权 各为其邦之主：不可被他邦登用，也不出任本邦 太守 / 军师 / 指挥（一国之君不入郡职序列）；在野诸侯来投后按普通武将任用，不再算一邦之主</div>
+          <div class="help-line"><b>主公</b> — 曹操 / 刘备 / 孙权 各为其邦之主：不可被他邦登用，也不出任本邦 太守 / 军师 / 指挥（一国之君不入郡职序列）；据城诸侯 张鲁（据 汉中） / 刘璋（据 成都） 以破其根据地举城降附为主入口，仅当该城已归我邦时才退回普通登用；降附后来投即按普通武将任用，不再算一邦之主</div>
           <div class="help-line"><b>五维加成</b> — 指挥：武力 → 出兵战力 +30%、统御 → 战力 +15% 且守军 +30%，并按统御定单路带兵上限（10,000 + 统御×200，未设指挥则不限但无加成）；太守：政治 → 金粮产出 +30%、开发增益 +20%，魅力 → 单次征兵上限；军师：智力 → 登用率 +10% 与旬事件贤策采纳率（保底 20% + 智力/100×60%）；特技命中该维时该项加成再 ×1.15</div>
           <div class="help-line"><b>未任命即基线</b> — 三职皆空时出兵/守城战力、每日产出、征兵与事件处置与 Wave 2/5 逐位一致；面板里的概率与倍率一律读系统算式（Talent.recruitChance、Military.assaultOutlook），界面不另算第二套数</div>
         </div>
@@ -1450,8 +1451,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     // 在野群雄 8（faction 'other' → factionId null；忠诚为投靠意愿基线，越低越易登用）
     // home 是「滞留地」：取图上可寻访的城；凉州·金城与辽东不在 18 城图内，故 韩遂 / 公孙度 home 留空，
     //   界面只标「在野」，任何己方城皆可出使（不再享本城滞留优先）。
-    // 吕布（198 殁）·张鲁·刘璋 的滞留地按史实标注，而该城在图上已归三家 —— 这是「敌城藏贤」的登用入口，
-    //   诸侯该走「夺其根据地则降附」而非招募，属第二刀范围（§3.7 归属分层）。
+    // 吕布（198 殁）·张鲁·刘璋 的滞留地按史实标注，而该城在图上已归三家 —— 贤才走「敌城藏贤」的登用入口，
+    //   诸侯（张鲁 据 汉中、刘璋 据 成都）则不得登用，改走「夺其根据地即举城降附」（§3.7 归属分层第二刀，
+    //   由 NOBLES 派生、talent 层 tierOf 与 surrenderNobles 单点落地）。
     { id: 'lubu',       name: '吕布',   spriteKey: 'lubu',       faction: 'other', role: '群雄', kind: 'war',   weapon: '方天画戟',   force: 100, command: 82, intelligence: 30, politics: 30, charm: 72, skill: '桀骜', loyalty: 35, age: 40, compat: null,   home: 'xiapi' },
     { id: 'zhangyan',   name: '张燕',   spriteKey: 'general',    faction: 'other', role: '群雄', kind: 'war',   weapon: '长枪',       force: 84, command: 82,  intelligence: 58, politics: 42, charm: 60, skill: '武勇', loyalty: 45, age: 45, compat: 'wei',  home: 'jinyang' },
     { id: 'hansui',     name: '韩遂',   spriteKey: 'general',    faction: 'other', role: '群雄', kind: 'war',   weapon: '长枪',       force: 72, command: 80,  intelligence: 64, politics: 58, charm: 76, skill: '桀骜', loyalty: 40, age: 55, compat: null,   home: null },
@@ -1471,6 +1473,16 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     LORDS[f.id] = hit.length === 1 ? hit[0].id : null;
   });
 
+  // ---------- 诸侯派生（§3.7 归属分层第二刀）----------
+  // 在野池里 kind='lord' 者即「据城诸侯」（张鲁 据 汉中、刘璋 据 成都）：不得登用，夺其根据地则举城降附。
+  // 只从武将池派生、绝不另写名单；id → 根据地城 id，home 缺失或图上无此城即落 null 由校验判负。
+  // 群雄（吕布 / 张燕 / 韩遂 / 公孙度，kind='war'）与贤才（司马徽 / 徐庶，kind='civil'）都不进此表。
+  var NOBLES = {};
+  GENERALS.forEach(function (g) {
+    if (g.faction !== 'other' || g.kind !== 'lord') return;
+    NOBLES[g.id] = g.home || null;
+  });
+
   // ---------- TALENT（人才系统参数，Wave 3 · §3.7）----------
   // stats：五维合法区间（校验与后续生成用）；posts：每城可设的三职（太守/军师/指挥）。
   // recruit：登用成功率 p = clamp(base + 魅力差×charmDiff + 相性×compat − 忠诚×loyaltyK + 特技修正 + 军师智力×advisorBonus, pMin, pMax)；
@@ -1481,6 +1493,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     stats: { min: 30, max: 100 },
     // lords：势力 id → 开局之主武将 id（由 GENERALS 派生，见上）。逻辑层据此拦登用与任命，界面据此过滤候选
     lords: LORDS,
+    // nobles：在野诸侯 id → 根据地城 id（同样由池派生）。talent 层据此分组、按城归属决定拦登用还是破城降附，界面据此分组
+    nobles: NOBLES,
     posts: ['governor', 'advisor', 'commander'],
     postLabels: { governor: '太守', advisor: '军师', commander: '指挥' },
     // 名牌角标单字（头像太小放不下两字职务）：太守取「守」、军师取「军」，指挥取史称督军之「督」
@@ -1491,14 +1505,26 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     statKeys: ['force', 'command', 'intelligence', 'politics', 'charm'],
     statLabels: { force: '武力', command: '统御', intelligence: '智力', politics: '政治', charm: '魅力' },
     statShorts: { force: '武', command: '统', intelligence: '智', politics: '政', charm: '魅' },
-    // 候选名额：任命页每职按主维列前 appointTop 人，登用页列前 recruitTop 人。
-    // 面板与帮助文案同读这两个数（绝不在文案里写第二遍），名册页不受名额限制故全列。
+    // 候选名额：任命页每职按主维列前 appointTop 人；登用页按归属分层各自取前 N 人（tiers 顺序即页面分组顺序）。
+    // 面板与帮助文案同读这几个数（绝不在文案里写第二遍），名册页不受名额限制故全列。
+    // 分成四组而非共用一个总名额，是为了让「别部在任」的挖角入口不至于被在野占满（台账 id 39）。
     appointTop: 6,
-    recruitTop: 8,
+    tiers: ['sage', 'warlord', 'noble', 'serving'],
+    tierLabels: { sage: '贤才', warlord: '群雄', noble: '诸侯', serving: '别部在任' },
+    tierNotes: {
+      sage: '在野文臣谋士，常态寻访即可登用',
+      warlord: '在野武人豪帅，忠诚较高须靠相性与军师',
+      noble: '据城之主，城在他邦则不可登用、须破城令其降附，城已归我邦则随土待登用',
+      serving: '他邦在任之将，可重金挖角（与之交恶则不可挖）'
+    },
+    recruitGroups: { sage: 4, warlord: 4, noble: 2, serving: 6 },
     recruit: {
       base: 0.35, charmDiff: 0.01, compat: 0.15, loyaltyK: 0.35,
       pMin: 0.05, pMax: 0.95, cooldownDays: 15, hostileBelow: -50,
-      freeLoyalty: 40, joinLoyalty: 65, advisorBonus: 0.10
+      freeLoyalty: 40, joinLoyalty: 65, advisorBonus: 0.10,
+      // 来投后的忠诚基线：被挖角 joinLoyalty、举城降附 surrenderLoyalty（失国来投低于主动受挖），
+      // 相性与新主契合者再 +compatLoyalty。视图层不得另写这三个数。
+      surrenderLoyalty: 45, compatLoyalty: 10
     },
     // 五维接入系数（子批②，§3.7 生效映射表）：一切加成都走「系数 × 五维/100」，
     // 未任命（无将领对象）时系数项恒为 0，出兵战力/守军战力/产出与 Wave 2 基线逐位一致。
@@ -3547,16 +3573,20 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     tgt.siege = null;                                    // 围城随破城结束
     var TL = global.Talent;                              // Wave 3：旧主任命一律解除（失任不叛降，新主从零任命）
     if (TL && TL.releaseCity) TL.releaseCity(tgt, GS.getState());
+    // §3.7 归属分层第二刀：城破即让据该城的诸侯降附夺方（与登用是两条入口，故不经 Command）
+    var joined = TL && TL.surrenderNobles ? TL.surrenderNobles(tgt, GS.getState()) : [];
     var DP = global.Diplomacy;                           // Wave 3 子批③：夺他邦之城即邦交恶化，夺盟邦之城即背盟
     if (DP && DP.onCapture) DP.onCapture(GS.getState(), u.owner, defOwner);
     src.troops += Math.round(u.troops * PARAMS.winSurvivorPct);
     GS.emit('city:changed', { id: tgt.id, from: oldF, to: u.owner });
     emitBattle({ nodeId: tgt.id, nodeKind: 'city', atk: u.owner, def: defOwner, kind: 'capture',
       via: via || null, atkTroops: u.troops, defTroops: d.guard, day: day });
-    pushLog(via === 'surrender'
-      ? '第 ' + day + ' 日 · ' + nodeName(tgt.id) + ' 民心崩溃，城内应开降，' + factionName(u.owner) + ' 不战而得（原属 ' + oldF + '，相持 ' + siegeDays + ' 日）'
+    // 降附与破城同一条战报（战报上限 12 条），插在「版图变更」之前避免句末叠标点
+    var nobleNote = joined.length ? '，' + joined.join('、') + ' 举城降附 ' + factionName(u.owner) : '';
+    pushLog((via === 'surrender'
+      ? '第 ' + day + ' 日 · ' + nodeName(tgt.id) + ' 民心崩溃，城内应开降，' + factionName(u.owner) + ' 不战而得（原属 ' + oldF + '，相持 ' + siegeDays + ' 日）' + nobleNote
       : '第 ' + day + ' 日 · ' + factionName(u.owner) + ' 攻下 ' + nodeName(tgt.id) + '（原属 ' + oldF + '）' +
-        (siegeDays ? '，相持 ' + siegeDays + ' 日城破' : '') + '，版图变更！');
+        (siegeDays ? '，相持 ' + siegeDays + ' 日城破' : '') + nobleNote + '，版图变更！'));
   }
 
   /**
@@ -4525,7 +4555,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
  *   - 未任命（post/cityId 为空）时五维不产生任何加成，数值与 Wave 2 基线逐位一致；
  *   - 敌对势力（关系 < TALENT.recruit.hostileBelow）不得挖角其在任将——关系值由外交（子批③）写入；
  *   - 一邦之主（TALENT.lords 派生）既不可被他邦登用，也不出任本邦三职；在野诸侯来投后不在此列；
- *   - 任何摘除任职（解任/迁任/挖角来投/城池易主）都经 unpost 单点，城池在任引用与武将自身字段同清。
+ *   - 在野池分 贤才 / 群雄 / 诸侯 三层（tierOf 单点判定，诸侯即 TALENT.nobles 表内者）：
+ *     诸侯不得登用，其根据地城被攻下时经 surrenderNobles 改归属新主，与登用是两条入口；
+ *   - 任何摘除任职（解任/迁任/挖角来投/城池易主/诸侯降附）都经 unpost(g, state) 单点，
+ *     城池在任引用与武将自身字段同清，且只动传入的那份状态。
  * 本文件无 DOM 依赖，可在 Node 中 require 做逻辑校验。
  */
 (function (global) {
@@ -4547,8 +4580,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (s.log.length > 12) s.log.shift();
   }
   function factionName(id) {
-    var PA = global.PixelArt;
-    return (id && PA && PA.FACTIONS[id] && PA.FACTIONS[id].name) || '在野';
+    // 势力名只从 CFG.FACTIONS 派生（像素表 PA.FACTIONS 只管配色，不作第二份名单）
+    if (!id) return '在野';
+    var f = CFG.FACTIONS.filter(function (x) { return x.id === id; })[0];
+    return f ? f.name : '群雄';
   }
 
   // ---------- 查询 ----------
@@ -4565,7 +4600,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   }
   /**
    * 某邦之主（§3.7 归属分层第一刀）：id 一律取 CFG.TALENT.lords（由武将池派生），此处不另写名单。
-   * 在野诸侯来投后 factionId 虽改但其 id 不在 lords 表内 → 按普通武将对待（可任三职、可再被登用）。
+   * 据城诸侯（tierOf='noble'）以夺城降附为主入口，只有在其根据地已归我方时才退回普通登用；
+   * 降附者 id 不在 lords 表内 → 按普通武将对待（可任三职、可再被他邦挖角）。
    */
   function lordOf(factionId, state) {
     var id = PARAMS.lords[factionId];
@@ -4574,6 +4610,34 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   /** 是否某邦之主：登用拦截与任命拦截的同一判定，界面过滤候选也走它（呈现与逻辑同源） */
   function isLord(g) {
     return !!(g && g.factionId && PARAMS.lords[g.factionId] === g.id);
+  }
+  /**
+   * 归属分层（§3.7 第二刀）：在野池的三层与「别部在任」都由同一份派生表判定，界面分组、置灰原因、
+   * 帮助文案与逻辑拦截都读这一个函数，绝不在视图层另写 kind 比较。
+   *   noble   诸侯 —— 在野且 id 在 TALENT.nobles 里（据城之主：城在他邦则不可登用、夺其城即降附，
+   *                  城已归我邦则无城可据，按在野待登用）
+   *   sage    贤才 —— 其余在野文臣（kind='civil'），常态寻访可登用
+   *   warlord 群雄 —— 其余在野武人（kind='war'），忠诚偏高须靠相性与军师
+   *   serving 别部在任 —— 已属他邦者，走挖角入口
+   * 诸侯降附新主后 factionId 非空即转为 serving（此后与别部在任同规则：可挖、可任三职）。
+   */
+  function tierOf(g) {
+    if (!g) return '';
+    if (g.factionId) return 'serving';
+    if (PARAMS.nobles[g.id]) return 'noble';
+    return g.kind === 'civil' ? 'sage' : 'warlord';
+  }
+  /** 是否据城诸侯（分层归属判定，与 tierOf 同一份表；能否登用另看 seatHeldBy） */
+  function isNoble(g) { return tierOf(g) === 'noble'; }
+  /** 诸侯根据地城 id（不在表内返回 null） */
+  function nobleSeat(g) { return g ? PARAMS.nobles[g.id] || null : null; }
+  /**
+   * 诸侯的根据地是否已归某邦：登用放行与界面「据/已归本邦」标签同读这一个判定，视图层不自行比 owner。
+   * 城不在我名下 → 他确有国，遣使说不动；城已在我名下 → 他无城可据，按在野随土待登用。
+   */
+  function seatHeldBy(g, factionId, state) {
+    var seat = cityIn(nobleSeat(g), state);
+    return !!(seat && factionId && seat.owner === factionId);
   }
   function statSum(g) {
     return PARAMS.statKeys.reduce(function (s, k) { return s + (g[k] || 0); }, 0);
@@ -4681,6 +4745,12 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (g.factionId === faction.id) return { ok: false, msg: g.name + ' 已在我方麾下' };
     // 别邦之主不可登用：挖走一国之君会让该势力群龙无首，史实与玩法都不成立（§3.7 主公口径）
     if (isLord(g)) return { ok: false, msg: g.name + ' 为' + factionName(g.factionId) + '之主，不可登用' };
+    // 据城诸侯（§3.7 第二刀）：根据地仍在他邦之手时不可登用，须夺其城令其举城降附。
+    // 根据地已归我方时放行——开局 汉中/成都 即属蜀，若一律拦死则 张鲁/刘璋 对蜀永久不可达（含蜀的 AI），
+    // 城都姓我了他还「据」什么，按在野随土待登用处理，敌邦视角照旧走破城入口。
+    if (isNoble(g) && !seatHeldBy(g, faction.id, state)) {
+      return { ok: false, msg: g.name + ' 据 ' + nodeName(nobleSeat(g)) + ' 为诸侯，不可登用；破其城则举城降附' };
+    }
     if (!city || city.owner !== faction.id) return { ok: false, msg: '须由本势力城池出使寻访' };
     if (g.cooldownUntil > day) return { ok: false, msg: g.name + ' 新近拒绝登用，第 ' + g.cooldownUntil + ' 日方可再试' };
     if (g.factionId) {
@@ -4695,16 +4765,24 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   }
 
   // ---------- 任职清理（单点） ----------
+  /** 取城：显式传 state 时从该份状态取（推演副本与降附链路可复用），不传则取实时状态 */
+  function cityIn(id, state) {
+    if (!id) return null;
+    if (!state || state === GS.getState()) return GS.cityById(id);
+    var list = state.cities || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
   /**
    * 摘除一处任职：武将身上的 post/cityId 与原城池字段引用同时清，返回离任职位（无职则 null）。
    * 归属改写（登用挖角）、迁任、解任、城池易主一律走这里——否则会出现一将两城同职、
    * 或人已来投却仍挂在敌城在任名单上（本模块唯一写空 post/cityId 的地方）。
    */
-  function unpost(g) {
+  function unpost(g, state) {
     if (!g) return null;
     var post = g.post;
     if (post) {
-      var city = GS.cityById(g.cityId);
+      var city = cityIn(g.cityId, state);
       var field = post + 'Id';
       if (city && city[field] === g.id) city[field] = null;
     }
@@ -4726,9 +4804,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (rng() <= odds.p) {
       var poachedFrom = g.factionId;                      // 他邦在任将 → 撬墙脚要还外交债（子批③）
       var wasPost = g.post, wasCity = g.cityId;           // 摘职前先记下原任职，供播报与城池重绘
-      unpost(g);                                          // 挖角在任将：原城在任引用一并摘除，不留一将两邦
+      unpost(g, state);                                       // 挖角在任将：原城在任引用一并摘除，不留一将两邦
       g.factionId = faction.id;
-      g.loyalty = R.joinLoyalty + (g.compat === faction.id ? 10 : 0);
+      g.loyalty = R.joinLoyalty + (g.compat === faction.id ? R.compatLoyalty : 0);
       g.cooldownUntil = 0;
       pushLog('第 ' + day + ' 日 · ' + factionName(faction.id) + '·' + nodeName(city.id) + ' 出使 ' +
         (g.home ? nodeName(g.home) : from) + '，' + g.name + '（' + g.skill + '）应召来投！');
@@ -4784,7 +4862,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       if (!city[field]) return { ok: false, msg: label + '本无人任职' };
       var out = generalById(city[field], state);
       city[field] = null;
-      if (out) unpost(out);
+      if (out) unpost(out, state);
       pushLog('第 ' + day + ' 日 · ' + factionName(faction.id) + '·' + nodeName(city.id) + ' ' + (out ? out.name : '') + ' 离任' + label);
       GS.emit('city:changed', { id: city.id, op: 'appoint' });
       GS.emit('general:changed', { id: out ? out.id : null, op: 'unpost', post: post, day: day });
@@ -4797,9 +4875,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (isLord(g)) return { ok: false, msg: g.name + ' 为' + factionName(faction.id) + '之主，不出任' + label };
     if (city[field] === g.id) return { ok: false, msg: g.name + ' 已任' + label };
     var prev = city[field] ? generalById(city[field], state) : null;
-    if (prev) unpost(prev);
+    if (prev) unpost(prev, state);
     // 迁任一律先摘旧职（含「同职跨城」：原写法带 post !== post 前置条件，会让一将两城同职）
-    unpost(g);
+    unpost(g, state);
     city[field] = g.id;
     g.post = post;
     g.cityId = city.id;
@@ -4825,10 +4903,33 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       if (!city[field]) return;
       var g = generalById(city[field], state);
       city[field] = null;
-      if (g) { unpost(g); released.push(g.name + '·' + PARAMS.postLabels[post]); }
+      if (g) { unpost(g, state); released.push(g.name + '·' + PARAMS.postLabels[post]); }
     });
     if (released.length) GS.emit('city:changed', { id: city.id, op: 'release' });
     return released;
+  }
+
+  /**
+   * 破城后让据该城的诸侯举城降附新主（§3.7 归属分层第二刀）。与 releaseCity 分工明确：
+   * 那边解旧主任命（失任不叛降），这边只改诸侯归属——有国之人被夺国即来投，不受登用规则约束。
+   * 忠诚取 surrenderLoyalty（失国来投低于主动受挖角），相性与新主契合再 +compatLoyalty；
+   * 一并按 unpost 摘除其在别城可能残留的任职，降附后与别部在任同规则（可任三职、可被挖角）。
+   */
+  function surrenderNobles(city, state) {
+    if (!city || !city.owner) return [];
+    var joined = [];
+    Object.keys(PARAMS.nobles).forEach(function (gid) {
+      if (PARAMS.nobles[gid] !== city.id) return;              // 只认以该城为根据地的诸侯
+      var g = generalById(gid, state);
+      if (!g || g.factionId === city.owner) return;            // 已属此主则不重复降附
+      unpost(g, state);
+      g.factionId = city.owner;
+      g.loyalty = R.surrenderLoyalty + (g.compat === city.owner ? R.compatLoyalty : 0);
+      g.cooldownUntil = 0;
+      joined.push(g.name);
+      GS.emit('city:changed', { id: city.id, op: 'appoint' });
+    });
+    return joined;
   }
 
   CMD.register('talent', recruit);
@@ -4838,13 +4939,13 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     PARAMS: PARAMS,
     COSTS: { talent: CMD.costOf('talent'), appoint: CMD.costOf('appoint') },
     generalById: generalById, factionGenerals: factionGenerals, freeGenerals: freeGenerals,
-    lordOf: lordOf, isLord: isLord,
+    lordOf: lordOf, isLord: isLord, tierOf: tierOf, isNoble: isNoble, nobleSeat: nobleSeat, seatHeldBy: seatHeldBy,
     statSum: statSum, skillStat: skillStat, goldCost: goldCost,
     postGeneral: postGeneral, governorOf: governorOf, commanderOf: commanderOf,
     eff: eff, atkMult: atkMult, defMult: defMult, yieldMult: yieldMult, marchCap: marchCap,
     developMult: developMult, adviceChance: adviceChance,
     recruitCharm: recruitCharm, advisorOf: advisorOf, recruitChance: recruitChance, canRecruit: canRecruit,
-    recruit: recruit, appoint: appoint, releaseCity: releaseCity, unpost: unpost,
+    recruit: recruit, appoint: appoint, releaseCity: releaseCity, surrenderNobles: surrenderNobles, unpost: unpost,
     setRng: function (fn) { rng = typeof fn === 'function' ? fn : Math.random; }
   };
 })(typeof window !== 'undefined' ? window : global);
@@ -7354,7 +7455,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       el.appendChild(PA.makeCanvas(el.getAttribute('data-face'), 2, el.getAttribute('data-fac') || 'other'));
     });
   }
-  function facName(id) { return (PA.FACTIONS[id] || {}).name || '群雄'; }
+  // 势力名只从 CFG.FACTIONS 派生（PA.FACTIONS 仅管配色，不作第二份名单），图上无归属者显示为群雄
+  var FAC_NAMES = CFG.FACTIONS.reduce(function (m, f) { m[f.id] = f.name; return m; }, {});
+  function facName(id) { return FAC_NAMES[id] || '群雄'; }
   function statSum(g) { return TL.statSum(g); }
 
   /**
@@ -7435,31 +7538,49 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     return html;
   }
 
-  /** 登用页：本城滞留的在野将 → 其他在野 → 别部在任，率与金费一律取 Talent 的算式结果 */
+  /**
+   * 登用页：按归属分层四组各取名额（贤才 / 群雄 / 诸侯 / 别部在任，组序与组名都读 CFG.TALENT）。
+   * 分成四组而不是共用一个总名额，是因为在野恒 8 位会把「别部在任」的挖角入口挤光（台账 id 39）；
+   * 诸侯照列，能否登用与置灰原因一律取 canRecruit——其根据地仍在他邦则写明「破其城则举城降附」，
+   * 城已归本邦则放行并按普通登用给率与金费（标签随之改「已归本邦」），本层不自写第二套判定。
+   * 率与金费一律取 Talent 的算式结果，本层不写任何系数。
+   */
   function recruitSection(city, f) {
-    var st = GS.getState(), T = TL, day = st.clock.day;
+    var st = GS.getState(), T = TL, day = st.clock.day, Q = CFG.TALENT.recruitGroups, LAB = CFG.TALENT.tierLabels;
     // 别邦之主不可登用（logic 层 canRecruit 同口径拒绝），列出只会白占一个名额，故直接出池
     var pool = (st.generals || []).filter(function (g) { return g.factionId !== f.id && !T.isLord(g); });
     function rank(g) { return g.home === city.id ? 0 : (g.factionId ? 2 : 1); }
-    pool.sort(function (a, b) { return rank(a) - rank(b) || statSum(b) - statSum(a) || (a.id < b.id ? -1 : 1); });
-    var html = '';
-    pool.slice(0, CFG.TALENT.recruitTop).forEach(function (g) {
-      var odds = T.recruitChance(st, f, g, city), chk = T.canRecruit(st, f, g, city);
-      var from = g.factionId ? facName(g.factionId) + '·' + (g.post ? MIL.nodeName(g.cityId) + CFG.TALENT.postLabels[g.post] : '在任')
-        : (g.home ? '在野·' + MIL.nodeName(g.home) : '在野');
-      var tail = chk.ok ? '率 ' + Math.round(odds.p * 100) + '% · ' + fmt(T.goldCost(g)) + ' 金'
-        : (g.cooldownUntil > day ? '冷却至第 ' + g.cooldownUntil + ' 日' : chk.msg);
-      var tip = g.name + ' ' + statLine(g) + (g.skill ? ' · ' + g.skill : '') + ' · ' + from + ' · ' + tail;
-      var key = 'rc:' + g.id;
-      html += genBtn(key, g, tip, !chk.ok, 'away') +
-        genDetail(key, tip, chk.ok ? '登用 ' + g.name + '（' + fmt(T.goldCost(g)) + ' 金）' : tail, !chk.ok);
+    var html = '', listed = 0;
+    CFG.TALENT.tiers.forEach(function (tier) {
+      var list = pool.filter(function (g) { return T.tierOf(g) === tier; });
+      list.sort(function (a, b) { return rank(a) - rank(b) || statSum(b) - statSum(a) || (a.id < b.id ? -1 : 1); });
+      var shown = list.slice(0, Q[tier]);
+      if (!shown.length) return;
+      listed += shown.length;
+      html += '<div class="od-group">' + LAB[tier] + '<i>（列 ' + shown.length + ' / 共 ' + list.length + '）</i></div>';
+      shown.forEach(function (g) {
+        var odds = T.recruitChance(st, f, g, city), chk = T.canRecruit(st, f, g, city);
+        var seat = tier === 'noble' ? MIL.nodeName(T.nobleSeat(g)) : '';
+        var from = g.factionId ? facName(g.factionId) + '·' + (g.post ? MIL.nodeName(g.cityId) + CFG.TALENT.postLabels[g.post] : '在任')
+          : (seat ? (T.seatHeldBy(g, f.id, st) ? '诸侯·' + seat + ' 已归本邦' : '诸侯·据 ' + seat)
+            : (g.home ? '在野·' + MIL.nodeName(g.home) : '在野'));
+        var tail = chk.ok ? '率 ' + Math.round(odds.p * 100) + '% · ' + fmt(T.goldCost(g)) + ' 金'
+          : (g.cooldownUntil > day ? '冷却至第 ' + g.cooldownUntil + ' 日' : chk.msg);
+        var tip = g.name + ' ' + statLine(g) + (g.skill ? ' · ' + g.skill : '') + ' · ' + from + ' · ' + tail;
+        var key = 'rc:' + g.id;
+        html += genBtn(key, g, tip, !chk.ok, 'away') +
+          genDetail(key, tip, chk.ok ? '登用 ' + g.name + '（' + fmt(T.goldCost(g)) + ' 金）' : tail, !chk.ok);
+      });
     });
-    if (!pool.length) html = '<div class="od-hint">四方无待登用之士（本势力之外已无武将）。</div>';
+    if (!listed) html = '<div class="od-hint">四方无待登用之士（本势力之外已无武将）。</div>';
     var R = CFG.TALENT.recruit;
     return html + '<div class="od-hint">点武将看五维与登用率，再按确认才下令。成功率 = 基础 ' + Math.round(R.base * 100) + '% + 魅力差×' + R.charmDiff +
       ' + 相性 ' + Math.round(R.compat * 100) + '% + 特技 − 忠诚/100×' + R.loyaltyK + ' + 军师智力/100×' + R.advisorBonus +
       '（钳制 ' + Math.round(R.pMin * 100) + '~' + Math.round(R.pMax * 100) + '%）；金费按五维总和分档、无论成败即付，' +
-      '婉拒后 ' + R.cooldownDays + ' 日不得再试。与之为敌（关系 < ' + R.hostileBelow + '）不可挖其在任将。</div>';
+      '婉拒后 ' + R.cooldownDays + ' 日不得再试。与之为敌（关系 < ' + R.hostileBelow + '）不可挖其在任将。</div>' +
+      '<div class="od-hint">' + CFG.TALENT.tiers.map(function (k) {
+        return LAB[k] + ' ' + Q[k] + ' 人：' + CFG.TALENT.tierNotes[k];
+      }).join('；') + '。</div>';
   }
 
   /**
@@ -7697,7 +7818,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         '<div class="od-btns">' + tabs + '</div>' +
         '<div class="od-targets">' + page +
         '<div class="od-hint">麾下 ' + roster.length + ' 将（在任 ' + inpost + '）· 天下在野 ' + free +
-        ' 人。任命页每职只列主维前 ' + CFG.TALENT.appointTop + ' 人，落选者（含刚登用回来的）在「麾下 ' + roster.length + '」页全列并就地任用。' +
+        ' 人（' + CFG.TALENT.tiers.filter(function (k) { return k !== 'serving'; }).map(function (k) {
+          return CFG.TALENT.tierLabels[k] + (st.generals || []).filter(function (g) { return TL.tierOf(g) === k; }).length;
+        }).join('/') + '）。任命页每职只列主维前 ' + CFG.TALENT.appointTop + ' 人，落选者（含刚登用回来的）在「麾下 ' + roster.length + '」页全列并就地任用。' +
         '一城三职、一职一将：武将行只显示头像与姓名，头像右上角角标即职务——金底是本城现任（' +
         CFG.TALENT.posts.map(function (k) { return CFG.TALENT.postBadges[k]; }).join(' ') +
         '）、灰底是他城已任；PC 悬浮或手机点开即看五维与后果，' +
