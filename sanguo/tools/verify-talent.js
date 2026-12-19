@@ -5,7 +5,8 @@
  *      → 金费分档与成功率公式 → 登用成功/失败/冷却/敌对拒绝/政令点与金币守恒 → 军师加成同源 → 任命三职（顶替/迁任/解任/非法路径）
  * 子批② 覆盖：太守魅力→征兵上限（未任命保持 Wave 2 基线）→ 破城实链路离任 → 指挥武力/统御→出兵战力与带兵上限
  *      → 守将统御→守军战力与驰援预判同源 → 太守政治→产出与开发 → 军师智力→旬事件贤策采纳
- *      → 呈现层与算式同源（视图零裸系数）→ 归属改写的 unpost 引用清理与麾下名册可见性（v1.27）→ 构建产物接线
+ *      → 呈现层与算式同源（视图零裸系数）→ 归属改写的 unpost 引用清理与麾下名册可见性（v1.27）
+ *      → 归属分层第二刀（诸侯按城归属拦登用、夺城降附、登用页四组名额、势力名单源单点）（v1.28）→ 构建产物接线
  */
 'use strict';
 require('../js/game-config.js');
@@ -692,17 +693,208 @@ ok('名册主公标记同读 isLord（登用与任命两处取反过滤计数不
   /var lord = T\.isLord\(g\)/.test(uiSrc) && /一邦之主（不入三职）/.test(uiSrc) &&
   (uiSrc.match(/!T\.isLord\(g\)/g) || []).length === 2);
 ok('候选与登用名额读配置（面板无裸数字）',
-  /pool\.slice\(0, CFG\.TALENT\.appointTop\)/.test(uiSrc) && /pool\.slice\(0, CFG\.TALENT\.recruitTop\)/.test(uiSrc) &&
-  /appointTop: 6/.test(cfgSrc) && /recruitTop: 8/.test(cfgSrc));
+  /pool\.slice\(0, CFG\.TALENT\.appointTop\)/.test(uiSrc) && /slice\(0, Q\[tier\]\)/.test(uiSrc) &&
+  /appointTop: 6/.test(cfgSrc) && /recruitGroups: \{ sage: 4, warlord: 4, noble: 2, serving: 6 \}/.test(cfgSrc));
 ok('面板 hint 与帮助层同口径讲名额与名册入口',
   /任命页每职只列主维前 ' \+ CFG\.TALENT\.appointTop/.test(uiSrc) && /<b>名册<\/b>/.test(helpBuild) &&
   /POST_CAND_TOP/.test(helpBuild) && /TA\.appointTop/.test(helpBuild));
-ok('talent 层 post 置空只此一处（unpost 单点已导出）',
-  (tlSrc.match(/\.post = null/g) || []).length === 1 && /function unpost\(g\)/.test(tlSrc) && /unpost: unpost/.test(tlSrc));
+ok('talent 层 post 置空只此一处（unpost 单点接 state 并导出）',
+  (tlSrc.match(/\.post = null/g) || []).length === 1 && /function unpost\(g, state\)/.test(tlSrc) &&
+  /unpost: unpost/.test(tlSrc) && /var city = cityIn\(g\.cityId, state\)/.test(tlSrc));
 ok('挖角卸任文案由系统层给（unposted 字段与 msg 同源）', /unposted: wasPost \|\| null/.test(tlSrc) && /同时卸任/.test(tlSrc));
 
-// ============ 13. 构建产物接线 ============
-section('13. 构建产物接线');
+// ============ 13. 归属分层第二刀（§3.7） ============
+section('13. 归属分层第二刀（诸侯按城归属拦登用 · 夺城降附）');
+
+// —— 配置层：诸侯表派生与四组名额 ——
+var NB = CFG.TALENT.nobles;
+var CITY_NAME_MAP = {};
+CFG.CITY_DEFS.forEach(function (c) { CITY_NAME_MAP[c.id] = c.name; });
+eq('nobles 恰为在野 lord 派生（与池内 kind 一致）', Object.keys(NB).sort().join(','),
+  G.filter(function (g) { return g.faction === 'other' && g.kind === 'lord'; }).map(function (g) { return g.id; }).sort().join(','));
+ok('诸侯根据地都在城池表内（home 不落 null）',
+  Object.keys(NB).every(function (k) { return !!NB[k] && !!CITY_NAME_MAP[NB[k]]; }),
+  Object.keys(NB).map(function (k) { return k + '→' + NB[k]; }).join(','));
+ok('诸侯表由 GENERALS 派生而非手写名单',
+  /GENERALS\.forEach\(function \(g\) \{[\s\S]{0,160}NOBLES\[g\.id\] = g\.home \|\| null/.test(cfgSrc) && /nobles: NOBLES/.test(cfgSrc));
+eq('一维总名额 recruitTop 已退役', CFG.TALENT.recruitTop, undefined);
+eq('tiers / 组名 / 释义 / 名额四表同键集',
+  CFG.TALENT.tiers.slice().sort().join(','),
+  Object.keys(CFG.TALENT.recruitGroups).sort().join(','));
+ok('组名与释义覆盖全部组序',
+  CFG.TALENT.tiers.every(function (k) { return !!CFG.TALENT.tierLabels[k] && !!CFG.TALENT.tierNotes[k] && CFG.TALENT.recruitGroups[k] > 0; }));
+ok('诸侯与主公互斥（lords 表内无诸侯，诸侯不占三家之主位）',
+  CFG.TALENT.tiers.indexOf('noble') >= 0 &&
+  Object.keys(NB).every(function (k) { return CFG.FACTIONS.every(function (f) { return CFG.TALENT.lords[f.id] !== k; }); }));
+ok('来投忠诚三口径齐备（挖角高于降附、相性再补）',
+  typeof R.joinLoyalty === 'number' && typeof R.surrenderLoyalty === 'number' && R.surrenderLoyalty < R.joinLoyalty && R.compatLoyalty > 0);
+
+// —— 人才层：tierOf 四层判定 ——
+fresh('wei');
+var st13 = GS.getState(), f13 = GS.playerFaction();
+eq('tierOf 诸侯（张鲁据汉中）', TL.tierOf(TL.generalById('zhanglu')), 'noble');
+eq('tierOf 诸侯（刘璋据成都）', TL.tierOf(TL.generalById('liuzhang')), 'noble');
+eq('tierOf 贤才（在野文士）', TL.tierOf(TL.generalById('simahui')), 'sage');
+eq('tierOf 贤才（在野谋臣）', TL.tierOf(TL.generalById('xushu')), 'sage');
+eq('tierOf 群雄（在野武人）', TL.tierOf(TL.generalById('lubu')), 'warlord');
+eq('tierOf 别部在任（他邦之将）', TL.tierOf(TL.generalById('guanyu')), 'serving');
+eq('tierOf 本邦之将同属 serving', TL.tierOf(TL.generalById('zhangliao')), 'serving');
+eq('tierOf 空值退化', TL.tierOf(null), '');
+eq('nobleSeat 取根据地名', TL.nobleSeat(TL.generalById('zhanglu')), 'hanzhong');
+ok('主公不判诸侯、诸侯不判主公',
+  TL.isLord(TL.generalById('liubei')) && !TL.isNoble(TL.generalById('liubei')) &&
+  TL.isNoble(TL.generalById('zhanglu')) && !TL.isLord(TL.generalById('zhanglu')));
+
+// —— 诸侯不可登用（logic 与指令层同口径，被拒不扣费） ——
+rich(f13); f13.decreePoints = 30;
+var chk13 = TL.canRecruit(st13, f13, TL.generalById('liuzhang'), GS.cityById('changan'));
+eq('出使诸侯被拒', chk13.ok, false);
+ok('拒绝原因写明降附入口与根据地', /据 成都 为诸侯/.test(chk13.msg) && /破其城则举城降附/.test(chk13.msg), chk13.msg);
+var gold13 = f13.gold, decree13 = f13.decreePoints;
+eq('指令层同样拒绝诸侯', CMD.issue('talent', { generalId: 'liuzhang', cityId: 'changan' }).ok, false);
+eq('被拒不扣金', f13.gold, gold13);
+eq('被拒不扣政令点', f13.decreePoints, decree13);
+eq('被拒不改归属', TL.generalById('liuzhang').factionId, null);
+ok('AI 寻访候选仍走 canRecruit（诸侯自然不挖）',
+  /TL\.freeGenerals\(GS_STATE\)/.test(protoSrc) && /!TL\.canRecruit\(GS_STATE, self, g, cands\[i\]\)\.ok/.test(protoSrc));
+eq('freeGenerals 含诸侯（拦截点在 canRecruit 而非候选筛选）',
+  TL.freeGenerals(st13).filter(function (g) { return TL.isNoble(g); }).length, Object.keys(NB).length);
+
+// —— 夺城降附（直接调用，验证忠诚口径与幂等） ——
+GS.cityById('chengdu').owner = 'wei';
+var jz13 = GS.cityById('chengdu');
+eq('降附名单即该城诸侯', TL.surrenderNobles(jz13, st13).join(','), '刘璋');
+eq('降附改归属为夺方', TL.generalById('liuzhang').factionId, 'wei');
+eq('失国来投按降附基线（相性不合不加）', TL.generalById('liuzhang').loyalty, R.surrenderLoyalty);
+eq('降附解除冷却', TL.generalById('liuzhang').cooldownUntil, 0);
+eq('降附后转 serving 层', TL.tierOf(TL.generalById('liuzhang')), 'serving');
+eq('重复夺同一城不再降附（幂等）', TL.surrenderNobles(jz13, st13).join(','), '');
+eq('已在麾下降附被跳过', TL.canRecruit(st13, f13, TL.generalById('liuzhang'), GS.cityById('changan')).msg.indexOf('已在我方麾下') >= 0, true);
+CMD.issue('appoint', { cityId: 'chengdu', post: 'governor', generalId: 'liuzhang' });
+eq('降附后可任本城三职', GS.cityById('chengdu').governorId, 'liuzhang');
+GS.cityById('hanzhong').owner = 'wei';
+TL.surrenderNobles(GS.cityById('hanzhong'), st13);
+eq('相性与夺方契合者降附再 +compatLoyalty', TL.generalById('zhanglu').loyalty, R.surrenderLoyalty + R.compatLoyalty);
+GS.cityById('hanzhong').owner = 'wu';
+eq('根据地再易主则随城改附新主', TL.surrenderNobles(GS.cityById('hanzhong'), st13).join(','), '张鲁');
+eq('改附后归属随城', TL.generalById('zhanglu').factionId, 'wu');
+eq('无主之城不降附', TL.surrenderNobles({ id: 'nowhere', owner: '' }, st13).length, 0);
+
+// —— 破城实链路（真跑 captureCity，文本断言挡不住引用错误） ——
+fresh('shu');
+var st13b = GS.getState();
+rich(GS.factionById('shu'));
+var cd13b = GS.cityById('chengdu');
+cd13b.owner = 'wu'; cd13b.troops = 2000;
+var jz13b = GS.cityById('jiangzhou'); jz13b.troops = 90000;
+var m13b = MIL.march(st13b, { cityId: 'jiangzhou', toId: 'chengdu', troops: 85000 }, GS.factionById('shu'));
+ok('江州 → 成都 出兵成行', m13b.ok === true, m13b.msg);
+st13b.clock.day = m13b.army.eta;
+MIL.settleMarch(st13b);
+eq('城破易主', GS.cityById('chengdu').owner, 'shu');
+eq('夺城链路自动降附刘璋归蜀', TL.generalById('liuzhang').factionId, 'shu');
+eq('降附忠诚取失国基线加相性（刘璋compat蜀）', TL.generalById('liuzhang').loyalty, R.surrenderLoyalty + R.compatLoyalty);
+ok('战报把降附并入破城同一条播报（不另占行）', /攻下 成都[\s\S]{0,40}举城降附 蜀/.test(lastLog()), lastLog());
+ok('降附句插在「版图变更」之前（战报句末不叠标点）',
+  /nobleNote \+ '，版图变更！'/.test(readSrc('js/systems/military.js')));
+ok('captureCity 先清旧主任命再接降附', /releaseCity\(tgt[\s\S]{0,160}surrenderNobles\(tgt/.test(readSrc('js/systems/military.js')));
+ok('降附不经指令层（破城即成，无须政令点）',
+  readSrc('js/command.js').indexOf('surrenderNobles') < 0 && /nobleNote/.test(readSrc('js/systems/military.js')));
+
+// —— 诸侯放行例外（根据地已归我邦即退回普通登用，消除蜀视角死锁） ——
+fresh('shu');
+var st13s = GS.getState(), f13s = GS.factionById('shu');
+rich(f13s); f13s.decreePoints = 30;
+var zlu13 = TL.generalById('zhanglu');
+eq('蜀视角 seatHeldBy 命中张鲁根据地', TL.seatHeldBy(zlu13, 'shu', st13s), true);
+eq('魏视角 seatHeldBy 不命中（城仍属蜀）', TL.seatHeldBy(zlu13, 'wei', st13s), false);
+eq('seatHeldBy 对非诸侯恒 false', TL.seatHeldBy(TL.generalById('xushu'), 'shu', st13s), false);
+eq('seatHeldBy 不传 state 时取实时状态', TL.seatHeldBy(zlu13, 'shu'), true);
+var chk13s = TL.canRecruit(st13s, f13s, zlu13, GS.cityById('hanzhong'));
+eq('蜀出使本邦城即可登用张鲁', chk13s.ok, true);
+eq('放行不改身份分层（仍归诸侯组）', TL.tierOf(zlu13), 'noble');
+TL.setRng(function () { return 0; });
+var r13s = CMD.issue('talent', { generalId: 'zhanglu', cityId: 'hanzhong' });
+ok('蜀登用张鲁成行', r13s.ok === true, r13s.msg);
+TL.setRng(null);
+var zlAfter = TL.generalById('zhanglu');
+eq('放行来投按 joinLoyalty（非降附基线）', zlAfter.loyalty,
+  R.joinLoyalty + (zlAfter.compat === 'shu' ? R.compatLoyalty : 0));
+eq('登用后转 serving 层', TL.tierOf(zlAfter), 'serving');
+eq('登用后不再算诸侯', TL.isNoble(zlAfter), false);
+
+// —— 死锁消除：每邦可及的在野数 = 在野总数 − 其根据地仍在敌手的诸侯数 ——
+[['shu', 8], ['wei', 6], ['wu', 6]].forEach(function (pair) {
+  fresh(pair[0]);
+  var fst = GS.getState(), ff = GS.factionById(pair[0]);
+  rich(ff);
+  var own = fst.cities.filter(function (c) { return c.owner === pair[0]; })[0];
+  var reach = TL.freeGenerals(fst).filter(function (g) {
+    return TL.canRecruit(fst, ff, g, own).ok;
+  }).length;
+  eq(pair[0] + ' 视角可登用的在野数（蜀据两诸侯城故全可及）', reach, pair[1]);
+});
+
+// —— unpost(g, state) 只动传入的那份状态 ——
+fresh('wei');
+CMD.issue('appoint', { cityId: 'luoyang', post: 'governor', generalId: 'xunyu' });
+var capCopy = { cities: GS.getState().cities.map(function (c) { return { id: c.id, governorId: c.governorId, commanderId: c.commanderId, advisorId: c.advisorId }; }) };
+var xy13 = TL.generalById('xunyu');
+eq('副本摘职返回原职', TL.unpost(xy13, capCopy), 'governor');
+eq('摘职清空副本城槽', capCopy.cities.filter(function (c) { return c.id === 'luoyang'; })[0].governorId, null);
+eq('实时城槽不受副本影响', GS.cityById('luoyang').governorId, 'xunyu');
+eq('武将身上的任职一律摘除', xy13.post + '/' + xy13.cityId, 'null/null');
+eq('无武将时 unpost 退化', TL.unpost(null), null);
+ok('所有摘职调用都显式传 state（不靠隐式实时状态）',
+  /function unpost\(g, state\)/.test(tlSrc) &&
+  tlSrc.split('\n').filter(function (l) {
+    return /unpost\(/.test(l) && !/^\s*\*/.test(l) && !/function unpost/.test(l);
+  }).every(function (l) { return /unpost\((g|out|prev), state\)/.test(l); }));
+
+// —— 呈现层与帮助层同源 ——
+ok('登用页按 tiers 分组各取 recruitGroups 名额',
+  /CFG\.TALENT\.tiers\.forEach/.test(uiSrc) && /list\.slice\(0, Q\[tier\]\)/.test(uiSrc) &&
+  /Q = CFG\.TALENT\.recruitGroups/.test(uiSrc) && !/recruitTop/.test(uiSrc) && !/recruitTop/.test(cfgSrc));
+ok('组标题取 tierLabels 并给组内列数与总数',
+  /LAB = CFG\.TALENT\.tierLabels/.test(uiSrc) && /'<div class="od-group">' \+ LAB\[tier\]/.test(uiSrc) &&
+  /（列 ' \+ shown\.length \+ ' \/ 共 ' \+ list\.length \+ '）/.test(uiSrc));
+ok('分层归属只读 Talent.tierOf（界面不写第二套判据）',
+  (uiSrc.match(/(T|TL)\.tierOf\(g\)/g) || []).length >= 2 && /function tierOf\(g\)/.test(tlSrc) && /tierOf: tierOf/.test(tlSrc));
+ok('诸侯行置灰且原因取 canRecruit 文案',
+  /chk = T\.canRecruit\(st, f, g, city\)/.test(uiSrc) && /genBtn\(key, g, tip, !chk\.ok, 'away'\)/.test(uiSrc) &&
+  /genDetail\(key, tip, chk\.ok \?[\s\S]{0,80}: tail, !chk\.ok\)/.test(uiSrc));
+ok('诸侯滞留地取 nobleSeat（呈现复用 logic 的表）',
+  /tier === 'noble' \? MIL\.nodeName\(T\.nobleSeat\(g\)\)/.test(uiSrc) && /nobleSeat: nobleSeat/.test(tlSrc));
+ok('登用页底部名额说明由 tiers/labels/groups/notes 派生',
+  /CFG\.TALENT\.tiers\.map\(function \(k\) \{\s*\n?\s*return LAB\[k\] \+ ' ' \+ Q\[k\]/.test(uiSrc) &&
+  /CFG\.TALENT\.tierNotes\[k\]/.test(uiSrc));
+ok('势力名单源 CFG.FACTIONS（像素表不再作第二份名单）',
+  /var f = CFG\.FACTIONS\.filter\(function \(x\) \{ return x\.id === id; \}\)\[0\]/.test(tlSrc) &&
+  /FAC_NAMES = CFG\.FACTIONS\.reduce/.test(uiSrc) &&
+  /return FAC_NAMES\[id\] \|\| '群雄'/.test(uiSrc) &&
+  (tlSrc.indexOf('PA.FACTIONS') < 0 || /只管配色/.test(tlSrc)));
+ok('帮助层含归属分层条且无裸数字',
+  /<b>归属分层<\/b>/.test(helpBuild) && /TA\.recruitGroups\[k\]/.test(helpBuild) &&
+  /TR\.surrenderLoyalty/.test(helpBuild) && /TR\.compatLoyalty/.test(helpBuild) &&
+  /同相性再 \+' \+ TR\.compatLoyalty/.test(helpBuild) && !/同相性再 \+10/.test(helpBuild) &&
+  !/recruitTop/.test(helpBuild));
+ok('帮助层诸侯姓名与据城取自派生表', /NOBLE_NAMES[\s\S]{0,80}TA\.nobles/.test(helpBuild) && /CITY_NAMES\[TA\.nobles\[id\]\]/.test(helpBuild));
+ok('在野池分层计数读同一份 nobles 表（帮助层不写死名单）',
+  /TIER_COUNTS\[k\]/.test(helpBuild) && /TA\.nobles\[g\.id\] \? 'noble'/.test(helpBuild) && /WILD_SPLIT/.test(helpBuild));
+
+ok('诸侯拦截按根据地归属放行（不再无条件拦死）',
+  /function seatHeldBy\(g, factionId, state\)/.test(tlSrc) &&
+  /if \(isNoble\(g\) && !seatHeldBy\(g, faction\.id, state\)\)/.test(tlSrc) && /seatHeldBy: seatHeldBy/.test(tlSrc));
+ok('界面诸侯标签同读 seatHeldBy（视图不自行比 owner）',
+  /T\.seatHeldBy\(g, f\.id, st\)/.test(uiSrc) && /已归本邦/.test(uiSrc) &&
+  !/seat \? '诸侯·据 ' \+ seat :/.test(uiSrc));
+ok('tierNotes 诸侯条含放行例外', /城已归我邦则随土待登用/.test(CFG.TALENT.tierNotes.noble));
+ok('帮助层四组释义直接抄 tierNotes（不复述诸侯规则）',
+  /TIER_NOTES = TA\.tiers\.map/.test(helpBuild) && /TIER_NOTES \+/.test(helpBuild) &&
+  !/诸侯为据城之主/.test(helpBuild));
+
+// ============ 14. 构建产物接线 ============
+section('14. 构建产物接线');
 var build = require('fs').readFileSync(require('path').join(__dirname, 'build-index.js'), 'utf8');
 ok('build-index 读取 talent.js', /read\('js\/systems\/talent\.js'\)/.test(build));
 ok('talent 在 milestones 之后、clock 之前内联', /jsMilestones[\s\S]{0,80}jsTalent[\s\S]{0,80}jsClock/.test(build));
@@ -718,8 +910,23 @@ ok('产物面板含招揽两页与头像挂载', html.indexOf('data-tab=') >= 0 
 ok('产物帮助栏招揽与外交均已开放', /<b>招揽<\/b> ✅/.test(html) && /<b>外交<\/b> ✅/.test(html));
 ok('产物内联 lords 派生与主公拦截', html.indexOf('lords: LORDS') >= 0 && html.indexOf('if (isLord(g))') >= 0);
 ok('产物帮助栏含主公条', /<b>主公<\/b>/.test(html));
-ok('产物内联 unpost 单点与名册页', html.indexOf('function unpost(g)') >= 0 && html.indexOf('function rosterSection(') >= 0 && html.indexOf("'roster', '麾下 '") >= 0);
+ok('产物内联 unpost 单点与名册页', html.indexOf('function unpost(g, state)') >= 0 && html.indexOf('function rosterSection(') >= 0 && html.indexOf("'roster', '麾下 '") >= 0);
 ok('产物内联名册名额与帮助条', html.indexOf('appointTop: 6') >= 0 && /<b>名册<\/b>/.test(html) && /主维前 6 人/.test(html));
+ok('产物内联诸侯派生与分层参数', html.indexOf('nobles: NOBLES') >= 0 && html.indexOf('recruitGroups: { sage: 4, warlord: 4, noble: 2, serving: 6 }') >= 0 && html.indexOf('surrenderLoyalty: 45') >= 0);
+ok('产物内联 tierOf 判定与降附单点', html.indexOf('function tierOf(g)') >= 0 && html.indexOf('surrenderNobles: surrenderNobles') >= 0 && html.indexOf('TL.surrenderNobles(tgt, GS.getState())') >= 0);
+ok('产物登用页按组取名额并置灰诸侯', html.indexOf('Q = CFG.TALENT.recruitGroups') >= 0 && html.indexOf("tier === 'noble' ? MIL.nodeName(T.nobleSeat(g))") >= 0);
+ok('产物内联诸侯放行判定与界面同源',
+  html.indexOf('function seatHeldBy(g, factionId, state)') >= 0 &&
+  html.indexOf('if (isNoble(g) && !seatHeldBy(g, faction.id, state))') >= 0 &&
+  html.indexOf('T.seatHeldBy(g, f.id, st)') >= 0);
+ok('产物帮助栏含诸侯放行例外与派生释义',
+  html.indexOf('城已归我邦则随土待登用') >= 0 && html.indexOf('贤才＝在野文臣谋士') >= 0 &&
+  html.indexOf('仅当该城已归我邦时才退回普通登用') >= 0);
+
+ok('产物内联势力名单源与渲染后的分层说明', html.indexOf('FAC_NAMES = CFG.FACTIONS.reduce') >= 0 &&
+  /<b>归属分层<\/b>/.test(html) &&
+  html.indexOf(CFG.TALENT.tiers.map(function (k) { return CFG.TALENT.tierLabels[k] + ' ' + CFG.TALENT.recruitGroups[k]; }).join(' / ')) >= 0 &&
+  /张鲁（据 汉中） \/ 刘璋（据 成都）/.test(html) && html.indexOf('同相性再 +' + R.compatLoyalty) >= 0);
 
 console.log('\n========================================');
 console.log('  ' + (fail === 0 ? 'ALL PASS' : 'HAS FAILURES') + '  pass=' + pass + '  fail=' + fail);
