@@ -1,0 +1,1677 @@
+﻿序号,分类,分区,分区键,生效时机,所属对象,字段中文名,配置路径,归一化路径,当前值,说明
+1,版图,地图尺寸,WORLD,需刷新页面,—,地图列数,WORLD.cols,WORLD.cols,18,东西方向的格子数（列）。改动后需刷新页面。
+2,版图,地图尺寸,WORLD,需刷新页面,—,地图行数,WORLD.rows,WORLD.rows,12,南北方向的格子数（行）。改动后需刷新页面。
+3,版图,地图尺寸,WORLD,需刷新页面,—,单格像素,WORLD.tilePx,WORLD.tilePx,48,每个地图格在画面上的像素大小。
+4,版图,城池,CITY_DEFS,需刷新页面,晋阳,城池编号,CITY_DEFS.0.id,CITY_DEFS.$.id,jinyang,程序内部的城池标识，随意改动会断开关联与存档。
+5,版图,城池,CITY_DEFS,需刷新页面,晋阳,城名,CITY_DEFS.0.name,CITY_DEFS.$.name,晋阳,地图与面板上显示的城池名称。
+6,版图,城池,CITY_DEFS,需刷新页面,晋阳,所属州,CITY_DEFS.0.province,CITY_DEFS.$.province,并州,城池所在州名，用于展示与归类。
+7,版图,城池,CITY_DEFS,需刷新页面,晋阳,东西坐标,CITY_DEFS.0.gx,CITY_DEFS.$.gx,5,列坐标：0 为最西、17 为最东。
+8,版图,城池,CITY_DEFS,需刷新页面,晋阳,南北坐标,CITY_DEFS.0.gy,CITY_DEFS.$.gy,1,行坐标：0 为最北、11 为最南。
+9,版图,城池,CITY_DEFS,需刷新页面,晋阳,初始归属,CITY_DEFS.0.owner,CITY_DEFS.$.owner,wei,开局时这座城属于哪一方。
+10,版图,城池,CITY_DEFS,需刷新页面,晋阳,大城,CITY_DEFS.0.big,CITY_DEFS.$.big,关闭,大城每日产出更高（默认 ×1.3）。
+11,版图,城池,CITY_DEFS,需刷新页面,晋阳,屯田地,CITY_DEFS.0.farm,CITY_DEFS.$.farm,太原,农田与开发在这一带的古地名，仅作展示。
+12,版图,城池,CITY_DEFS,需刷新页面,晋阳,市集名,CITY_DEFS.0.market,CITY_DEFS.$.market,祁县,市集在这一带的古地名，仅作展示。
+13,版图,城池,CITY_DEFS,需刷新页面,晋阳,初始兵力,CITY_DEFS.0.troops,CITY_DEFS.$.troops,34000,开局时驻扎在这座城的兵力。
+14,版图,城池,CITY_DEFS,需刷新页面,晋阳,初始粮草,CITY_DEFS.0.food,CITY_DEFS.$.food,50000,开局时这座城储备的粮草。
+15,版图,城池,CITY_DEFS,需刷新页面,晋阳,初始金币,CITY_DEFS.0.gold,CITY_DEFS.$.gold,22000,开局时这座城储备的金币。
+16,版图,城池,CITY_DEFS,需刷新页面,晋阳,建筑位,CITY_DEFS.0.buildings.0,CITY_DEFS.$.buildings.$,兵舍,开局已建成的其中一座建筑。
+17,版图,城池,CITY_DEFS,需刷新页面,晋阳,建筑位,CITY_DEFS.0.buildings.1,CITY_DEFS.$.buildings.$,粮仓,开局已建成的其中一座建筑。
+18,版图,城池,CITY_DEFS,需刷新页面,晋阳,相邻城池,CITY_DEFS.0.neighbors.0,CITY_DEFS.$.neighbors.$,yecheng,道路直接连通的其中一个节点。
+19,版图,城池,CITY_DEFS,需刷新页面,晋阳,相邻城池,CITY_DEFS.0.neighbors.1,CITY_DEFS.$.neighbors.$,changan,道路直接连通的其中一个节点。
+20,版图,城池,CITY_DEFS,需刷新页面,邺城,城池编号,CITY_DEFS.1.id,CITY_DEFS.$.id,yecheng,程序内部的城池标识，随意改动会断开关联与存档。
+21,版图,城池,CITY_DEFS,需刷新页面,邺城,城名,CITY_DEFS.1.name,CITY_DEFS.$.name,邺城,地图与面板上显示的城池名称。
+22,版图,城池,CITY_DEFS,需刷新页面,邺城,所属州,CITY_DEFS.1.province,CITY_DEFS.$.province,冀州,城池所在州名，用于展示与归类。
+23,版图,城池,CITY_DEFS,需刷新页面,邺城,东西坐标,CITY_DEFS.1.gx,CITY_DEFS.$.gx,10,列坐标：0 为最西、17 为最东。
+24,版图,城池,CITY_DEFS,需刷新页面,邺城,南北坐标,CITY_DEFS.1.gy,CITY_DEFS.$.gy,2,行坐标：0 为最北、11 为最南。
+25,版图,城池,CITY_DEFS,需刷新页面,邺城,初始归属,CITY_DEFS.1.owner,CITY_DEFS.$.owner,wei,开局时这座城属于哪一方。
+26,版图,城池,CITY_DEFS,需刷新页面,邺城,大城,CITY_DEFS.1.big,CITY_DEFS.$.big,开启,大城每日产出更高（默认 ×1.3）。
+27,版图,城池,CITY_DEFS,需刷新页面,邺城,屯田地,CITY_DEFS.1.farm,CITY_DEFS.$.farm,魏郡,农田与开发在这一带的古地名，仅作展示。
+28,版图,城池,CITY_DEFS,需刷新页面,邺城,市集名,CITY_DEFS.1.market,CITY_DEFS.$.market,邯郸,市集在这一带的古地名，仅作展示。
+29,版图,城池,CITY_DEFS,需刷新页面,邺城,初始兵力,CITY_DEFS.1.troops,CITY_DEFS.$.troops,48000,开局时驻扎在这座城的兵力。
+30,版图,城池,CITY_DEFS,需刷新页面,邺城,初始粮草,CITY_DEFS.1.food,CITY_DEFS.$.food,62000,开局时这座城储备的粮草。
+31,版图,城池,CITY_DEFS,需刷新页面,邺城,初始金币,CITY_DEFS.1.gold,CITY_DEFS.$.gold,33000,开局时这座城储备的金币。
+32,版图,城池,CITY_DEFS,需刷新页面,邺城,建筑位,CITY_DEFS.1.buildings.0,CITY_DEFS.$.buildings.$,城墙,开局已建成的其中一座建筑。
+33,版图,城池,CITY_DEFS,需刷新页面,邺城,建筑位,CITY_DEFS.1.buildings.1,CITY_DEFS.$.buildings.$,兵舍,开局已建成的其中一座建筑。
+34,版图,城池,CITY_DEFS,需刷新页面,邺城,相邻城池,CITY_DEFS.1.neighbors.0,CITY_DEFS.$.neighbors.$,jinyang,道路直接连通的其中一个节点。
+35,版图,城池,CITY_DEFS,需刷新页面,邺城,相邻城池,CITY_DEFS.1.neighbors.1,CITY_DEFS.$.neighbors.$,jinan,道路直接连通的其中一个节点。
+36,版图,城池,CITY_DEFS,需刷新页面,邺城,相邻城池,CITY_DEFS.1.neighbors.2,CITY_DEFS.$.neighbors.$,chenliu,道路直接连通的其中一个节点。
+37,版图,城池,CITY_DEFS,需刷新页面,济南,城池编号,CITY_DEFS.2.id,CITY_DEFS.$.id,jinan,程序内部的城池标识，随意改动会断开关联与存档。
+38,版图,城池,CITY_DEFS,需刷新页面,济南,城名,CITY_DEFS.2.name,CITY_DEFS.$.name,济南,地图与面板上显示的城池名称。
+39,版图,城池,CITY_DEFS,需刷新页面,济南,所属州,CITY_DEFS.2.province,CITY_DEFS.$.province,青州,城池所在州名，用于展示与归类。
+40,版图,城池,CITY_DEFS,需刷新页面,济南,东西坐标,CITY_DEFS.2.gx,CITY_DEFS.$.gx,15,列坐标：0 为最西、17 为最东。
+41,版图,城池,CITY_DEFS,需刷新页面,济南,南北坐标,CITY_DEFS.2.gy,CITY_DEFS.$.gy,3,行坐标：0 为最北、11 为最南。
+42,版图,城池,CITY_DEFS,需刷新页面,济南,初始归属,CITY_DEFS.2.owner,CITY_DEFS.$.owner,wei,开局时这座城属于哪一方。
+43,版图,城池,CITY_DEFS,需刷新页面,济南,大城,CITY_DEFS.2.big,CITY_DEFS.$.big,关闭,大城每日产出更高（默认 ×1.3）。
+44,版图,城池,CITY_DEFS,需刷新页面,济南,屯田地,CITY_DEFS.2.farm,CITY_DEFS.$.farm,历城,农田与开发在这一带的古地名，仅作展示。
+45,版图,城池,CITY_DEFS,需刷新页面,济南,市集名,CITY_DEFS.2.market,CITY_DEFS.$.market,东平陵,市集在这一带的古地名，仅作展示。
+46,版图,城池,CITY_DEFS,需刷新页面,济南,初始兵力,CITY_DEFS.2.troops,CITY_DEFS.$.troops,30000,开局时驻扎在这座城的兵力。
+47,版图,城池,CITY_DEFS,需刷新页面,济南,初始粮草,CITY_DEFS.2.food,CITY_DEFS.$.food,48000,开局时这座城储备的粮草。
+48,版图,城池,CITY_DEFS,需刷新页面,济南,初始金币,CITY_DEFS.2.gold,CITY_DEFS.$.gold,24000,开局时这座城储备的金币。
+49,版图,城池,CITY_DEFS,需刷新页面,济南,建筑位,CITY_DEFS.2.buildings.0,CITY_DEFS.$.buildings.$,市场,开局已建成的其中一座建筑。
+50,版图,城池,CITY_DEFS,需刷新页面,济南,建筑位,CITY_DEFS.2.buildings.1,CITY_DEFS.$.buildings.$,农田,开局已建成的其中一座建筑。
+51,版图,城池,CITY_DEFS,需刷新页面,济南,相邻城池,CITY_DEFS.2.neighbors.0,CITY_DEFS.$.neighbors.$,yecheng,道路直接连通的其中一个节点。
+52,版图,城池,CITY_DEFS,需刷新页面,济南,相邻城池,CITY_DEFS.2.neighbors.1,CITY_DEFS.$.neighbors.$,xiapi,道路直接连通的其中一个节点。
+53,版图,城池,CITY_DEFS,需刷新页面,长安,城池编号,CITY_DEFS.3.id,CITY_DEFS.$.id,changan,程序内部的城池标识，随意改动会断开关联与存档。
+54,版图,城池,CITY_DEFS,需刷新页面,长安,城名,CITY_DEFS.3.name,CITY_DEFS.$.name,长安,地图与面板上显示的城池名称。
+55,版图,城池,CITY_DEFS,需刷新页面,长安,所属州,CITY_DEFS.3.province,CITY_DEFS.$.province,司隶,城池所在州名，用于展示与归类。
+56,版图,城池,CITY_DEFS,需刷新页面,长安,东西坐标,CITY_DEFS.3.gx,CITY_DEFS.$.gx,2,列坐标：0 为最西、17 为最东。
+57,版图,城池,CITY_DEFS,需刷新页面,长安,南北坐标,CITY_DEFS.3.gy,CITY_DEFS.$.gy,4,行坐标：0 为最北、11 为最南。
+58,版图,城池,CITY_DEFS,需刷新页面,长安,初始归属,CITY_DEFS.3.owner,CITY_DEFS.$.owner,wei,开局时这座城属于哪一方。
+59,版图,城池,CITY_DEFS,需刷新页面,长安,大城,CITY_DEFS.3.big,CITY_DEFS.$.big,开启,大城每日产出更高（默认 ×1.3）。
+60,版图,城池,CITY_DEFS,需刷新页面,长安,屯田地,CITY_DEFS.3.farm,CITY_DEFS.$.farm,京兆,农田与开发在这一带的古地名，仅作展示。
+61,版图,城池,CITY_DEFS,需刷新页面,长安,市集名,CITY_DEFS.3.market,CITY_DEFS.$.market,冯翊,市集在这一带的古地名，仅作展示。
+62,版图,城池,CITY_DEFS,需刷新页面,长安,初始兵力,CITY_DEFS.3.troops,CITY_DEFS.$.troops,50000,开局时驻扎在这座城的兵力。
+63,版图,城池,CITY_DEFS,需刷新页面,长安,初始粮草,CITY_DEFS.3.food,CITY_DEFS.$.food,66000,开局时这座城储备的粮草。
+64,版图,城池,CITY_DEFS,需刷新页面,长安,初始金币,CITY_DEFS.3.gold,CITY_DEFS.$.gold,36000,开局时这座城储备的金币。
+65,版图,城池,CITY_DEFS,需刷新页面,长安,建筑位,CITY_DEFS.3.buildings.0,CITY_DEFS.$.buildings.$,城墙,开局已建成的其中一座建筑。
+66,版图,城池,CITY_DEFS,需刷新页面,长安,建筑位,CITY_DEFS.3.buildings.1,CITY_DEFS.$.buildings.$,粮仓,开局已建成的其中一座建筑。
+67,版图,城池,CITY_DEFS,需刷新页面,长安,建筑位,CITY_DEFS.3.buildings.2,CITY_DEFS.$.buildings.$,兵舍,开局已建成的其中一座建筑。
+68,版图,城池,CITY_DEFS,需刷新页面,长安,相邻城池,CITY_DEFS.3.neighbors.0,CITY_DEFS.$.neighbors.$,luoyang,道路直接连通的其中一个节点。
+69,版图,城池,CITY_DEFS,需刷新页面,长安,相邻城池,CITY_DEFS.3.neighbors.1,CITY_DEFS.$.neighbors.$,jinyang,道路直接连通的其中一个节点。
+70,版图,城池,CITY_DEFS,需刷新页面,长安,相邻城池,CITY_DEFS.3.neighbors.2,CITY_DEFS.$.neighbors.$,yangping,道路直接连通的其中一个节点。
+71,版图,城池,CITY_DEFS,需刷新页面,洛阳,城池编号,CITY_DEFS.4.id,CITY_DEFS.$.id,luoyang,程序内部的城池标识，随意改动会断开关联与存档。
+72,版图,城池,CITY_DEFS,需刷新页面,洛阳,城名,CITY_DEFS.4.name,CITY_DEFS.$.name,洛阳,地图与面板上显示的城池名称。
+73,版图,城池,CITY_DEFS,需刷新页面,洛阳,所属州,CITY_DEFS.4.province,CITY_DEFS.$.province,司隶,城池所在州名，用于展示与归类。
+74,版图,城池,CITY_DEFS,需刷新页面,洛阳,东西坐标,CITY_DEFS.4.gx,CITY_DEFS.$.gx,6,列坐标：0 为最西、17 为最东。
+75,版图,城池,CITY_DEFS,需刷新页面,洛阳,南北坐标,CITY_DEFS.4.gy,CITY_DEFS.$.gy,4,行坐标：0 为最北、11 为最南。
+76,版图,城池,CITY_DEFS,需刷新页面,洛阳,初始归属,CITY_DEFS.4.owner,CITY_DEFS.$.owner,wei,开局时这座城属于哪一方。
+77,版图,城池,CITY_DEFS,需刷新页面,洛阳,大城,CITY_DEFS.4.big,CITY_DEFS.$.big,开启,大城每日产出更高（默认 ×1.3）。
+78,版图,城池,CITY_DEFS,需刷新页面,洛阳,屯田地,CITY_DEFS.4.farm,CITY_DEFS.$.farm,河南,农田与开发在这一带的古地名，仅作展示。
+79,版图,城池,CITY_DEFS,需刷新页面,洛阳,市集名,CITY_DEFS.4.market,CITY_DEFS.$.market,河内,市集在这一带的古地名，仅作展示。
+80,版图,城池,CITY_DEFS,需刷新页面,洛阳,初始兵力,CITY_DEFS.4.troops,CITY_DEFS.$.troops,58000,开局时驻扎在这座城的兵力。
+81,版图,城池,CITY_DEFS,需刷新页面,洛阳,初始粮草,CITY_DEFS.4.food,CITY_DEFS.$.food,71000,开局时这座城储备的粮草。
+82,版图,城池,CITY_DEFS,需刷新页面,洛阳,初始金币,CITY_DEFS.4.gold,CITY_DEFS.$.gold,42000,开局时这座城储备的金币。
+83,版图,城池,CITY_DEFS,需刷新页面,洛阳,建筑位,CITY_DEFS.4.buildings.0,CITY_DEFS.$.buildings.$,城墙,开局已建成的其中一座建筑。
+84,版图,城池,CITY_DEFS,需刷新页面,洛阳,建筑位,CITY_DEFS.4.buildings.1,CITY_DEFS.$.buildings.$,市场,开局已建成的其中一座建筑。
+85,版图,城池,CITY_DEFS,需刷新页面,洛阳,建筑位,CITY_DEFS.4.buildings.2,CITY_DEFS.$.buildings.$,人才府,开局已建成的其中一座建筑。
+86,版图,城池,CITY_DEFS,需刷新页面,洛阳,相邻城池,CITY_DEFS.4.neighbors.0,CITY_DEFS.$.neighbors.$,changan,道路直接连通的其中一个节点。
+87,版图,城池,CITY_DEFS,需刷新页面,洛阳,相邻城池,CITY_DEFS.4.neighbors.1,CITY_DEFS.$.neighbors.$,hulao,道路直接连通的其中一个节点。
+88,版图,城池,CITY_DEFS,需刷新页面,洛阳,相邻城池,CITY_DEFS.4.neighbors.2,CITY_DEFS.$.neighbors.$,xuchang,道路直接连通的其中一个节点。
+89,版图,城池,CITY_DEFS,需刷新页面,陈留,城池编号,CITY_DEFS.5.id,CITY_DEFS.$.id,chenliu,程序内部的城池标识，随意改动会断开关联与存档。
+90,版图,城池,CITY_DEFS,需刷新页面,陈留,城名,CITY_DEFS.5.name,CITY_DEFS.$.name,陈留,地图与面板上显示的城池名称。
+91,版图,城池,CITY_DEFS,需刷新页面,陈留,所属州,CITY_DEFS.5.province,CITY_DEFS.$.province,兖州,城池所在州名，用于展示与归类。
+92,版图,城池,CITY_DEFS,需刷新页面,陈留,东西坐标,CITY_DEFS.5.gx,CITY_DEFS.$.gx,9,列坐标：0 为最西、17 为最东。
+93,版图,城池,CITY_DEFS,需刷新页面,陈留,南北坐标,CITY_DEFS.5.gy,CITY_DEFS.$.gy,4,行坐标：0 为最北、11 为最南。
+94,版图,城池,CITY_DEFS,需刷新页面,陈留,初始归属,CITY_DEFS.5.owner,CITY_DEFS.$.owner,wei,开局时这座城属于哪一方。
+95,版图,城池,CITY_DEFS,需刷新页面,陈留,大城,CITY_DEFS.5.big,CITY_DEFS.$.big,关闭,大城每日产出更高（默认 ×1.3）。
+96,版图,城池,CITY_DEFS,需刷新页面,陈留,屯田地,CITY_DEFS.5.farm,CITY_DEFS.$.farm,开封,农田与开发在这一带的古地名，仅作展示。
+97,版图,城池,CITY_DEFS,需刷新页面,陈留,市集名,CITY_DEFS.5.market,CITY_DEFS.$.market,济阴,市集在这一带的古地名，仅作展示。
+98,版图,城池,CITY_DEFS,需刷新页面,陈留,初始兵力,CITY_DEFS.5.troops,CITY_DEFS.$.troops,36000,开局时驻扎在这座城的兵力。
+99,版图,城池,CITY_DEFS,需刷新页面,陈留,初始粮草,CITY_DEFS.5.food,CITY_DEFS.$.food,52000,开局时这座城储备的粮草。
+100,版图,城池,CITY_DEFS,需刷新页面,陈留,初始金币,CITY_DEFS.5.gold,CITY_DEFS.$.gold,26000,开局时这座城储备的金币。
+101,版图,城池,CITY_DEFS,需刷新页面,陈留,建筑位,CITY_DEFS.5.buildings.0,CITY_DEFS.$.buildings.$,市场,开局已建成的其中一座建筑。
+102,版图,城池,CITY_DEFS,需刷新页面,陈留,建筑位,CITY_DEFS.5.buildings.1,CITY_DEFS.$.buildings.$,粮仓,开局已建成的其中一座建筑。
+103,版图,城池,CITY_DEFS,需刷新页面,陈留,相邻城池,CITY_DEFS.5.neighbors.0,CITY_DEFS.$.neighbors.$,hulao,道路直接连通的其中一个节点。
+104,版图,城池,CITY_DEFS,需刷新页面,陈留,相邻城池,CITY_DEFS.5.neighbors.1,CITY_DEFS.$.neighbors.$,yecheng,道路直接连通的其中一个节点。
+105,版图,城池,CITY_DEFS,需刷新页面,陈留,相邻城池,CITY_DEFS.5.neighbors.2,CITY_DEFS.$.neighbors.$,xuchang,道路直接连通的其中一个节点。
+106,版图,城池,CITY_DEFS,需刷新页面,陈留,相邻城池,CITY_DEFS.5.neighbors.3,CITY_DEFS.$.neighbors.$,xiapi,道路直接连通的其中一个节点。
+107,版图,城池,CITY_DEFS,需刷新页面,下邳,城池编号,CITY_DEFS.6.id,CITY_DEFS.$.id,xiapi,程序内部的城池标识，随意改动会断开关联与存档。
+108,版图,城池,CITY_DEFS,需刷新页面,下邳,城名,CITY_DEFS.6.name,CITY_DEFS.$.name,下邳,地图与面板上显示的城池名称。
+109,版图,城池,CITY_DEFS,需刷新页面,下邳,所属州,CITY_DEFS.6.province,CITY_DEFS.$.province,徐州,城池所在州名，用于展示与归类。
+110,版图,城池,CITY_DEFS,需刷新页面,下邳,东西坐标,CITY_DEFS.6.gx,CITY_DEFS.$.gx,16,列坐标：0 为最西、17 为最东。
+111,版图,城池,CITY_DEFS,需刷新页面,下邳,南北坐标,CITY_DEFS.6.gy,CITY_DEFS.$.gy,5,行坐标：0 为最北、11 为最南。
+112,版图,城池,CITY_DEFS,需刷新页面,下邳,初始归属,CITY_DEFS.6.owner,CITY_DEFS.$.owner,wei,开局时这座城属于哪一方。
+113,版图,城池,CITY_DEFS,需刷新页面,下邳,大城,CITY_DEFS.6.big,CITY_DEFS.$.big,关闭,大城每日产出更高（默认 ×1.3）。
+114,版图,城池,CITY_DEFS,需刷新页面,下邳,屯田地,CITY_DEFS.6.farm,CITY_DEFS.$.farm,睢陵,农田与开发在这一带的古地名，仅作展示。
+115,版图,城池,CITY_DEFS,需刷新页面,下邳,市集名,CITY_DEFS.6.market,CITY_DEFS.$.market,淮阴,市集在这一带的古地名，仅作展示。
+116,版图,城池,CITY_DEFS,需刷新页面,下邳,初始兵力,CITY_DEFS.6.troops,CITY_DEFS.$.troops,32000,开局时驻扎在这座城的兵力。
+117,版图,城池,CITY_DEFS,需刷新页面,下邳,初始粮草,CITY_DEFS.6.food,CITY_DEFS.$.food,50000,开局时这座城储备的粮草。
+118,版图,城池,CITY_DEFS,需刷新页面,下邳,初始金币,CITY_DEFS.6.gold,CITY_DEFS.$.gold,25000,开局时这座城储备的金币。
+119,版图,城池,CITY_DEFS,需刷新页面,下邳,建筑位,CITY_DEFS.6.buildings.0,CITY_DEFS.$.buildings.$,粮仓,开局已建成的其中一座建筑。
+120,版图,城池,CITY_DEFS,需刷新页面,下邳,建筑位,CITY_DEFS.6.buildings.1,CITY_DEFS.$.buildings.$,市场,开局已建成的其中一座建筑。
+121,版图,城池,CITY_DEFS,需刷新页面,下邳,相邻城池,CITY_DEFS.6.neighbors.0,CITY_DEFS.$.neighbors.$,jinan,道路直接连通的其中一个节点。
+122,版图,城池,CITY_DEFS,需刷新页面,下邳,相邻城池,CITY_DEFS.6.neighbors.1,CITY_DEFS.$.neighbors.$,chenliu,道路直接连通的其中一个节点。
+123,版图,城池,CITY_DEFS,需刷新页面,下邳,相邻城池,CITY_DEFS.6.neighbors.2,CITY_DEFS.$.neighbors.$,ruxu,道路直接连通的其中一个节点。
+124,版图,城池,CITY_DEFS,需刷新页面,许昌,城池编号,CITY_DEFS.7.id,CITY_DEFS.$.id,xuchang,程序内部的城池标识，随意改动会断开关联与存档。
+125,版图,城池,CITY_DEFS,需刷新页面,许昌,城名,CITY_DEFS.7.name,CITY_DEFS.$.name,许昌,地图与面板上显示的城池名称。
+126,版图,城池,CITY_DEFS,需刷新页面,许昌,所属州,CITY_DEFS.7.province,CITY_DEFS.$.province,豫州,城池所在州名，用于展示与归类。
+127,版图,城池,CITY_DEFS,需刷新页面,许昌,东西坐标,CITY_DEFS.7.gx,CITY_DEFS.$.gx,8,列坐标：0 为最西、17 为最东。
+128,版图,城池,CITY_DEFS,需刷新页面,许昌,南北坐标,CITY_DEFS.7.gy,CITY_DEFS.$.gy,6,行坐标：0 为最北、11 为最南。
+129,版图,城池,CITY_DEFS,需刷新页面,许昌,初始归属,CITY_DEFS.7.owner,CITY_DEFS.$.owner,wei,开局时这座城属于哪一方。
+130,版图,城池,CITY_DEFS,需刷新页面,许昌,大城,CITY_DEFS.7.big,CITY_DEFS.$.big,开启,大城每日产出更高（默认 ×1.3）。
+131,版图,城池,CITY_DEFS,需刷新页面,许昌,屯田地,CITY_DEFS.7.farm,CITY_DEFS.$.farm,颍阳,农田与开发在这一带的古地名，仅作展示。
+132,版图,城池,CITY_DEFS,需刷新页面,许昌,市集名,CITY_DEFS.7.market,CITY_DEFS.$.market,长社,市集在这一带的古地名，仅作展示。
+133,版图,城池,CITY_DEFS,需刷新页面,许昌,初始兵力,CITY_DEFS.7.troops,CITY_DEFS.$.troops,42000,开局时驻扎在这座城的兵力。
+134,版图,城池,CITY_DEFS,需刷新页面,许昌,初始粮草,CITY_DEFS.7.food,CITY_DEFS.$.food,58000,开局时这座城储备的粮草。
+135,版图,城池,CITY_DEFS,需刷新页面,许昌,初始金币,CITY_DEFS.7.gold,CITY_DEFS.$.gold,27000,开局时这座城储备的金币。
+136,版图,城池,CITY_DEFS,需刷新页面,许昌,建筑位,CITY_DEFS.7.buildings.0,CITY_DEFS.$.buildings.$,城墙,开局已建成的其中一座建筑。
+137,版图,城池,CITY_DEFS,需刷新页面,许昌,建筑位,CITY_DEFS.7.buildings.1,CITY_DEFS.$.buildings.$,农田,开局已建成的其中一座建筑。
+138,版图,城池,CITY_DEFS,需刷新页面,许昌,相邻城池,CITY_DEFS.7.neighbors.0,CITY_DEFS.$.neighbors.$,luoyang,道路直接连通的其中一个节点。
+139,版图,城池,CITY_DEFS,需刷新页面,许昌,相邻城池,CITY_DEFS.7.neighbors.1,CITY_DEFS.$.neighbors.$,chenliu,道路直接连通的其中一个节点。
+140,版图,城池,CITY_DEFS,需刷新页面,许昌,相邻城池,CITY_DEFS.7.neighbors.2,CITY_DEFS.$.neighbors.$,xiangyang,道路直接连通的其中一个节点。
+141,版图,城池,CITY_DEFS,需刷新页面,襄阳,城池编号,CITY_DEFS.8.id,CITY_DEFS.$.id,xiangyang,程序内部的城池标识，随意改动会断开关联与存档。
+142,版图,城池,CITY_DEFS,需刷新页面,襄阳,城名,CITY_DEFS.8.name,CITY_DEFS.$.name,襄阳,地图与面板上显示的城池名称。
+143,版图,城池,CITY_DEFS,需刷新页面,襄阳,所属州,CITY_DEFS.8.province,CITY_DEFS.$.province,荆州,城池所在州名，用于展示与归类。
+144,版图,城池,CITY_DEFS,需刷新页面,襄阳,东西坐标,CITY_DEFS.8.gx,CITY_DEFS.$.gx,7,列坐标：0 为最西、17 为最东。
+145,版图,城池,CITY_DEFS,需刷新页面,襄阳,南北坐标,CITY_DEFS.8.gy,CITY_DEFS.$.gy,8,行坐标：0 为最北、11 为最南。
+146,版图,城池,CITY_DEFS,需刷新页面,襄阳,初始归属,CITY_DEFS.8.owner,CITY_DEFS.$.owner,wei,开局时这座城属于哪一方。
+147,版图,城池,CITY_DEFS,需刷新页面,襄阳,大城,CITY_DEFS.8.big,CITY_DEFS.$.big,开启,大城每日产出更高（默认 ×1.3）。
+148,版图,城池,CITY_DEFS,需刷新页面,襄阳,屯田地,CITY_DEFS.8.farm,CITY_DEFS.$.farm,樊城,农田与开发在这一带的古地名，仅作展示。
+149,版图,城池,CITY_DEFS,需刷新页面,襄阳,市集名,CITY_DEFS.8.market,CITY_DEFS.$.market,宜城,市集在这一带的古地名，仅作展示。
+150,版图,城池,CITY_DEFS,需刷新页面,襄阳,初始兵力,CITY_DEFS.8.troops,CITY_DEFS.$.troops,40000,开局时驻扎在这座城的兵力。
+151,版图,城池,CITY_DEFS,需刷新页面,襄阳,初始粮草,CITY_DEFS.8.food,CITY_DEFS.$.food,56000,开局时这座城储备的粮草。
+152,版图,城池,CITY_DEFS,需刷新页面,襄阳,初始金币,CITY_DEFS.8.gold,CITY_DEFS.$.gold,26000,开局时这座城储备的金币。
+153,版图,城池,CITY_DEFS,需刷新页面,襄阳,建筑位,CITY_DEFS.8.buildings.0,CITY_DEFS.$.buildings.$,城墙,开局已建成的其中一座建筑。
+154,版图,城池,CITY_DEFS,需刷新页面,襄阳,建筑位,CITY_DEFS.8.buildings.1,CITY_DEFS.$.buildings.$,粮仓,开局已建成的其中一座建筑。
+155,版图,城池,CITY_DEFS,需刷新页面,襄阳,相邻城池,CITY_DEFS.8.neighbors.0,CITY_DEFS.$.neighbors.$,xuchang,道路直接连通的其中一个节点。
+156,版图,城池,CITY_DEFS,需刷新页面,襄阳,相邻城池,CITY_DEFS.8.neighbors.1,CITY_DEFS.$.neighbors.$,jiangling,道路直接连通的其中一个节点。
+157,版图,城池,CITY_DEFS,需刷新页面,汉中,城池编号,CITY_DEFS.9.id,CITY_DEFS.$.id,hanzhong,程序内部的城池标识，随意改动会断开关联与存档。
+158,版图,城池,CITY_DEFS,需刷新页面,汉中,城名,CITY_DEFS.9.name,CITY_DEFS.$.name,汉中,地图与面板上显示的城池名称。
+159,版图,城池,CITY_DEFS,需刷新页面,汉中,所属州,CITY_DEFS.9.province,CITY_DEFS.$.province,益州,城池所在州名，用于展示与归类。
+160,版图,城池,CITY_DEFS,需刷新页面,汉中,东西坐标,CITY_DEFS.9.gx,CITY_DEFS.$.gx,3,列坐标：0 为最西、17 为最东。
+161,版图,城池,CITY_DEFS,需刷新页面,汉中,南北坐标,CITY_DEFS.9.gy,CITY_DEFS.$.gy,6,行坐标：0 为最北、11 为最南。
+162,版图,城池,CITY_DEFS,需刷新页面,汉中,初始归属,CITY_DEFS.9.owner,CITY_DEFS.$.owner,shu,开局时这座城属于哪一方。
+163,版图,城池,CITY_DEFS,需刷新页面,汉中,大城,CITY_DEFS.9.big,CITY_DEFS.$.big,关闭,大城每日产出更高（默认 ×1.3）。
+164,版图,城池,CITY_DEFS,需刷新页面,汉中,屯田地,CITY_DEFS.9.farm,CITY_DEFS.$.farm,南郑,农田与开发在这一带的古地名，仅作展示。
+165,版图,城池,CITY_DEFS,需刷新页面,汉中,市集名,CITY_DEFS.9.market,CITY_DEFS.$.market,成固,市集在这一带的古地名，仅作展示。
+166,版图,城池,CITY_DEFS,需刷新页面,汉中,初始兵力,CITY_DEFS.9.troops,CITY_DEFS.$.troops,36000,开局时驻扎在这座城的兵力。
+167,版图,城池,CITY_DEFS,需刷新页面,汉中,初始粮草,CITY_DEFS.9.food,CITY_DEFS.$.food,48000,开局时这座城储备的粮草。
+168,版图,城池,CITY_DEFS,需刷新页面,汉中,初始金币,CITY_DEFS.9.gold,CITY_DEFS.$.gold,20000,开局时这座城储备的金币。
+169,版图,城池,CITY_DEFS,需刷新页面,汉中,建筑位,CITY_DEFS.9.buildings.0,CITY_DEFS.$.buildings.$,兵舍,开局已建成的其中一座建筑。
+170,版图,城池,CITY_DEFS,需刷新页面,汉中,建筑位,CITY_DEFS.9.buildings.1,CITY_DEFS.$.buildings.$,城墙,开局已建成的其中一座建筑。
+171,版图,城池,CITY_DEFS,需刷新页面,汉中,相邻城池,CITY_DEFS.9.neighbors.0,CITY_DEFS.$.neighbors.$,yangping,道路直接连通的其中一个节点。
+172,版图,城池,CITY_DEFS,需刷新页面,汉中,相邻城池,CITY_DEFS.9.neighbors.1,CITY_DEFS.$.neighbors.$,chengdu,道路直接连通的其中一个节点。
+173,版图,城池,CITY_DEFS,需刷新页面,成都,城池编号,CITY_DEFS.10.id,CITY_DEFS.$.id,chengdu,程序内部的城池标识，随意改动会断开关联与存档。
+174,版图,城池,CITY_DEFS,需刷新页面,成都,城名,CITY_DEFS.10.name,CITY_DEFS.$.name,成都,地图与面板上显示的城池名称。
+175,版图,城池,CITY_DEFS,需刷新页面,成都,所属州,CITY_DEFS.10.province,CITY_DEFS.$.province,益州,城池所在州名，用于展示与归类。
+176,版图,城池,CITY_DEFS,需刷新页面,成都,东西坐标,CITY_DEFS.10.gx,CITY_DEFS.$.gx,1,列坐标：0 为最西、17 为最东。
+177,版图,城池,CITY_DEFS,需刷新页面,成都,南北坐标,CITY_DEFS.10.gy,CITY_DEFS.$.gy,9,行坐标：0 为最北、11 为最南。
+178,版图,城池,CITY_DEFS,需刷新页面,成都,初始归属,CITY_DEFS.10.owner,CITY_DEFS.$.owner,shu,开局时这座城属于哪一方。
+179,版图,城池,CITY_DEFS,需刷新页面,成都,大城,CITY_DEFS.10.big,CITY_DEFS.$.big,开启,大城每日产出更高（默认 ×1.3）。
+180,版图,城池,CITY_DEFS,需刷新页面,成都,屯田地,CITY_DEFS.10.farm,CITY_DEFS.$.farm,郫县,农田与开发在这一带的古地名，仅作展示。
+181,版图,城池,CITY_DEFS,需刷新页面,成都,市集名,CITY_DEFS.10.market,CITY_DEFS.$.market,广都,市集在这一带的古地名，仅作展示。
+182,版图,城池,CITY_DEFS,需刷新页面,成都,初始兵力,CITY_DEFS.10.troops,CITY_DEFS.$.troops,44000,开局时驻扎在这座城的兵力。
+183,版图,城池,CITY_DEFS,需刷新页面,成都,初始粮草,CITY_DEFS.10.food,CITY_DEFS.$.food,64000,开局时这座城储备的粮草。
+184,版图,城池,CITY_DEFS,需刷新页面,成都,初始金币,CITY_DEFS.10.gold,CITY_DEFS.$.gold,30000,开局时这座城储备的金币。
+185,版图,城池,CITY_DEFS,需刷新页面,成都,建筑位,CITY_DEFS.10.buildings.0,CITY_DEFS.$.buildings.$,城墙,开局已建成的其中一座建筑。
+186,版图,城池,CITY_DEFS,需刷新页面,成都,建筑位,CITY_DEFS.10.buildings.1,CITY_DEFS.$.buildings.$,兵舍,开局已建成的其中一座建筑。
+187,版图,城池,CITY_DEFS,需刷新页面,成都,建筑位,CITY_DEFS.10.buildings.2,CITY_DEFS.$.buildings.$,粮仓,开局已建成的其中一座建筑。
+188,版图,城池,CITY_DEFS,需刷新页面,成都,相邻城池,CITY_DEFS.10.neighbors.0,CITY_DEFS.$.neighbors.$,hanzhong,道路直接连通的其中一个节点。
+189,版图,城池,CITY_DEFS,需刷新页面,成都,相邻城池,CITY_DEFS.10.neighbors.1,CITY_DEFS.$.neighbors.$,jiangzhou,道路直接连通的其中一个节点。
+190,版图,城池,CITY_DEFS,需刷新页面,江州,城池编号,CITY_DEFS.11.id,CITY_DEFS.$.id,jiangzhou,程序内部的城池标识，随意改动会断开关联与存档。
+191,版图,城池,CITY_DEFS,需刷新页面,江州,城名,CITY_DEFS.11.name,CITY_DEFS.$.name,江州,地图与面板上显示的城池名称。
+192,版图,城池,CITY_DEFS,需刷新页面,江州,所属州,CITY_DEFS.11.province,CITY_DEFS.$.province,益州,城池所在州名，用于展示与归类。
+193,版图,城池,CITY_DEFS,需刷新页面,江州,东西坐标,CITY_DEFS.11.gx,CITY_DEFS.$.gx,3,列坐标：0 为最西、17 为最东。
+194,版图,城池,CITY_DEFS,需刷新页面,江州,南北坐标,CITY_DEFS.11.gy,CITY_DEFS.$.gy,10,行坐标：0 为最北、11 为最南。
+195,版图,城池,CITY_DEFS,需刷新页面,江州,初始归属,CITY_DEFS.11.owner,CITY_DEFS.$.owner,shu,开局时这座城属于哪一方。
+196,版图,城池,CITY_DEFS,需刷新页面,江州,大城,CITY_DEFS.11.big,CITY_DEFS.$.big,关闭,大城每日产出更高（默认 ×1.3）。
+197,版图,城池,CITY_DEFS,需刷新页面,江州,屯田地,CITY_DEFS.11.farm,CITY_DEFS.$.farm,垫江,农田与开发在这一带的古地名，仅作展示。
+198,版图,城池,CITY_DEFS,需刷新页面,江州,市集名,CITY_DEFS.11.market,CITY_DEFS.$.market,枳县,市集在这一带的古地名，仅作展示。
+199,版图,城池,CITY_DEFS,需刷新页面,江州,初始兵力,CITY_DEFS.11.troops,CITY_DEFS.$.troops,26000,开局时驻扎在这座城的兵力。
+200,版图,城池,CITY_DEFS,需刷新页面,江州,初始粮草,CITY_DEFS.11.food,CITY_DEFS.$.food,46000,开局时这座城储备的粮草。
+201,版图,城池,CITY_DEFS,需刷新页面,江州,初始金币,CITY_DEFS.11.gold,CITY_DEFS.$.gold,20000,开局时这座城储备的金币。
+202,版图,城池,CITY_DEFS,需刷新页面,江州,建筑位,CITY_DEFS.11.buildings.0,CITY_DEFS.$.buildings.$,兵舍,开局已建成的其中一座建筑。
+203,版图,城池,CITY_DEFS,需刷新页面,江州,建筑位,CITY_DEFS.11.buildings.1,CITY_DEFS.$.buildings.$,农田,开局已建成的其中一座建筑。
+204,版图,城池,CITY_DEFS,需刷新页面,江州,相邻城池,CITY_DEFS.11.neighbors.0,CITY_DEFS.$.neighbors.$,chengdu,道路直接连通的其中一个节点。
+205,版图,城池,CITY_DEFS,需刷新页面,江州,相邻城池,CITY_DEFS.11.neighbors.1,CITY_DEFS.$.neighbors.$,yongan,道路直接连通的其中一个节点。
+206,版图,城池,CITY_DEFS,需刷新页面,永安,城池编号,CITY_DEFS.12.id,CITY_DEFS.$.id,yongan,程序内部的城池标识，随意改动会断开关联与存档。
+207,版图,城池,CITY_DEFS,需刷新页面,永安,城名,CITY_DEFS.12.name,CITY_DEFS.$.name,永安,地图与面板上显示的城池名称。
+208,版图,城池,CITY_DEFS,需刷新页面,永安,所属州,CITY_DEFS.12.province,CITY_DEFS.$.province,益州,城池所在州名，用于展示与归类。
+209,版图,城池,CITY_DEFS,需刷新页面,永安,东西坐标,CITY_DEFS.12.gx,CITY_DEFS.$.gx,5,列坐标：0 为最西、17 为最东。
+210,版图,城池,CITY_DEFS,需刷新页面,永安,南北坐标,CITY_DEFS.12.gy,CITY_DEFS.$.gy,9,行坐标：0 为最北、11 为最南。
+211,版图,城池,CITY_DEFS,需刷新页面,永安,初始归属,CITY_DEFS.12.owner,CITY_DEFS.$.owner,shu,开局时这座城属于哪一方。
+212,版图,城池,CITY_DEFS,需刷新页面,永安,大城,CITY_DEFS.12.big,CITY_DEFS.$.big,关闭,大城每日产出更高（默认 ×1.3）。
+213,版图,城池,CITY_DEFS,需刷新页面,永安,屯田地,CITY_DEFS.12.farm,CITY_DEFS.$.farm,鱼复,农田与开发在这一带的古地名，仅作展示。
+214,版图,城池,CITY_DEFS,需刷新页面,永安,市集名,CITY_DEFS.12.market,CITY_DEFS.$.market,南浦,市集在这一带的古地名，仅作展示。
+215,版图,城池,CITY_DEFS,需刷新页面,永安,初始兵力,CITY_DEFS.12.troops,CITY_DEFS.$.troops,28000,开局时驻扎在这座城的兵力。
+216,版图,城池,CITY_DEFS,需刷新页面,永安,初始粮草,CITY_DEFS.12.food,CITY_DEFS.$.food,44000,开局时这座城储备的粮草。
+217,版图,城池,CITY_DEFS,需刷新页面,永安,初始金币,CITY_DEFS.12.gold,CITY_DEFS.$.gold,18000,开局时这座城储备的金币。
+218,版图,城池,CITY_DEFS,需刷新页面,永安,建筑位,CITY_DEFS.12.buildings.0,CITY_DEFS.$.buildings.$,兵舍,开局已建成的其中一座建筑。
+219,版图,城池,CITY_DEFS,需刷新页面,永安,建筑位,CITY_DEFS.12.buildings.1,CITY_DEFS.$.buildings.$,城墙,开局已建成的其中一座建筑。
+220,版图,城池,CITY_DEFS,需刷新页面,永安,相邻城池,CITY_DEFS.12.neighbors.0,CITY_DEFS.$.neighbors.$,jiangzhou,道路直接连通的其中一个节点。
+221,版图,城池,CITY_DEFS,需刷新页面,永安,相邻城池,CITY_DEFS.12.neighbors.1,CITY_DEFS.$.neighbors.$,xiling,道路直接连通的其中一个节点。
+222,版图,城池,CITY_DEFS,需刷新页面,江陵,城池编号,CITY_DEFS.13.id,CITY_DEFS.$.id,jiangling,程序内部的城池标识，随意改动会断开关联与存档。
+223,版图,城池,CITY_DEFS,需刷新页面,江陵,城名,CITY_DEFS.13.name,CITY_DEFS.$.name,江陵,地图与面板上显示的城池名称。
+224,版图,城池,CITY_DEFS,需刷新页面,江陵,所属州,CITY_DEFS.13.province,CITY_DEFS.$.province,荆州,城池所在州名，用于展示与归类。
+225,版图,城池,CITY_DEFS,需刷新页面,江陵,东西坐标,CITY_DEFS.13.gx,CITY_DEFS.$.gx,8,列坐标：0 为最西、17 为最东。
+226,版图,城池,CITY_DEFS,需刷新页面,江陵,南北坐标,CITY_DEFS.13.gy,CITY_DEFS.$.gy,9,行坐标：0 为最北、11 为最南。
+227,版图,城池,CITY_DEFS,需刷新页面,江陵,初始归属,CITY_DEFS.13.owner,CITY_DEFS.$.owner,wu,开局时这座城属于哪一方。
+228,版图,城池,CITY_DEFS,需刷新页面,江陵,大城,CITY_DEFS.13.big,CITY_DEFS.$.big,开启,大城每日产出更高（默认 ×1.3）。
+229,版图,城池,CITY_DEFS,需刷新页面,江陵,屯田地,CITY_DEFS.13.farm,CITY_DEFS.$.farm,华容,农田与开发在这一带的古地名，仅作展示。
+230,版图,城池,CITY_DEFS,需刷新页面,江陵,市集名,CITY_DEFS.13.market,CITY_DEFS.$.market,当阳,市集在这一带的古地名，仅作展示。
+231,版图,城池,CITY_DEFS,需刷新页面,江陵,初始兵力,CITY_DEFS.13.troops,CITY_DEFS.$.troops,34000,开局时驻扎在这座城的兵力。
+232,版图,城池,CITY_DEFS,需刷新页面,江陵,初始粮草,CITY_DEFS.13.food,CITY_DEFS.$.food,52000,开局时这座城储备的粮草。
+233,版图,城池,CITY_DEFS,需刷新页面,江陵,初始金币,CITY_DEFS.13.gold,CITY_DEFS.$.gold,24000,开局时这座城储备的金币。
+234,版图,城池,CITY_DEFS,需刷新页面,江陵,建筑位,CITY_DEFS.13.buildings.0,CITY_DEFS.$.buildings.$,城墙,开局已建成的其中一座建筑。
+235,版图,城池,CITY_DEFS,需刷新页面,江陵,建筑位,CITY_DEFS.13.buildings.1,CITY_DEFS.$.buildings.$,粮仓,开局已建成的其中一座建筑。
+236,版图,城池,CITY_DEFS,需刷新页面,江陵,相邻城池,CITY_DEFS.13.neighbors.0,CITY_DEFS.$.neighbors.$,xiling,道路直接连通的其中一个节点。
+237,版图,城池,CITY_DEFS,需刷新页面,江陵,相邻城池,CITY_DEFS.13.neighbors.1,CITY_DEFS.$.neighbors.$,xiangyang,道路直接连通的其中一个节点。
+238,版图,城池,CITY_DEFS,需刷新页面,江陵,相邻城池,CITY_DEFS.13.neighbors.2,CITY_DEFS.$.neighbors.$,jiangxia,道路直接连通的其中一个节点。
+239,版图,城池,CITY_DEFS,需刷新页面,江夏,城池编号,CITY_DEFS.14.id,CITY_DEFS.$.id,jiangxia,程序内部的城池标识，随意改动会断开关联与存档。
+240,版图,城池,CITY_DEFS,需刷新页面,江夏,城名,CITY_DEFS.14.name,CITY_DEFS.$.name,江夏,地图与面板上显示的城池名称。
+241,版图,城池,CITY_DEFS,需刷新页面,江夏,所属州,CITY_DEFS.14.province,CITY_DEFS.$.province,荆州,城池所在州名，用于展示与归类。
+242,版图,城池,CITY_DEFS,需刷新页面,江夏,东西坐标,CITY_DEFS.14.gx,CITY_DEFS.$.gx,10,列坐标：0 为最西、17 为最东。
+243,版图,城池,CITY_DEFS,需刷新页面,江夏,南北坐标,CITY_DEFS.14.gy,CITY_DEFS.$.gy,10,行坐标：0 为最北、11 为最南。
+244,版图,城池,CITY_DEFS,需刷新页面,江夏,初始归属,CITY_DEFS.14.owner,CITY_DEFS.$.owner,wu,开局时这座城属于哪一方。
+245,版图,城池,CITY_DEFS,需刷新页面,江夏,大城,CITY_DEFS.14.big,CITY_DEFS.$.big,关闭,大城每日产出更高（默认 ×1.3）。
+246,版图,城池,CITY_DEFS,需刷新页面,江夏,屯田地,CITY_DEFS.14.farm,CITY_DEFS.$.farm,鄂县,农田与开发在这一带的古地名，仅作展示。
+247,版图,城池,CITY_DEFS,需刷新页面,江夏,市集名,CITY_DEFS.14.market,CITY_DEFS.$.market,沙羡,市集在这一带的古地名，仅作展示。
+248,版图,城池,CITY_DEFS,需刷新页面,江夏,初始兵力,CITY_DEFS.14.troops,CITY_DEFS.$.troops,32000,开局时驻扎在这座城的兵力。
+249,版图,城池,CITY_DEFS,需刷新页面,江夏,初始粮草,CITY_DEFS.14.food,CITY_DEFS.$.food,50000,开局时这座城储备的粮草。
+250,版图,城池,CITY_DEFS,需刷新页面,江夏,初始金币,CITY_DEFS.14.gold,CITY_DEFS.$.gold,22000,开局时这座城储备的金币。
+251,版图,城池,CITY_DEFS,需刷新页面,江夏,建筑位,CITY_DEFS.14.buildings.0,CITY_DEFS.$.buildings.$,兵舍,开局已建成的其中一座建筑。
+252,版图,城池,CITY_DEFS,需刷新页面,江夏,建筑位,CITY_DEFS.14.buildings.1,CITY_DEFS.$.buildings.$,市场,开局已建成的其中一座建筑。
+253,版图,城池,CITY_DEFS,需刷新页面,江夏,相邻城池,CITY_DEFS.14.neighbors.0,CITY_DEFS.$.neighbors.$,jiangling,道路直接连通的其中一个节点。
+254,版图,城池,CITY_DEFS,需刷新页面,江夏,相邻城池,CITY_DEFS.14.neighbors.1,CITY_DEFS.$.neighbors.$,chaisang,道路直接连通的其中一个节点。
+255,版图,城池,CITY_DEFS,需刷新页面,柴桑,城池编号,CITY_DEFS.15.id,CITY_DEFS.$.id,chaisang,程序内部的城池标识，随意改动会断开关联与存档。
+256,版图,城池,CITY_DEFS,需刷新页面,柴桑,城名,CITY_DEFS.15.name,CITY_DEFS.$.name,柴桑,地图与面板上显示的城池名称。
+257,版图,城池,CITY_DEFS,需刷新页面,柴桑,所属州,CITY_DEFS.15.province,CITY_DEFS.$.province,扬州,城池所在州名，用于展示与归类。
+258,版图,城池,CITY_DEFS,需刷新页面,柴桑,东西坐标,CITY_DEFS.15.gx,CITY_DEFS.$.gx,12,列坐标：0 为最西、17 为最东。
+259,版图,城池,CITY_DEFS,需刷新页面,柴桑,南北坐标,CITY_DEFS.15.gy,CITY_DEFS.$.gy,10,行坐标：0 为最北、11 为最南。
+260,版图,城池,CITY_DEFS,需刷新页面,柴桑,初始归属,CITY_DEFS.15.owner,CITY_DEFS.$.owner,wu,开局时这座城属于哪一方。
+261,版图,城池,CITY_DEFS,需刷新页面,柴桑,大城,CITY_DEFS.15.big,CITY_DEFS.$.big,关闭,大城每日产出更高（默认 ×1.3）。
+262,版图,城池,CITY_DEFS,需刷新页面,柴桑,屯田地,CITY_DEFS.15.farm,CITY_DEFS.$.farm,彭泽,农田与开发在这一带的古地名，仅作展示。
+263,版图,城池,CITY_DEFS,需刷新页面,柴桑,市集名,CITY_DEFS.15.market,CITY_DEFS.$.market,历陵,市集在这一带的古地名，仅作展示。
+264,版图,城池,CITY_DEFS,需刷新页面,柴桑,初始兵力,CITY_DEFS.15.troops,CITY_DEFS.$.troops,28000,开局时驻扎在这座城的兵力。
+265,版图,城池,CITY_DEFS,需刷新页面,柴桑,初始粮草,CITY_DEFS.15.food,CITY_DEFS.$.food,46000,开局时这座城储备的粮草。
+266,版图,城池,CITY_DEFS,需刷新页面,柴桑,初始金币,CITY_DEFS.15.gold,CITY_DEFS.$.gold,20000,开局时这座城储备的金币。
+267,版图,城池,CITY_DEFS,需刷新页面,柴桑,建筑位,CITY_DEFS.15.buildings.0,CITY_DEFS.$.buildings.$,农田,开局已建成的其中一座建筑。
+268,版图,城池,CITY_DEFS,需刷新页面,柴桑,建筑位,CITY_DEFS.15.buildings.1,CITY_DEFS.$.buildings.$,市场,开局已建成的其中一座建筑。
+269,版图,城池,CITY_DEFS,需刷新页面,柴桑,相邻城池,CITY_DEFS.15.neighbors.0,CITY_DEFS.$.neighbors.$,jiangxia,道路直接连通的其中一个节点。
+270,版图,城池,CITY_DEFS,需刷新页面,柴桑,相邻城池,CITY_DEFS.15.neighbors.1,CITY_DEFS.$.neighbors.$,jianye,道路直接连通的其中一个节点。
+271,版图,城池,CITY_DEFS,需刷新页面,建业,城池编号,CITY_DEFS.16.id,CITY_DEFS.$.id,jianye,程序内部的城池标识，随意改动会断开关联与存档。
+272,版图,城池,CITY_DEFS,需刷新页面,建业,城名,CITY_DEFS.16.name,CITY_DEFS.$.name,建业,地图与面板上显示的城池名称。
+273,版图,城池,CITY_DEFS,需刷新页面,建业,所属州,CITY_DEFS.16.province,CITY_DEFS.$.province,扬州,城池所在州名，用于展示与归类。
+274,版图,城池,CITY_DEFS,需刷新页面,建业,东西坐标,CITY_DEFS.16.gx,CITY_DEFS.$.gx,16,列坐标：0 为最西、17 为最东。
+275,版图,城池,CITY_DEFS,需刷新页面,建业,南北坐标,CITY_DEFS.16.gy,CITY_DEFS.$.gy,8,行坐标：0 为最北、11 为最南。
+276,版图,城池,CITY_DEFS,需刷新页面,建业,初始归属,CITY_DEFS.16.owner,CITY_DEFS.$.owner,wu,开局时这座城属于哪一方。
+277,版图,城池,CITY_DEFS,需刷新页面,建业,大城,CITY_DEFS.16.big,CITY_DEFS.$.big,开启,大城每日产出更高（默认 ×1.3）。
+278,版图,城池,CITY_DEFS,需刷新页面,建业,屯田地,CITY_DEFS.16.farm,CITY_DEFS.$.farm,秣陵,农田与开发在这一带的古地名，仅作展示。
+279,版图,城池,CITY_DEFS,需刷新页面,建业,市集名,CITY_DEFS.16.market,CITY_DEFS.$.market,湖熟,市集在这一带的古地名，仅作展示。
+280,版图,城池,CITY_DEFS,需刷新页面,建业,初始兵力,CITY_DEFS.16.troops,CITY_DEFS.$.troops,46000,开局时驻扎在这座城的兵力。
+281,版图,城池,CITY_DEFS,需刷新页面,建业,初始粮草,CITY_DEFS.16.food,CITY_DEFS.$.food,60000,开局时这座城储备的粮草。
+282,版图,城池,CITY_DEFS,需刷新页面,建业,初始金币,CITY_DEFS.16.gold,CITY_DEFS.$.gold,34000,开局时这座城储备的金币。
+283,版图,城池,CITY_DEFS,需刷新页面,建业,建筑位,CITY_DEFS.16.buildings.0,CITY_DEFS.$.buildings.$,城墙,开局已建成的其中一座建筑。
+284,版图,城池,CITY_DEFS,需刷新页面,建业,建筑位,CITY_DEFS.16.buildings.1,CITY_DEFS.$.buildings.$,市场,开局已建成的其中一座建筑。
+285,版图,城池,CITY_DEFS,需刷新页面,建业,建筑位,CITY_DEFS.16.buildings.2,CITY_DEFS.$.buildings.$,人才府,开局已建成的其中一座建筑。
+286,版图,城池,CITY_DEFS,需刷新页面,建业,相邻城池,CITY_DEFS.16.neighbors.0,CITY_DEFS.$.neighbors.$,ruxu,道路直接连通的其中一个节点。
+287,版图,城池,CITY_DEFS,需刷新页面,建业,相邻城池,CITY_DEFS.16.neighbors.1,CITY_DEFS.$.neighbors.$,chaisang,道路直接连通的其中一个节点。
+288,版图,城池,CITY_DEFS,需刷新页面,建业,相邻城池,CITY_DEFS.16.neighbors.2,CITY_DEFS.$.neighbors.$,kuaiji,道路直接连通的其中一个节点。
+289,版图,城池,CITY_DEFS,需刷新页面,会稽,城池编号,CITY_DEFS.17.id,CITY_DEFS.$.id,kuaiji,程序内部的城池标识，随意改动会断开关联与存档。
+290,版图,城池,CITY_DEFS,需刷新页面,会稽,城名,CITY_DEFS.17.name,CITY_DEFS.$.name,会稽,地图与面板上显示的城池名称。
+291,版图,城池,CITY_DEFS,需刷新页面,会稽,所属州,CITY_DEFS.17.province,CITY_DEFS.$.province,扬州,城池所在州名，用于展示与归类。
+292,版图,城池,CITY_DEFS,需刷新页面,会稽,东西坐标,CITY_DEFS.17.gx,CITY_DEFS.$.gx,16,列坐标：0 为最西、17 为最东。
+293,版图,城池,CITY_DEFS,需刷新页面,会稽,南北坐标,CITY_DEFS.17.gy,CITY_DEFS.$.gy,10,行坐标：0 为最北、11 为最南。
+294,版图,城池,CITY_DEFS,需刷新页面,会稽,初始归属,CITY_DEFS.17.owner,CITY_DEFS.$.owner,wu,开局时这座城属于哪一方。
+295,版图,城池,CITY_DEFS,需刷新页面,会稽,大城,CITY_DEFS.17.big,CITY_DEFS.$.big,关闭,大城每日产出更高（默认 ×1.3）。
+296,版图,城池,CITY_DEFS,需刷新页面,会稽,屯田地,CITY_DEFS.17.farm,CITY_DEFS.$.farm,山阴,农田与开发在这一带的古地名，仅作展示。
+297,版图,城池,CITY_DEFS,需刷新页面,会稽,市集名,CITY_DEFS.17.market,CITY_DEFS.$.market,永兴,市集在这一带的古地名，仅作展示。
+298,版图,城池,CITY_DEFS,需刷新页面,会稽,初始兵力,CITY_DEFS.17.troops,CITY_DEFS.$.troops,24000,开局时驻扎在这座城的兵力。
+299,版图,城池,CITY_DEFS,需刷新页面,会稽,初始粮草,CITY_DEFS.17.food,CITY_DEFS.$.food,44000,开局时这座城储备的粮草。
+300,版图,城池,CITY_DEFS,需刷新页面,会稽,初始金币,CITY_DEFS.17.gold,CITY_DEFS.$.gold,22000,开局时这座城储备的金币。
+301,版图,城池,CITY_DEFS,需刷新页面,会稽,建筑位,CITY_DEFS.17.buildings.0,CITY_DEFS.$.buildings.$,农田,开局已建成的其中一座建筑。
+302,版图,城池,CITY_DEFS,需刷新页面,会稽,建筑位,CITY_DEFS.17.buildings.1,CITY_DEFS.$.buildings.$,市场,开局已建成的其中一座建筑。
+303,版图,城池,CITY_DEFS,需刷新页面,会稽,相邻城池,CITY_DEFS.17.neighbors.0,CITY_DEFS.$.neighbors.$,jianye,道路直接连通的其中一个节点。
+304,版图,关隘,PASS_DEFS,需刷新页面,虎牢关,关隘编号,PASS_DEFS.0.id,PASS_DEFS.$.id,hulao,程序内部标识，改动会断开道路与存档。
+305,版图,关隘,PASS_DEFS,需刷新页面,虎牢关,关隘名,PASS_DEFS.0.name,PASS_DEFS.$.name,虎牢关,地图上显示的关隘名称。
+306,版图,关隘,PASS_DEFS,需刷新页面,虎牢关,东西坐标,PASS_DEFS.0.gx,PASS_DEFS.$.gx,7,列坐标：0 为最西、17 为最东。
+307,版图,关隘,PASS_DEFS,需刷新页面,虎牢关,南北坐标,PASS_DEFS.0.gy,PASS_DEFS.$.gy,4,行坐标：0 为最北、11 为最南。
+308,版图,关隘,PASS_DEFS,需刷新页面,虎牢关,关联城池,PASS_DEFS.0.link.0,PASS_DEFS.$.link.$,luoyang,关隘连接的其中一端。
+309,版图,关隘,PASS_DEFS,需刷新页面,虎牢关,关联城池,PASS_DEFS.0.link.1,PASS_DEFS.$.link.$,chenliu,关隘连接的其中一端。
+310,版图,关隘,PASS_DEFS,需刷新页面,虎牢关,关隘说明,PASS_DEFS.0.note,PASS_DEFS.$.note,司隶—兖州中原要冲：洛阳出虎牢即抵陈留，比绕行许昌快一日；三家共存的腹心战场,在关隘信息里展示的文字说明。
+311,版图,关隘,PASS_DEFS,需刷新页面,阳平关,关隘编号,PASS_DEFS.1.id,PASS_DEFS.$.id,yangping,程序内部标识，改动会断开道路与存档。
+312,版图,关隘,PASS_DEFS,需刷新页面,阳平关,关隘名,PASS_DEFS.1.name,PASS_DEFS.$.name,阳平关,地图上显示的关隘名称。
+313,版图,关隘,PASS_DEFS,需刷新页面,阳平关,东西坐标,PASS_DEFS.1.gx,PASS_DEFS.$.gx,3,列坐标：0 为最西、17 为最东。
+314,版图,关隘,PASS_DEFS,需刷新页面,阳平关,南北坐标,PASS_DEFS.1.gy,PASS_DEFS.$.gy,5,行坐标：0 为最北、11 为最南。
+315,版图,关隘,PASS_DEFS,需刷新页面,阳平关,关联城池,PASS_DEFS.1.link.0,PASS_DEFS.$.link.$,changan,关隘连接的其中一端。
+316,版图,关隘,PASS_DEFS,需刷新页面,阳平关,关联城池,PASS_DEFS.1.link.1,PASS_DEFS.$.link.$,hanzhong,关隘连接的其中一端。
+317,版图,关隘,PASS_DEFS,需刷新页面,阳平关,关隘说明,PASS_DEFS.1.note,PASS_DEFS.$.note,关中—汉中咽喉：长安循陈仓·金牛道出阳平才入汉中，未占领则魏蜀完全不通,在关隘信息里展示的文字说明。
+318,版图,关隘,PASS_DEFS,需刷新页面,濡须口,关隘编号,PASS_DEFS.2.id,PASS_DEFS.$.id,ruxu,程序内部标识，改动会断开道路与存档。
+319,版图,关隘,PASS_DEFS,需刷新页面,濡须口,关隘名,PASS_DEFS.2.name,PASS_DEFS.$.name,濡须口,地图上显示的关隘名称。
+320,版图,关隘,PASS_DEFS,需刷新页面,濡须口,东西坐标,PASS_DEFS.2.gx,PASS_DEFS.$.gx,15,列坐标：0 为最西、17 为最东。
+321,版图,关隘,PASS_DEFS,需刷新页面,濡须口,南北坐标,PASS_DEFS.2.gy,PASS_DEFS.$.gy,7,行坐标：0 为最北、11 为最南。
+322,版图,关隘,PASS_DEFS,需刷新页面,濡须口,关联城池,PASS_DEFS.2.link.0,PASS_DEFS.$.link.$,xiapi,关隘连接的其中一端。
+323,版图,关隘,PASS_DEFS,需刷新页面,濡须口,关联城池,PASS_DEFS.2.link.1,PASS_DEFS.$.link.$,jianye,关隘连接的其中一端。
+324,版图,关隘,PASS_DEFS,需刷新页面,濡须口,关隘说明,PASS_DEFS.2.note,PASS_DEFS.$.note,徐州—扬州淮南咽喉：下邳循淮水出濡须口才抵建业，未占领则魏吴东线被阻断,在关隘信息里展示的文字说明。
+325,版图,关隘,PASS_DEFS,需刷新页面,西陵,关隘编号,PASS_DEFS.3.id,PASS_DEFS.$.id,xiling,程序内部标识，改动会断开道路与存档。
+326,版图,关隘,PASS_DEFS,需刷新页面,西陵,关隘名,PASS_DEFS.3.name,PASS_DEFS.$.name,西陵,地图上显示的关隘名称。
+327,版图,关隘,PASS_DEFS,需刷新页面,西陵,东西坐标,PASS_DEFS.3.gx,PASS_DEFS.$.gx,6,列坐标：0 为最西、17 为最东。
+328,版图,关隘,PASS_DEFS,需刷新页面,西陵,南北坐标,PASS_DEFS.3.gy,PASS_DEFS.$.gy,9,行坐标：0 为最北、11 为最南。
+329,版图,关隘,PASS_DEFS,需刷新页面,西陵,关联城池,PASS_DEFS.3.link.0,PASS_DEFS.$.link.$,yongan,关隘连接的其中一端。
+330,版图,关隘,PASS_DEFS,需刷新页面,西陵,关联城池,PASS_DEFS.3.link.1,PASS_DEFS.$.link.$,jiangling,关隘连接的其中一端。
+331,版图,关隘,PASS_DEFS,需刷新页面,西陵,关隘说明,PASS_DEFS.3.note,PASS_DEFS.$.note,巴东—南郡三峡咽喉：永安出三峡即西陵，未占领则蜀吴中线不通,在关隘信息里展示的文字说明。
+332,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 1 格,节点坐标,TERRAIN.riverN.0.0,TERRAIN.riverN.$.$,0,该格的东西坐标（列）与南北坐标（行）。
+333,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 1 格,节点坐标,TERRAIN.riverN.0.1,TERRAIN.riverN.$.$,3,该格的东西坐标（列）与南北坐标（行）。
+334,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 2 格,节点坐标,TERRAIN.riverN.1.0,TERRAIN.riverN.$.$,1,该格的东西坐标（列）与南北坐标（行）。
+335,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 2 格,节点坐标,TERRAIN.riverN.1.1,TERRAIN.riverN.$.$,3,该格的东西坐标（列）与南北坐标（行）。
+336,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 3 格,节点坐标,TERRAIN.riverN.2.0,TERRAIN.riverN.$.$,2,该格的东西坐标（列）与南北坐标（行）。
+337,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 3 格,节点坐标,TERRAIN.riverN.2.1,TERRAIN.riverN.$.$,3,该格的东西坐标（列）与南北坐标（行）。
+338,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 4 格,节点坐标,TERRAIN.riverN.3.0,TERRAIN.riverN.$.$,3,该格的东西坐标（列）与南北坐标（行）。
+339,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 4 格,节点坐标,TERRAIN.riverN.3.1,TERRAIN.riverN.$.$,3,该格的东西坐标（列）与南北坐标（行）。
+340,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 5 格,节点坐标,TERRAIN.riverN.4.0,TERRAIN.riverN.$.$,4,该格的东西坐标（列）与南北坐标（行）。
+341,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 5 格,节点坐标,TERRAIN.riverN.4.1,TERRAIN.riverN.$.$,3,该格的东西坐标（列）与南北坐标（行）。
+342,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 6 格,节点坐标,TERRAIN.riverN.5.0,TERRAIN.riverN.$.$,5,该格的东西坐标（列）与南北坐标（行）。
+343,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 6 格,节点坐标,TERRAIN.riverN.5.1,TERRAIN.riverN.$.$,3,该格的东西坐标（列）与南北坐标（行）。
+344,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 7 格,节点坐标,TERRAIN.riverN.6.0,TERRAIN.riverN.$.$,6,该格的东西坐标（列）与南北坐标（行）。
+345,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 7 格,节点坐标,TERRAIN.riverN.6.1,TERRAIN.riverN.$.$,3,该格的东西坐标（列）与南北坐标（行）。
+346,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 8 格,节点坐标,TERRAIN.riverN.7.0,TERRAIN.riverN.$.$,7,该格的东西坐标（列）与南北坐标（行）。
+347,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 8 格,节点坐标,TERRAIN.riverN.7.1,TERRAIN.riverN.$.$,3,该格的东西坐标（列）与南北坐标（行）。
+348,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 9 格,节点坐标,TERRAIN.riverN.8.0,TERRAIN.riverN.$.$,8,该格的东西坐标（列）与南北坐标（行）。
+349,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 9 格,节点坐标,TERRAIN.riverN.8.1,TERRAIN.riverN.$.$,3,该格的东西坐标（列）与南北坐标（行）。
+350,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 10 格,节点坐标,TERRAIN.riverN.9.0,TERRAIN.riverN.$.$,9,该格的东西坐标（列）与南北坐标（行）。
+351,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 10 格,节点坐标,TERRAIN.riverN.9.1,TERRAIN.riverN.$.$,3,该格的东西坐标（列）与南北坐标（行）。
+352,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 11 格,节点坐标,TERRAIN.riverN.10.0,TERRAIN.riverN.$.$,10,该格的东西坐标（列）与南北坐标（行）。
+353,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 11 格,节点坐标,TERRAIN.riverN.10.1,TERRAIN.riverN.$.$,3,该格的东西坐标（列）与南北坐标（行）。
+354,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 12 格,节点坐标,TERRAIN.riverN.11.0,TERRAIN.riverN.$.$,11,该格的东西坐标（列）与南北坐标（行）。
+355,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 12 格,节点坐标,TERRAIN.riverN.11.1,TERRAIN.riverN.$.$,3,该格的东西坐标（列）与南北坐标（行）。
+356,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 13 格,节点坐标,TERRAIN.riverN.12.0,TERRAIN.riverN.$.$,12,该格的东西坐标（列）与南北坐标（行）。
+357,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 13 格,节点坐标,TERRAIN.riverN.12.1,TERRAIN.riverN.$.$,3,该格的东西坐标（列）与南北坐标（行）。
+358,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 14 格,节点坐标,TERRAIN.riverN.13.0,TERRAIN.riverN.$.$,13,该格的东西坐标（列）与南北坐标（行）。
+359,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 14 格,节点坐标,TERRAIN.riverN.13.1,TERRAIN.riverN.$.$,3,该格的东西坐标（列）与南北坐标（行）。
+360,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 15 格,节点坐标,TERRAIN.riverN.14.0,TERRAIN.riverN.$.$,14,该格的东西坐标（列）与南北坐标（行）。
+361,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 15 格,节点坐标,TERRAIN.riverN.14.1,TERRAIN.riverN.$.$,2,该格的东西坐标（列）与南北坐标（行）。
+362,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 16 格,节点坐标,TERRAIN.riverN.15.0,TERRAIN.riverN.$.$,15,该格的东西坐标（列）与南北坐标（行）。
+363,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 16 格,节点坐标,TERRAIN.riverN.15.1,TERRAIN.riverN.$.$,2,该格的东西坐标（列）与南北坐标（行）。
+364,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 17 格,节点坐标,TERRAIN.riverN.16.0,TERRAIN.riverN.$.$,16,该格的东西坐标（列）与南北坐标（行）。
+365,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 17 格,节点坐标,TERRAIN.riverN.16.1,TERRAIN.riverN.$.$,2,该格的东西坐标（列）与南北坐标（行）。
+366,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 18 格,节点坐标,TERRAIN.riverN.17.0,TERRAIN.riverN.$.$,17,该格的东西坐标（列）与南北坐标（行）。
+367,版图,地形,TERRAIN,需刷新页面,黄河走向 · 第 18 格,节点坐标,TERRAIN.riverN.17.1,TERRAIN.riverN.$.$,2,该格的东西坐标（列）与南北坐标（行）。
+368,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 1 格,节点坐标,TERRAIN.riverS.0.0,TERRAIN.riverS.$.$,2,该格的东西坐标（列）与南北坐标（行）。
+369,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 1 格,节点坐标,TERRAIN.riverS.0.1,TERRAIN.riverS.$.$,11,该格的东西坐标（列）与南北坐标（行）。
+370,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 2 格,节点坐标,TERRAIN.riverS.1.0,TERRAIN.riverS.$.$,3,该格的东西坐标（列）与南北坐标（行）。
+371,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 2 格,节点坐标,TERRAIN.riverS.1.1,TERRAIN.riverS.$.$,11,该格的东西坐标（列）与南北坐标（行）。
+372,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 3 格,节点坐标,TERRAIN.riverS.2.0,TERRAIN.riverS.$.$,4,该格的东西坐标（列）与南北坐标（行）。
+373,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 3 格,节点坐标,TERRAIN.riverS.2.1,TERRAIN.riverS.$.$,10,该格的东西坐标（列）与南北坐标（行）。
+374,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 4 格,节点坐标,TERRAIN.riverS.3.0,TERRAIN.riverS.$.$,5,该格的东西坐标（列）与南北坐标（行）。
+375,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 4 格,节点坐标,TERRAIN.riverS.3.1,TERRAIN.riverS.$.$,10,该格的东西坐标（列）与南北坐标（行）。
+376,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 5 格,节点坐标,TERRAIN.riverS.4.0,TERRAIN.riverS.$.$,6,该格的东西坐标（列）与南北坐标（行）。
+377,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 5 格,节点坐标,TERRAIN.riverS.4.1,TERRAIN.riverS.$.$,10,该格的东西坐标（列）与南北坐标（行）。
+378,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 6 格,节点坐标,TERRAIN.riverS.5.0,TERRAIN.riverS.$.$,7,该格的东西坐标（列）与南北坐标（行）。
+379,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 6 格,节点坐标,TERRAIN.riverS.5.1,TERRAIN.riverS.$.$,10,该格的东西坐标（列）与南北坐标（行）。
+380,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 7 格,节点坐标,TERRAIN.riverS.6.0,TERRAIN.riverS.$.$,8,该格的东西坐标（列）与南北坐标（行）。
+381,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 7 格,节点坐标,TERRAIN.riverS.6.1,TERRAIN.riverS.$.$,10,该格的东西坐标（列）与南北坐标（行）。
+382,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 8 格,节点坐标,TERRAIN.riverS.7.0,TERRAIN.riverS.$.$,9,该格的东西坐标（列）与南北坐标（行）。
+383,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 8 格,节点坐标,TERRAIN.riverS.7.1,TERRAIN.riverS.$.$,10,该格的东西坐标（列）与南北坐标（行）。
+384,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 9 格,节点坐标,TERRAIN.riverS.8.0,TERRAIN.riverS.$.$,10,该格的东西坐标（列）与南北坐标（行）。
+385,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 9 格,节点坐标,TERRAIN.riverS.8.1,TERRAIN.riverS.$.$,11,该格的东西坐标（列）与南北坐标（行）。
+386,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 10 格,节点坐标,TERRAIN.riverS.9.0,TERRAIN.riverS.$.$,11,该格的东西坐标（列）与南北坐标（行）。
+387,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 10 格,节点坐标,TERRAIN.riverS.9.1,TERRAIN.riverS.$.$,11,该格的东西坐标（列）与南北坐标（行）。
+388,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 11 格,节点坐标,TERRAIN.riverS.10.0,TERRAIN.riverS.$.$,12,该格的东西坐标（列）与南北坐标（行）。
+389,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 11 格,节点坐标,TERRAIN.riverS.10.1,TERRAIN.riverS.$.$,11,该格的东西坐标（列）与南北坐标（行）。
+390,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 12 格,节点坐标,TERRAIN.riverS.11.0,TERRAIN.riverS.$.$,13,该格的东西坐标（列）与南北坐标（行）。
+391,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 12 格,节点坐标,TERRAIN.riverS.11.1,TERRAIN.riverS.$.$,11,该格的东西坐标（列）与南北坐标（行）。
+392,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 13 格,节点坐标,TERRAIN.riverS.12.0,TERRAIN.riverS.$.$,14,该格的东西坐标（列）与南北坐标（行）。
+393,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 13 格,节点坐标,TERRAIN.riverS.12.1,TERRAIN.riverS.$.$,10,该格的东西坐标（列）与南北坐标（行）。
+394,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 14 格,节点坐标,TERRAIN.riverS.13.0,TERRAIN.riverS.$.$,15,该格的东西坐标（列）与南北坐标（行）。
+395,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 14 格,节点坐标,TERRAIN.riverS.13.1,TERRAIN.riverS.$.$,9,该格的东西坐标（列）与南北坐标（行）。
+396,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 15 格,节点坐标,TERRAIN.riverS.14.0,TERRAIN.riverS.$.$,16,该格的东西坐标（列）与南北坐标（行）。
+397,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 15 格,节点坐标,TERRAIN.riverS.14.1,TERRAIN.riverS.$.$,9,该格的东西坐标（列）与南北坐标（行）。
+398,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 16 格,节点坐标,TERRAIN.riverS.15.0,TERRAIN.riverS.$.$,17,该格的东西坐标（列）与南北坐标（行）。
+399,版图,地形,TERRAIN,需刷新页面,长江走向 · 第 16 格,节点坐标,TERRAIN.riverS.15.1,TERRAIN.riverS.$.$,9,该格的东西坐标（列）与南北坐标（行）。
+400,版图,地形,TERRAIN,需刷新页面,北境山脉 · 第 1 格,节点坐标,TERRAIN.mountN.0.0,TERRAIN.mountN.$.$,6,该格的东西坐标（列）与南北坐标（行）。
+401,版图,地形,TERRAIN,需刷新页面,北境山脉 · 第 1 格,节点坐标,TERRAIN.mountN.0.1,TERRAIN.mountN.$.$,0,该格的东西坐标（列）与南北坐标（行）。
+402,版图,地形,TERRAIN,需刷新页面,北境山脉 · 第 2 格,节点坐标,TERRAIN.mountN.1.0,TERRAIN.mountN.$.$,7,该格的东西坐标（列）与南北坐标（行）。
+403,版图,地形,TERRAIN,需刷新页面,北境山脉 · 第 2 格,节点坐标,TERRAIN.mountN.1.1,TERRAIN.mountN.$.$,0,该格的东西坐标（列）与南北坐标（行）。
+404,版图,地形,TERRAIN,需刷新页面,北境山脉 · 第 3 格,节点坐标,TERRAIN.mountN.2.0,TERRAIN.mountN.$.$,8,该格的东西坐标（列）与南北坐标（行）。
+405,版图,地形,TERRAIN,需刷新页面,北境山脉 · 第 3 格,节点坐标,TERRAIN.mountN.2.1,TERRAIN.mountN.$.$,0,该格的东西坐标（列）与南北坐标（行）。
+406,版图,地形,TERRAIN,需刷新页面,北境山脉 · 第 4 格,节点坐标,TERRAIN.mountN.3.0,TERRAIN.mountN.$.$,9,该格的东西坐标（列）与南北坐标（行）。
+407,版图,地形,TERRAIN,需刷新页面,北境山脉 · 第 4 格,节点坐标,TERRAIN.mountN.3.1,TERRAIN.mountN.$.$,0,该格的东西坐标（列）与南北坐标（行）。
+408,版图,地形,TERRAIN,需刷新页面,北境山脉 · 第 5 格,节点坐标,TERRAIN.mountN.4.0,TERRAIN.mountN.$.$,10,该格的东西坐标（列）与南北坐标（行）。
+409,版图,地形,TERRAIN,需刷新页面,北境山脉 · 第 5 格,节点坐标,TERRAIN.mountN.4.1,TERRAIN.mountN.$.$,0,该格的东西坐标（列）与南北坐标（行）。
+410,版图,地形,TERRAIN,需刷新页面,北境山脉 · 第 6 格,节点坐标,TERRAIN.mountN.5.0,TERRAIN.mountN.$.$,11,该格的东西坐标（列）与南北坐标（行）。
+411,版图,地形,TERRAIN,需刷新页面,北境山脉 · 第 6 格,节点坐标,TERRAIN.mountN.5.1,TERRAIN.mountN.$.$,0,该格的东西坐标（列）与南北坐标（行）。
+412,版图,地形,TERRAIN,需刷新页面,北境山脉 · 第 7 格,节点坐标,TERRAIN.mountN.6.0,TERRAIN.mountN.$.$,12,该格的东西坐标（列）与南北坐标（行）。
+413,版图,地形,TERRAIN,需刷新页面,北境山脉 · 第 7 格,节点坐标,TERRAIN.mountN.6.1,TERRAIN.mountN.$.$,0,该格的东西坐标（列）与南北坐标（行）。
+414,版图,地形,TERRAIN,需刷新页面,北境山脉 · 第 8 格,节点坐标,TERRAIN.mountN.7.0,TERRAIN.mountN.$.$,13,该格的东西坐标（列）与南北坐标（行）。
+415,版图,地形,TERRAIN,需刷新页面,北境山脉 · 第 8 格,节点坐标,TERRAIN.mountN.7.1,TERRAIN.mountN.$.$,0,该格的东西坐标（列）与南北坐标（行）。
+416,版图,地形,TERRAIN,需刷新页面,北境山脉 · 第 9 格,节点坐标,TERRAIN.mountN.8.0,TERRAIN.mountN.$.$,14,该格的东西坐标（列）与南北坐标（行）。
+417,版图,地形,TERRAIN,需刷新页面,北境山脉 · 第 9 格,节点坐标,TERRAIN.mountN.8.1,TERRAIN.mountN.$.$,1,该格的东西坐标（列）与南北坐标（行）。
+418,版图,地形,TERRAIN,需刷新页面,秦岭山脉 · 第 1 格,节点坐标,TERRAIN.mountW.0.0,TERRAIN.mountW.$.$,0,该格的东西坐标（列）与南北坐标（行）。
+419,版图,地形,TERRAIN,需刷新页面,秦岭山脉 · 第 1 格,节点坐标,TERRAIN.mountW.0.1,TERRAIN.mountW.$.$,1,该格的东西坐标（列）与南北坐标（行）。
+420,版图,地形,TERRAIN,需刷新页面,秦岭山脉 · 第 2 格,节点坐标,TERRAIN.mountW.1.0,TERRAIN.mountW.$.$,1,该格的东西坐标（列）与南北坐标（行）。
+421,版图,地形,TERRAIN,需刷新页面,秦岭山脉 · 第 2 格,节点坐标,TERRAIN.mountW.1.1,TERRAIN.mountW.$.$,1,该格的东西坐标（列）与南北坐标（行）。
+422,版图,地形,TERRAIN,需刷新页面,秦岭山脉 · 第 3 格,节点坐标,TERRAIN.mountW.2.0,TERRAIN.mountW.$.$,1,该格的东西坐标（列）与南北坐标（行）。
+423,版图,地形,TERRAIN,需刷新页面,秦岭山脉 · 第 3 格,节点坐标,TERRAIN.mountW.2.1,TERRAIN.mountW.$.$,3,该格的东西坐标（列）与南北坐标（行）。
+424,版图,地形,TERRAIN,需刷新页面,秦岭山脉 · 第 4 格,节点坐标,TERRAIN.mountW.3.0,TERRAIN.mountW.$.$,1,该格的东西坐标（列）与南北坐标（行）。
+425,版图,地形,TERRAIN,需刷新页面,秦岭山脉 · 第 4 格,节点坐标,TERRAIN.mountW.3.1,TERRAIN.mountW.$.$,5,该格的东西坐标（列）与南北坐标（行）。
+426,版图,地形,TERRAIN,需刷新页面,秦岭山脉 · 第 5 格,节点坐标,TERRAIN.mountW.4.0,TERRAIN.mountW.$.$,2,该格的东西坐标（列）与南北坐标（行）。
+427,版图,地形,TERRAIN,需刷新页面,秦岭山脉 · 第 5 格,节点坐标,TERRAIN.mountW.4.1,TERRAIN.mountW.$.$,5,该格的东西坐标（列）与南北坐标（行）。
+428,版图,地形,TERRAIN,需刷新页面,秦岭山脉 · 第 6 格,节点坐标,TERRAIN.mountW.5.0,TERRAIN.mountW.$.$,4,该格的东西坐标（列）与南北坐标（行）。
+429,版图,地形,TERRAIN,需刷新页面,秦岭山脉 · 第 6 格,节点坐标,TERRAIN.mountW.5.1,TERRAIN.mountW.$.$,5,该格的东西坐标（列）与南北坐标（行）。
+430,版图,地形,TERRAIN,需刷新页面,秦岭山脉 · 第 7 格,节点坐标,TERRAIN.mountW.6.0,TERRAIN.mountW.$.$,5,该格的东西坐标（列）与南北坐标（行）。
+431,版图,地形,TERRAIN,需刷新页面,秦岭山脉 · 第 7 格,节点坐标,TERRAIN.mountW.6.1,TERRAIN.mountW.$.$,5,该格的东西坐标（列）与南北坐标（行）。
+432,版图,地形,TERRAIN,需刷新页面,秦岭山脉 · 第 8 格,节点坐标,TERRAIN.mountW.7.0,TERRAIN.mountW.$.$,6,该格的东西坐标（列）与南北坐标（行）。
+433,版图,地形,TERRAIN,需刷新页面,秦岭山脉 · 第 8 格,节点坐标,TERRAIN.mountW.7.1,TERRAIN.mountW.$.$,5,该格的东西坐标（列）与南北坐标（行）。
+434,版图,地形,TERRAIN,需刷新页面,南境山脉 · 第 1 格,节点坐标,TERRAIN.mountS.0.0,TERRAIN.mountS.$.$,4,该格的东西坐标（列）与南北坐标（行）。
+435,版图,地形,TERRAIN,需刷新页面,南境山脉 · 第 1 格,节点坐标,TERRAIN.mountS.0.1,TERRAIN.mountS.$.$,8,该格的东西坐标（列）与南北坐标（行）。
+436,版图,地形,TERRAIN,需刷新页面,南境山脉 · 第 2 格,节点坐标,TERRAIN.mountS.1.0,TERRAIN.mountS.$.$,5,该格的东西坐标（列）与南北坐标（行）。
+437,版图,地形,TERRAIN,需刷新页面,南境山脉 · 第 2 格,节点坐标,TERRAIN.mountS.1.1,TERRAIN.mountS.$.$,8,该格的东西坐标（列）与南北坐标（行）。
+438,版图,地形,TERRAIN,需刷新页面,南境山脉 · 第 3 格,节点坐标,TERRAIN.mountS.2.0,TERRAIN.mountS.$.$,6,该格的东西坐标（列）与南北坐标（行）。
+439,版图,地形,TERRAIN,需刷新页面,南境山脉 · 第 3 格,节点坐标,TERRAIN.mountS.2.1,TERRAIN.mountS.$.$,8,该格的东西坐标（列）与南北坐标（行）。
+440,版图,地形,TERRAIN,需刷新页面,森林 · 第 1 格,节点坐标,TERRAIN.forest.0.0,TERRAIN.forest.$.$,7,该格的东西坐标（列）与南北坐标（行）。
+441,版图,地形,TERRAIN,需刷新页面,森林 · 第 1 格,节点坐标,TERRAIN.forest.0.1,TERRAIN.forest.$.$,6,该格的东西坐标（列）与南北坐标（行）。
+442,版图,地形,TERRAIN,需刷新页面,森林 · 第 2 格,节点坐标,TERRAIN.forest.1.0,TERRAIN.forest.$.$,8,该格的东西坐标（列）与南北坐标（行）。
+443,版图,地形,TERRAIN,需刷新页面,森林 · 第 2 格,节点坐标,TERRAIN.forest.1.1,TERRAIN.forest.$.$,7,该格的东西坐标（列）与南北坐标（行）。
+444,版图,地形,TERRAIN,需刷新页面,森林 · 第 3 格,节点坐标,TERRAIN.forest.2.0,TERRAIN.forest.$.$,11,该格的东西坐标（列）与南北坐标（行）。
+445,版图,地形,TERRAIN,需刷新页面,森林 · 第 3 格,节点坐标,TERRAIN.forest.2.1,TERRAIN.forest.$.$,6,该格的东西坐标（列）与南北坐标（行）。
+446,版图,地形,TERRAIN,需刷新页面,森林 · 第 4 格,节点坐标,TERRAIN.forest.3.0,TERRAIN.forest.$.$,12,该格的东西坐标（列）与南北坐标（行）。
+447,版图,地形,TERRAIN,需刷新页面,森林 · 第 4 格,节点坐标,TERRAIN.forest.3.1,TERRAIN.forest.$.$,7,该格的东西坐标（列）与南北坐标（行）。
+448,版图,地形,TERRAIN,需刷新页面,森林 · 第 5 格,节点坐标,TERRAIN.forest.4.0,TERRAIN.forest.$.$,13,该格的东西坐标（列）与南北坐标（行）。
+449,版图,地形,TERRAIN,需刷新页面,森林 · 第 5 格,节点坐标,TERRAIN.forest.4.1,TERRAIN.forest.$.$,6,该格的东西坐标（列）与南北坐标（行）。
+450,版图,地形,TERRAIN,需刷新页面,森林 · 第 6 格,节点坐标,TERRAIN.forest.5.0,TERRAIN.forest.$.$,9,该格的东西坐标（列）与南北坐标（行）。
+451,版图,地形,TERRAIN,需刷新页面,森林 · 第 6 格,节点坐标,TERRAIN.forest.5.1,TERRAIN.forest.$.$,8,该格的东西坐标（列）与南北坐标（行）。
+452,版图,地形,TERRAIN,需刷新页面,森林 · 第 7 格,节点坐标,TERRAIN.forest.6.0,TERRAIN.forest.$.$,11,该格的东西坐标（列）与南北坐标（行）。
+453,版图,地形,TERRAIN,需刷新页面,森林 · 第 7 格,节点坐标,TERRAIN.forest.6.1,TERRAIN.forest.$.$,8,该格的东西坐标（列）与南北坐标（行）。
+454,版图,地形,TERRAIN,需刷新页面,森林 · 第 8 格,节点坐标,TERRAIN.forest.7.0,TERRAIN.forest.$.$,14,该格的东西坐标（列）与南北坐标（行）。
+455,版图,地形,TERRAIN,需刷新页面,森林 · 第 8 格,节点坐标,TERRAIN.forest.7.1,TERRAIN.forest.$.$,6,该格的东西坐标（列）与南北坐标（行）。
+456,版图,地形,TERRAIN,需刷新页面,森林 · 第 9 格,节点坐标,TERRAIN.forest.8.0,TERRAIN.forest.$.$,16,该格的东西坐标（列）与南北坐标（行）。
+457,版图,地形,TERRAIN,需刷新页面,森林 · 第 9 格,节点坐标,TERRAIN.forest.8.1,TERRAIN.forest.$.$,9,该格的东西坐标（列）与南北坐标（行）。
+458,版图,地形,TERRAIN,需刷新页面,森林 · 第 10 格,节点坐标,TERRAIN.forest.9.0,TERRAIN.forest.$.$,2,该格的东西坐标（列）与南北坐标（行）。
+459,版图,地形,TERRAIN,需刷新页面,森林 · 第 10 格,节点坐标,TERRAIN.forest.9.1,TERRAIN.forest.$.$,7,该格的东西坐标（列）与南北坐标（行）。
+460,版图,地形,TERRAIN,需刷新页面,森林 · 第 11 格,节点坐标,TERRAIN.forest.10.0,TERRAIN.forest.$.$,4,该格的东西坐标（列）与南北坐标（行）。
+461,版图,地形,TERRAIN,需刷新页面,森林 · 第 11 格,节点坐标,TERRAIN.forest.10.1,TERRAIN.forest.$.$,2,该格的东西坐标（列）与南北坐标（行）。
+462,版图,地形,TERRAIN,需刷新页面,森林 · 第 12 格,节点坐标,TERRAIN.forest.11.0,TERRAIN.forest.$.$,12,该格的东西坐标（列）与南北坐标（行）。
+463,版图,地形,TERRAIN,需刷新页面,森林 · 第 12 格,节点坐标,TERRAIN.forest.11.1,TERRAIN.forest.$.$,1,该格的东西坐标（列）与南北坐标（行）。
+464,版图,地形,TERRAIN,需刷新页面,森林 · 第 13 格,节点坐标,TERRAIN.forest.12.0,TERRAIN.forest.$.$,3,该格的东西坐标（列）与南北坐标（行）。
+465,版图,地形,TERRAIN,需刷新页面,森林 · 第 13 格,节点坐标,TERRAIN.forest.12.1,TERRAIN.forest.$.$,7,该格的东西坐标（列）与南北坐标（行）。
+466,版图,地形,TERRAIN,需刷新页面,森林 · 第 14 格,节点坐标,TERRAIN.forest.13.0,TERRAIN.forest.$.$,10,该格的东西坐标（列）与南北坐标（行）。
+467,版图,地形,TERRAIN,需刷新页面,森林 · 第 14 格,节点坐标,TERRAIN.forest.13.1,TERRAIN.forest.$.$,6,该格的东西坐标（列）与南北坐标（行）。
+468,版图,地形,TERRAIN,需刷新页面,森林 · 第 15 格,节点坐标,TERRAIN.forest.14.0,TERRAIN.forest.$.$,13,该格的东西坐标（列）与南北坐标（行）。
+469,版图,地形,TERRAIN,需刷新页面,森林 · 第 15 格,节点坐标,TERRAIN.forest.14.1,TERRAIN.forest.$.$,11,该格的东西坐标（列）与南北坐标（行）。
+470,版图,地形,TERRAIN,需刷新页面,森林 · 第 16 格,节点坐标,TERRAIN.forest.15.0,TERRAIN.forest.$.$,14,该格的东西坐标（列）与南北坐标（行）。
+471,版图,地形,TERRAIN,需刷新页面,森林 · 第 16 格,节点坐标,TERRAIN.forest.15.1,TERRAIN.forest.$.$,11,该格的东西坐标（列）与南北坐标（行）。
+472,版图,地形,TERRAIN,需刷新页面,森林 · 第 17 格,节点坐标,TERRAIN.forest.16.0,TERRAIN.forest.$.$,15,该格的东西坐标（列）与南北坐标（行）。
+473,版图,地形,TERRAIN,需刷新页面,森林 · 第 17 格,节点坐标,TERRAIN.forest.16.1,TERRAIN.forest.$.$,11,该格的东西坐标（列）与南北坐标（行）。
+474,版图,地形,TERRAIN,需刷新页面,森林 · 第 18 格,节点坐标,TERRAIN.forest.17.0,TERRAIN.forest.$.$,16,该格的东西坐标（列）与南北坐标（行）。
+475,版图,地形,TERRAIN,需刷新页面,森林 · 第 18 格,节点坐标,TERRAIN.forest.17.1,TERRAIN.forest.$.$,11,该格的东西坐标（列）与南北坐标（行）。
+476,版图,地形,TERRAIN,需刷新页面,森林 · 第 19 格,节点坐标,TERRAIN.forest.18.0,TERRAIN.forest.$.$,17,该格的东西坐标（列）与南北坐标（行）。
+477,版图,地形,TERRAIN,需刷新页面,森林 · 第 19 格,节点坐标,TERRAIN.forest.18.1,TERRAIN.forest.$.$,11,该格的东西坐标（列）与南北坐标（行）。
+478,版图,地形,TERRAIN,需刷新页面,—,地形随机盐 A,TERRAIN.hashA,TERRAIN.hashA,73856093,固定地形变体用的数值，保持默认即可。
+479,版图,地形,TERRAIN,需刷新页面,—,地形随机盐 B,TERRAIN.hashB,TERRAIN.hashB,19349663,固定地形变体用的数值，保持默认即可。
+480,势力,势力,FACTIONS,部分需刷新,魏,势力编号,FACTIONS.0.id,FACTIONS.$.id,wei,程序内部标识（wei / shu / wu），外交与存档都按它关联，勿改。
+481,势力,势力,FACTIONS,部分需刷新,魏,势力名,FACTIONS.0.name,FACTIONS.$.name,魏,界面显示的国号：魏 / 蜀 / 吴。
+482,势力,势力,FACTIONS,部分需刷新,魏,旗色,FACTIONS.0.color,FACTIONS.$.color,b,势力旗帜的配色。
+483,势力,势力,FACTIONS,部分需刷新,魏,默认玩家,FACTIONS.0.isPlayer,FACTIONS.$.isPlayer,开启,开启后默认由玩家操控这一方。
+484,势力,势力,FACTIONS,部分需刷新,蜀,势力编号,FACTIONS.1.id,FACTIONS.$.id,shu,程序内部标识（wei / shu / wu），外交与存档都按它关联，勿改。
+485,势力,势力,FACTIONS,部分需刷新,蜀,势力名,FACTIONS.1.name,FACTIONS.$.name,蜀,界面显示的国号：魏 / 蜀 / 吴。
+486,势力,势力,FACTIONS,部分需刷新,蜀,旗色,FACTIONS.1.color,FACTIONS.$.color,a,势力旗帜的配色。
+487,势力,势力,FACTIONS,部分需刷新,蜀,默认玩家,FACTIONS.1.isPlayer,FACTIONS.$.isPlayer,关闭,开启后默认由玩家操控这一方。
+488,势力,势力,FACTIONS,部分需刷新,吴,势力编号,FACTIONS.2.id,FACTIONS.$.id,wu,程序内部标识（wei / shu / wu），外交与存档都按它关联，勿改。
+489,势力,势力,FACTIONS,部分需刷新,吴,势力名,FACTIONS.2.name,FACTIONS.$.name,吴,界面显示的国号：魏 / 蜀 / 吴。
+490,势力,势力,FACTIONS,部分需刷新,吴,旗色,FACTIONS.2.color,FACTIONS.$.color,7,势力旗帜的配色。
+491,势力,势力,FACTIONS,部分需刷新,吴,默认玩家,FACTIONS.2.isPlayer,FACTIONS.$.isPlayer,关闭,开启后默认由玩家操控这一方。
+492,势力,开局设置,STARTING,重新开局生效,—,开局日,STARTING.day,STARTING.day,1,新开一局从第几日算起。
+493,势力,开局设置,STARTING,重新开局生效,—,开局速度,STARTING.speed,STARTING.speed,1,1 为常速、2 为二倍速、4 为四倍速。
+494,势力,开局设置,STARTING,重新开局生效,—,开局暂停,STARTING.paused,STARTING.paused,关闭,开启后新开局先处于暂停状态。
+495,势力,开局设置,STARTING,重新开局生效,—,存档版本,STARTING.stateVersion,STARTING.stateVersion,5,存档结构版本号，只有结构变更才增加，调参勿改。
+496,势力,开局设置,STARTING,重新开局生效,—,初始政令点,STARTING.decreePoints,STARTING.decreePoints,10,新开局时的政令点。
+497,势力,开局设置,STARTING,重新开局生效,—,政令恢复起算日,STARTING.lastDecreeDay,STARTING.lastDecreeDay,1,上次恢复政令点的日期，通常保持 1。
+498,势力,开局设置,STARTING,重新开局生效,—,初始民心,STARTING.morale,STARTING.morale,70,新开局时各城的民心（0–100）。
+499,势力,开局设置,STARTING,重新开局生效,—,关隘初始驻军,STARTING.passGarrison,STARTING.passGarrison,6000,开局时中立关隘里的守军。
+500,势力,开局设置,STARTING,重新开局生效,—,税率基准,STARTING.taxBaseRate,STARTING.taxBaseRate,10,税率为这一档时税赋系数记作 1.0，默认 10%。
+501,势力,霸业里程碑,MILESTONES,即时生效,夺取虎牢关,里程碑编号,MILESTONES.0.id,MILESTONES.$.id,take_hulao,程序内部标识。
+502,势力,霸业里程碑,MILESTONES,即时生效,夺取虎牢关,目标描述,MILESTONES.0.text,MILESTONES.$.text,夺取虎牢关,达成时展示的目标文案。
+503,势力,霸业里程碑,MILESTONES,即时生效,夺取虎牢关,达成方式,MILESTONES.0.kind,MILESTONES.$.kind,pass,判定达成的方式：夺关 / 招将 / 守城 / 控城。
+504,势力,霸业里程碑,MILESTONES,即时生效,夺取虎牢关,目标,MILESTONES.0.target,MILESTONES.$.target,hulao,夺关类填关隘编号，控城类填城池数量。
+505,势力,霸业里程碑,MILESTONES,即时生效,夺取虎牢关,奖励金币,MILESTONES.0.reward.gold,MILESTONES.$.reward.gold,800,奖励的金币，直接入势力账本。
+506,势力,霸业里程碑,MILESTONES,即时生效,夺取虎牢关,奖励政令点,MILESTONES.0.reward.decree,MILESTONES.$.reward.decree,1,奖励的政令点，受政令上限夹取。
+507,势力,霸业里程碑,MILESTONES,即时生效,招揽第一名将,里程碑编号,MILESTONES.1.id,MILESTONES.$.id,first_general,程序内部标识。
+508,势力,霸业里程碑,MILESTONES,即时生效,招揽第一名将,目标描述,MILESTONES.1.text,MILESTONES.$.text,招揽第一名将,达成时展示的目标文案。
+509,势力,霸业里程碑,MILESTONES,即时生效,招揽第一名将,达成方式,MILESTONES.1.kind,MILESTONES.$.kind,general,判定达成的方式：夺关 / 招将 / 守城 / 控城。
+510,势力,霸业里程碑,MILESTONES,即时生效,招揽第一名将,奖励金币,MILESTONES.1.reward.gold,MILESTONES.$.reward.gold,500,奖励的金币，直接入势力账本。
+511,势力,霸业里程碑,MILESTONES,即时生效,守住一次进攻,里程碑编号,MILESTONES.2.id,MILESTONES.$.id,hold_attack,程序内部标识。
+512,势力,霸业里程碑,MILESTONES,即时生效,守住一次进攻,目标描述,MILESTONES.2.text,MILESTONES.$.text,守住一次进攻,达成时展示的目标文案。
+513,势力,霸业里程碑,MILESTONES,即时生效,守住一次进攻,达成方式,MILESTONES.2.kind,MILESTONES.$.kind,defendHold,判定达成的方式：夺关 / 招将 / 守城 / 控城。
+514,势力,霸业里程碑,MILESTONES,即时生效,守住一次进攻,奖励金币,MILESTONES.2.reward.gold,MILESTONES.$.reward.gold,600,奖励的金币，直接入势力账本。
+515,势力,霸业里程碑,MILESTONES,即时生效,守住一次进攻,奖励政令点,MILESTONES.2.reward.decree,MILESTONES.$.reward.decree,1,奖励的政令点，受政令上限夹取。
+516,势力,霸业里程碑,MILESTONES,即时生效,控制五座城池,里程碑编号,MILESTONES.3.id,MILESTONES.$.id,five_cities,程序内部标识。
+517,势力,霸业里程碑,MILESTONES,即时生效,控制五座城池,目标描述,MILESTONES.3.text,MILESTONES.$.text,控制五座城池,达成时展示的目标文案。
+518,势力,霸业里程碑,MILESTONES,即时生效,控制五座城池,达成方式,MILESTONES.3.kind,MILESTONES.$.kind,cityCount,判定达成的方式：夺关 / 招将 / 守城 / 控城。
+519,势力,霸业里程碑,MILESTONES,即时生效,控制五座城池,目标,MILESTONES.3.target,MILESTONES.$.target,5,夺关类填关隘编号，控城类填城池数量。
+520,势力,霸业里程碑,MILESTONES,即时生效,控制五座城池,奖励金币,MILESTONES.3.reward.gold,MILESTONES.$.reward.gold,1000,奖励的金币，直接入势力账本。
+521,势力,霸业里程碑,MILESTONES,即时生效,控制五座城池,奖励政令点,MILESTONES.3.reward.decree,MILESTONES.$.reward.decree,2,奖励的政令点，受政令上限夹取。
+522,势力,胜负,VICTORY,即时生效,—,期限判定日,VICTORY.dayLimit,VICTORY.dayLimit,365,到第 N 日仍未分胜负时按城池数判定，填 0 为关闭。
+523,势力,胜负,VICTORY,即时生效,—,全图城池数,VICTORY.totalCities,VICTORY.totalCities,18,占领全部城池即一统天下，通常等于城池数量。
+524,人才,武将池,GENERALS,重新开局生效,曹操,武将编号,GENERALS.0.id,GENERALS.$.id,caocao,程序内部标识，特技与立绘都按它关联。
+525,人才,武将池,GENERALS,重新开局生效,曹操,姓名,GENERALS.0.name,GENERALS.$.name,曹操,武将的姓名。
+526,人才,武将池,GENERALS,重新开局生效,曹操,头像样式,GENERALS.0.spriteKey,GENERALS.$.spriteKey,caocao,使用的像素头像：专属名（如 caocao）或通用 general。
+527,人才,武将池,GENERALS,重新开局生效,曹操,所属势力,GENERALS.0.faction,GENERALS.$.faction,wei,魏 / 蜀 / 吴，或「在野」。
+528,人才,武将池,GENERALS,重新开局生效,曹操,身份称号,GENERALS.0.role,GENERALS.$.role,霸主,图鉴中的身份称号，如名将、谋臣、君主。
+529,人才,武将池,GENERALS,重新开局生效,曹操,身份类型,GENERALS.0.kind,GENERALS.$.kind,lord,君主不出任三职；文臣武将影响配色与职务推荐。
+530,人才,武将池,GENERALS,重新开局生效,曹操,兵器,GENERALS.0.weapon,GENERALS.$.weapon,倚天剑,展示用的兵器名称。
+531,人才,武将池,GENERALS,重新开局生效,曹操,武力,GENERALS.0.force,GENERALS.$.force,72,五维之一：指挥时提升攻方战力。
+532,人才,武将池,GENERALS,重新开局生效,曹操,统御,GENERALS.0.command,GENERALS.$.command,96,五维之一：影响带兵上限、攻防战力与解围。
+533,人才,武将池,GENERALS,重新开局生效,曹操,智力,GENERALS.0.intelligence,GENERALS.$.intelligence,90,五维之一：军师影响贤策采纳与科技研发。
+534,人才,武将池,GENERALS,重新开局生效,曹操,政治,GENERALS.0.politics,GENERALS.$.politics,94,五维之一：太守影响金币、粮草与开发加成。
+535,人才,武将池,GENERALS,重新开局生效,曹操,魅力,GENERALS.0.charm,GENERALS.$.charm,96,五维之一：影响登用成功率与征兵上限。
+536,人才,武将池,GENERALS,重新开局生效,曹操,特技,GENERALS.0.skill,GENERALS.$.skill,统略,必须取自「特技目录」，例如 武勇、神算、统略。
+537,人才,武将池,GENERALS,重新开局生效,曹操,初始忠诚,GENERALS.0.loyalty,GENERALS.$.loyalty,100,0–100，越低越容易被登用或挖角。
+538,人才,武将池,GENERALS,重新开局生效,曹操,年龄,GENERALS.0.age,GENERALS.$.age,45,武将年龄，展示用。
+539,人才,武将池,GENERALS,重新开局生效,曹操,相性势力,GENERALS.0.compat,GENERALS.$.compat,wei,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+540,人才,武将池,GENERALS,重新开局生效,曹操,滞留地,GENERALS.0.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+541,人才,武将池,GENERALS,重新开局生效,司马懿,武将编号,GENERALS.1.id,GENERALS.$.id,simayi,程序内部标识，特技与立绘都按它关联。
+542,人才,武将池,GENERALS,重新开局生效,司马懿,姓名,GENERALS.1.name,GENERALS.$.name,司马懿,武将的姓名。
+543,人才,武将池,GENERALS,重新开局生效,司马懿,头像样式,GENERALS.1.spriteKey,GENERALS.$.spriteKey,simayi,使用的像素头像：专属名（如 caocao）或通用 general。
+544,人才,武将池,GENERALS,重新开局生效,司马懿,所属势力,GENERALS.1.faction,GENERALS.$.faction,wei,魏 / 蜀 / 吴，或「在野」。
+545,人才,武将池,GENERALS,重新开局生效,司马懿,身份称号,GENERALS.1.role,GENERALS.$.role,谋臣,图鉴中的身份称号，如名将、谋臣、君主。
+546,人才,武将池,GENERALS,重新开局生效,司马懿,身份类型,GENERALS.1.kind,GENERALS.$.kind,civil,君主不出任三职；文臣武将影响配色与职务推荐。
+547,人才,武将池,GENERALS,重新开局生效,司马懿,兵器,GENERALS.1.weapon,GENERALS.$.weapon,羽扇,展示用的兵器名称。
+548,人才,武将池,GENERALS,重新开局生效,司马懿,武力,GENERALS.1.force,GENERALS.$.force,40,五维之一：指挥时提升攻方战力。
+549,人才,武将池,GENERALS,重新开局生效,司马懿,统御,GENERALS.1.command,GENERALS.$.command,84,五维之一：影响带兵上限、攻防战力与解围。
+550,人才,武将池,GENERALS,重新开局生效,司马懿,智力,GENERALS.1.intelligence,GENERALS.$.intelligence,98,五维之一：军师影响贤策采纳与科技研发。
+551,人才,武将池,GENERALS,重新开局生效,司马懿,政治,GENERALS.1.politics,GENERALS.$.politics,92,五维之一：太守影响金币、粮草与开发加成。
+552,人才,武将池,GENERALS,重新开局生效,司马懿,魅力,GENERALS.1.charm,GENERALS.$.charm,78,五维之一：影响登用成功率与征兵上限。
+553,人才,武将池,GENERALS,重新开局生效,司马懿,特技,GENERALS.1.skill,GENERALS.$.skill,神算,必须取自「特技目录」，例如 武勇、神算、统略。
+554,人才,武将池,GENERALS,重新开局生效,司马懿,初始忠诚,GENERALS.1.loyalty,GENERALS.$.loyalty,82,0–100，越低越容易被登用或挖角。
+555,人才,武将池,GENERALS,重新开局生效,司马懿,年龄,GENERALS.1.age,GENERALS.$.age,21,武将年龄，展示用。
+556,人才,武将池,GENERALS,重新开局生效,司马懿,相性势力,GENERALS.1.compat,GENERALS.$.compat,wei,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+557,人才,武将池,GENERALS,重新开局生效,司马懿,滞留地,GENERALS.1.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+558,人才,武将池,GENERALS,重新开局生效,夏侯惇,武将编号,GENERALS.2.id,GENERALS.$.id,xiahoudun,程序内部标识，特技与立绘都按它关联。
+559,人才,武将池,GENERALS,重新开局生效,夏侯惇,姓名,GENERALS.2.name,GENERALS.$.name,夏侯惇,武将的姓名。
+560,人才,武将池,GENERALS,重新开局生效,夏侯惇,头像样式,GENERALS.2.spriteKey,GENERALS.$.spriteKey,xiahoudun,使用的像素头像：专属名（如 caocao）或通用 general。
+561,人才,武将池,GENERALS,重新开局生效,夏侯惇,所属势力,GENERALS.2.faction,GENERALS.$.faction,wei,魏 / 蜀 / 吴，或「在野」。
+562,人才,武将池,GENERALS,重新开局生效,夏侯惇,身份称号,GENERALS.2.role,GENERALS.$.role,猛将,图鉴中的身份称号，如名将、谋臣、君主。
+563,人才,武将池,GENERALS,重新开局生效,夏侯惇,身份类型,GENERALS.2.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+564,人才,武将池,GENERALS,重新开局生效,夏侯惇,兵器,GENERALS.2.weapon,GENERALS.$.weapon,长枪,展示用的兵器名称。
+565,人才,武将池,GENERALS,重新开局生效,夏侯惇,武力,GENERALS.2.force,GENERALS.$.force,90,五维之一：指挥时提升攻方战力。
+566,人才,武将池,GENERALS,重新开局生效,夏侯惇,统御,GENERALS.2.command,GENERALS.$.command,80,五维之一：影响带兵上限、攻防战力与解围。
+567,人才,武将池,GENERALS,重新开局生效,夏侯惇,智力,GENERALS.2.intelligence,GENERALS.$.intelligence,55,五维之一：军师影响贤策采纳与科技研发。
+568,人才,武将池,GENERALS,重新开局生效,夏侯惇,政治,GENERALS.2.politics,GENERALS.$.politics,55,五维之一：太守影响金币、粮草与开发加成。
+569,人才,武将池,GENERALS,重新开局生效,夏侯惇,魅力,GENERALS.2.charm,GENERALS.$.charm,70,五维之一：影响登用成功率与征兵上限。
+570,人才,武将池,GENERALS,重新开局生效,夏侯惇,特技,GENERALS.2.skill,GENERALS.$.skill,武勇,必须取自「特技目录」，例如 武勇、神算、统略。
+571,人才,武将池,GENERALS,重新开局生效,夏侯惇,初始忠诚,GENERALS.2.loyalty,GENERALS.$.loyalty,95,0–100，越低越容易被登用或挖角。
+572,人才,武将池,GENERALS,重新开局生效,夏侯惇,年龄,GENERALS.2.age,GENERALS.$.age,45,武将年龄，展示用。
+573,人才,武将池,GENERALS,重新开局生效,夏侯惇,相性势力,GENERALS.2.compat,GENERALS.$.compat,wei,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+574,人才,武将池,GENERALS,重新开局生效,夏侯惇,滞留地,GENERALS.2.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+575,人才,武将池,GENERALS,重新开局生效,张辽,武将编号,GENERALS.3.id,GENERALS.$.id,zhangliao,程序内部标识，特技与立绘都按它关联。
+576,人才,武将池,GENERALS,重新开局生效,张辽,姓名,GENERALS.3.name,GENERALS.$.name,张辽,武将的姓名。
+577,人才,武将池,GENERALS,重新开局生效,张辽,头像样式,GENERALS.3.spriteKey,GENERALS.$.spriteKey,zhangliao,使用的像素头像：专属名（如 caocao）或通用 general。
+578,人才,武将池,GENERALS,重新开局生效,张辽,所属势力,GENERALS.3.faction,GENERALS.$.faction,wei,魏 / 蜀 / 吴，或「在野」。
+579,人才,武将池,GENERALS,重新开局生效,张辽,身份称号,GENERALS.3.role,GENERALS.$.role,名将,图鉴中的身份称号，如名将、谋臣、君主。
+580,人才,武将池,GENERALS,重新开局生效,张辽,身份类型,GENERALS.3.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+581,人才,武将池,GENERALS,重新开局生效,张辽,兵器,GENERALS.3.weapon,GENERALS.$.weapon,钩镰刀,展示用的兵器名称。
+582,人才,武将池,GENERALS,重新开局生效,张辽,武力,GENERALS.3.force,GENERALS.$.force,88,五维之一：指挥时提升攻方战力。
+583,人才,武将池,GENERALS,重新开局生效,张辽,统御,GENERALS.3.command,GENERALS.$.command,89,五维之一：影响带兵上限、攻防战力与解围。
+584,人才,武将池,GENERALS,重新开局生效,张辽,智力,GENERALS.3.intelligence,GENERALS.$.intelligence,68,五维之一：军师影响贤策采纳与科技研发。
+585,人才,武将池,GENERALS,重新开局生效,张辽,政治,GENERALS.3.politics,GENERALS.$.politics,50,五维之一：太守影响金币、粮草与开发加成。
+586,人才,武将池,GENERALS,重新开局生效,张辽,魅力,GENERALS.3.charm,GENERALS.$.charm,76,五维之一：影响登用成功率与征兵上限。
+587,人才,武将池,GENERALS,重新开局生效,张辽,特技,GENERALS.3.skill,GENERALS.$.skill,武勇,必须取自「特技目录」，例如 武勇、神算、统略。
+588,人才,武将池,GENERALS,重新开局生效,张辽,初始忠诚,GENERALS.3.loyalty,GENERALS.$.loyalty,90,0–100，越低越容易被登用或挖角。
+589,人才,武将池,GENERALS,重新开局生效,张辽,年龄,GENERALS.3.age,GENERALS.$.age,32,武将年龄，展示用。
+590,人才,武将池,GENERALS,重新开局生效,张辽,相性势力,GENERALS.3.compat,GENERALS.$.compat,wei,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+591,人才,武将池,GENERALS,重新开局生效,张辽,滞留地,GENERALS.3.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+592,人才,武将池,GENERALS,重新开局生效,夏侯渊,武将编号,GENERALS.4.id,GENERALS.$.id,xiahouyuan,程序内部标识，特技与立绘都按它关联。
+593,人才,武将池,GENERALS,重新开局生效,夏侯渊,姓名,GENERALS.4.name,GENERALS.$.name,夏侯渊,武将的姓名。
+594,人才,武将池,GENERALS,重新开局生效,夏侯渊,头像样式,GENERALS.4.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+595,人才,武将池,GENERALS,重新开局生效,夏侯渊,所属势力,GENERALS.4.faction,GENERALS.$.faction,wei,魏 / 蜀 / 吴，或「在野」。
+596,人才,武将池,GENERALS,重新开局生效,夏侯渊,身份称号,GENERALS.4.role,GENERALS.$.role,猛将,图鉴中的身份称号，如名将、谋臣、君主。
+597,人才,武将池,GENERALS,重新开局生效,夏侯渊,身份类型,GENERALS.4.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+598,人才,武将池,GENERALS,重新开局生效,夏侯渊,兵器,GENERALS.4.weapon,GENERALS.$.weapon,长枪,展示用的兵器名称。
+599,人才,武将池,GENERALS,重新开局生效,夏侯渊,武力,GENERALS.4.force,GENERALS.$.force,86,五维之一：指挥时提升攻方战力。
+600,人才,武将池,GENERALS,重新开局生效,夏侯渊,统御,GENERALS.4.command,GENERALS.$.command,82,五维之一：影响带兵上限、攻防战力与解围。
+601,人才,武将池,GENERALS,重新开局生效,夏侯渊,智力,GENERALS.4.intelligence,GENERALS.$.intelligence,52,五维之一：军师影响贤策采纳与科技研发。
+602,人才,武将池,GENERALS,重新开局生效,夏侯渊,政治,GENERALS.4.politics,GENERALS.$.politics,45,五维之一：太守影响金币、粮草与开发加成。
+603,人才,武将池,GENERALS,重新开局生效,夏侯渊,魅力,GENERALS.4.charm,GENERALS.$.charm,64,五维之一：影响登用成功率与征兵上限。
+604,人才,武将池,GENERALS,重新开局生效,夏侯渊,特技,GENERALS.4.skill,GENERALS.$.skill,武勇,必须取自「特技目录」，例如 武勇、神算、统略。
+605,人才,武将池,GENERALS,重新开局生效,夏侯渊,初始忠诚,GENERALS.4.loyalty,GENERALS.$.loyalty,92,0–100，越低越容易被登用或挖角。
+606,人才,武将池,GENERALS,重新开局生效,夏侯渊,年龄,GENERALS.4.age,GENERALS.$.age,45,武将年龄，展示用。
+607,人才,武将池,GENERALS,重新开局生效,夏侯渊,相性势力,GENERALS.4.compat,GENERALS.$.compat,wei,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+608,人才,武将池,GENERALS,重新开局生效,夏侯渊,滞留地,GENERALS.4.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+609,人才,武将池,GENERALS,重新开局生效,曹仁,武将编号,GENERALS.5.id,GENERALS.$.id,caoren,程序内部标识，特技与立绘都按它关联。
+610,人才,武将池,GENERALS,重新开局生效,曹仁,姓名,GENERALS.5.name,GENERALS.$.name,曹仁,武将的姓名。
+611,人才,武将池,GENERALS,重新开局生效,曹仁,头像样式,GENERALS.5.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+612,人才,武将池,GENERALS,重新开局生效,曹仁,所属势力,GENERALS.5.faction,GENERALS.$.faction,wei,魏 / 蜀 / 吴，或「在野」。
+613,人才,武将池,GENERALS,重新开局生效,曹仁,身份称号,GENERALS.5.role,GENERALS.$.role,名将,图鉴中的身份称号，如名将、谋臣、君主。
+614,人才,武将池,GENERALS,重新开局生效,曹仁,身份类型,GENERALS.5.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+615,人才,武将池,GENERALS,重新开局生效,曹仁,兵器,GENERALS.5.weapon,GENERALS.$.weapon,佩刀,展示用的兵器名称。
+616,人才,武将池,GENERALS,重新开局生效,曹仁,武力,GENERALS.5.force,GENERALS.$.force,80,五维之一：指挥时提升攻方战力。
+617,人才,武将池,GENERALS,重新开局生效,曹仁,统御,GENERALS.5.command,GENERALS.$.command,90,五维之一：影响带兵上限、攻防战力与解围。
+618,人才,武将池,GENERALS,重新开局生效,曹仁,智力,GENERALS.5.intelligence,GENERALS.$.intelligence,60,五维之一：军师影响贤策采纳与科技研发。
+619,人才,武将池,GENERALS,重新开局生效,曹仁,政治,GENERALS.5.politics,GENERALS.$.politics,52,五维之一：太守影响金币、粮草与开发加成。
+620,人才,武将池,GENERALS,重新开局生效,曹仁,魅力,GENERALS.5.charm,GENERALS.$.charm,68,五维之一：影响登用成功率与征兵上限。
+621,人才,武将池,GENERALS,重新开局生效,曹仁,特技,GENERALS.5.skill,GENERALS.$.skill,守御,必须取自「特技目录」，例如 武勇、神算、统略。
+622,人才,武将池,GENERALS,重新开局生效,曹仁,初始忠诚,GENERALS.5.loyalty,GENERALS.$.loyalty,92,0–100，越低越容易被登用或挖角。
+623,人才,武将池,GENERALS,重新开局生效,曹仁,年龄,GENERALS.5.age,GENERALS.$.age,33,武将年龄，展示用。
+624,人才,武将池,GENERALS,重新开局生效,曹仁,相性势力,GENERALS.5.compat,GENERALS.$.compat,wei,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+625,人才,武将池,GENERALS,重新开局生效,曹仁,滞留地,GENERALS.5.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+626,人才,武将池,GENERALS,重新开局生效,典韦,武将编号,GENERALS.6.id,GENERALS.$.id,dianwei,程序内部标识，特技与立绘都按它关联。
+627,人才,武将池,GENERALS,重新开局生效,典韦,姓名,GENERALS.6.name,GENERALS.$.name,典韦,武将的姓名。
+628,人才,武将池,GENERALS,重新开局生效,典韦,头像样式,GENERALS.6.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+629,人才,武将池,GENERALS,重新开局生效,典韦,所属势力,GENERALS.6.faction,GENERALS.$.faction,wei,魏 / 蜀 / 吴，或「在野」。
+630,人才,武将池,GENERALS,重新开局生效,典韦,身份称号,GENERALS.6.role,GENERALS.$.role,猛将,图鉴中的身份称号，如名将、谋臣、君主。
+631,人才,武将池,GENERALS,重新开局生效,典韦,身份类型,GENERALS.6.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+632,人才,武将池,GENERALS,重新开局生效,典韦,兵器,GENERALS.6.weapon,GENERALS.$.weapon,双铁戟,展示用的兵器名称。
+633,人才,武将池,GENERALS,重新开局生效,典韦,武力,GENERALS.6.force,GENERALS.$.force,98,五维之一：指挥时提升攻方战力。
+634,人才,武将池,GENERALS,重新开局生效,典韦,统御,GENERALS.6.command,GENERALS.$.command,62,五维之一：影响带兵上限、攻防战力与解围。
+635,人才,武将池,GENERALS,重新开局生效,典韦,智力,GENERALS.6.intelligence,GENERALS.$.intelligence,35,五维之一：军师影响贤策采纳与科技研发。
+636,人才,武将池,GENERALS,重新开局生效,典韦,政治,GENERALS.6.politics,GENERALS.$.politics,30,五维之一：太守影响金币、粮草与开发加成。
+637,人才,武将池,GENERALS,重新开局生效,典韦,魅力,GENERALS.6.charm,GENERALS.$.charm,52,五维之一：影响登用成功率与征兵上限。
+638,人才,武将池,GENERALS,重新开局生效,典韦,特技,GENERALS.6.skill,GENERALS.$.skill,无双,必须取自「特技目录」，例如 武勇、神算、统略。
+639,人才,武将池,GENERALS,重新开局生效,典韦,初始忠诚,GENERALS.6.loyalty,GENERALS.$.loyalty,95,0–100，越低越容易被登用或挖角。
+640,人才,武将池,GENERALS,重新开局生效,典韦,年龄,GENERALS.6.age,GENERALS.$.age,40,武将年龄，展示用。
+641,人才,武将池,GENERALS,重新开局生效,典韦,相性势力,GENERALS.6.compat,GENERALS.$.compat,wei,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+642,人才,武将池,GENERALS,重新开局生效,典韦,滞留地,GENERALS.6.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+643,人才,武将池,GENERALS,重新开局生效,许褚,武将编号,GENERALS.7.id,GENERALS.$.id,xuchu,程序内部标识，特技与立绘都按它关联。
+644,人才,武将池,GENERALS,重新开局生效,许褚,姓名,GENERALS.7.name,GENERALS.$.name,许褚,武将的姓名。
+645,人才,武将池,GENERALS,重新开局生效,许褚,头像样式,GENERALS.7.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+646,人才,武将池,GENERALS,重新开局生效,许褚,所属势力,GENERALS.7.faction,GENERALS.$.faction,wei,魏 / 蜀 / 吴，或「在野」。
+647,人才,武将池,GENERALS,重新开局生效,许褚,身份称号,GENERALS.7.role,GENERALS.$.role,猛将,图鉴中的身份称号，如名将、谋臣、君主。
+648,人才,武将池,GENERALS,重新开局生效,许褚,身份类型,GENERALS.7.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+649,人才,武将池,GENERALS,重新开局生效,许褚,兵器,GENERALS.7.weapon,GENERALS.$.weapon,长枪,展示用的兵器名称。
+650,人才,武将池,GENERALS,重新开局生效,许褚,武力,GENERALS.7.force,GENERALS.$.force,96,五维之一：指挥时提升攻方战力。
+651,人才,武将池,GENERALS,重新开局生效,许褚,统御,GENERALS.7.command,GENERALS.$.command,60,五维之一：影响带兵上限、攻防战力与解围。
+652,人才,武将池,GENERALS,重新开局生效,许褚,智力,GENERALS.7.intelligence,GENERALS.$.intelligence,32,五维之一：军师影响贤策采纳与科技研发。
+653,人才,武将池,GENERALS,重新开局生效,许褚,政治,GENERALS.7.politics,GENERALS.$.politics,30,五维之一：太守影响金币、粮草与开发加成。
+654,人才,武将池,GENERALS,重新开局生效,许褚,魅力,GENERALS.7.charm,GENERALS.$.charm,48,五维之一：影响登用成功率与征兵上限。
+655,人才,武将池,GENERALS,重新开局生效,许褚,特技,GENERALS.7.skill,GENERALS.$.skill,武勇,必须取自「特技目录」，例如 武勇、神算、统略。
+656,人才,武将池,GENERALS,重新开局生效,许褚,初始忠诚,GENERALS.7.loyalty,GENERALS.$.loyalty,96,0–100，越低越容易被登用或挖角。
+657,人才,武将池,GENERALS,重新开局生效,许褚,年龄,GENERALS.7.age,GENERALS.$.age,36,武将年龄，展示用。
+658,人才,武将池,GENERALS,重新开局生效,许褚,相性势力,GENERALS.7.compat,GENERALS.$.compat,wei,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+659,人才,武将池,GENERALS,重新开局生效,许褚,滞留地,GENERALS.7.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+660,人才,武将池,GENERALS,重新开局生效,张郃,武将编号,GENERALS.8.id,GENERALS.$.id,zhanghe,程序内部标识，特技与立绘都按它关联。
+661,人才,武将池,GENERALS,重新开局生效,张郃,姓名,GENERALS.8.name,GENERALS.$.name,张郃,武将的姓名。
+662,人才,武将池,GENERALS,重新开局生效,张郃,头像样式,GENERALS.8.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+663,人才,武将池,GENERALS,重新开局生效,张郃,所属势力,GENERALS.8.faction,GENERALS.$.faction,wei,魏 / 蜀 / 吴，或「在野」。
+664,人才,武将池,GENERALS,重新开局生效,张郃,身份称号,GENERALS.8.role,GENERALS.$.role,名将,图鉴中的身份称号，如名将、谋臣、君主。
+665,人才,武将池,GENERALS,重新开局生效,张郃,身份类型,GENERALS.8.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+666,人才,武将池,GENERALS,重新开局生效,张郃,兵器,GENERALS.8.weapon,GENERALS.$.weapon,长枪,展示用的兵器名称。
+667,人才,武将池,GENERALS,重新开局生效,张郃,武力,GENERALS.8.force,GENERALS.$.force,85,五维之一：指挥时提升攻方战力。
+668,人才,武将池,GENERALS,重新开局生效,张郃,统御,GENERALS.8.command,GENERALS.$.command,88,五维之一：影响带兵上限、攻防战力与解围。
+669,人才,武将池,GENERALS,重新开局生效,张郃,智力,GENERALS.8.intelligence,GENERALS.$.intelligence,65,五维之一：军师影响贤策采纳与科技研发。
+670,人才,武将池,GENERALS,重新开局生效,张郃,政治,GENERALS.8.politics,GENERALS.$.politics,45,五维之一：太守影响金币、粮草与开发加成。
+671,人才,武将池,GENERALS,重新开局生效,张郃,魅力,GENERALS.8.charm,GENERALS.$.charm,62,五维之一：影响登用成功率与征兵上限。
+672,人才,武将池,GENERALS,重新开局生效,张郃,特技,GENERALS.8.skill,GENERALS.$.skill,统略,必须取自「特技目录」，例如 武勇、神算、统略。
+673,人才,武将池,GENERALS,重新开局生效,张郃,初始忠诚,GENERALS.8.loyalty,GENERALS.$.loyalty,88,0–100，越低越容易被登用或挖角。
+674,人才,武将池,GENERALS,重新开局生效,张郃,年龄,GENERALS.8.age,GENERALS.$.age,40,武将年龄，展示用。
+675,人才,武将池,GENERALS,重新开局生效,张郃,相性势力,GENERALS.8.compat,GENERALS.$.compat,wei,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+676,人才,武将池,GENERALS,重新开局生效,张郃,滞留地,GENERALS.8.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+677,人才,武将池,GENERALS,重新开局生效,徐晃,武将编号,GENERALS.9.id,GENERALS.$.id,xuhuang,程序内部标识，特技与立绘都按它关联。
+678,人才,武将池,GENERALS,重新开局生效,徐晃,姓名,GENERALS.9.name,GENERALS.$.name,徐晃,武将的姓名。
+679,人才,武将池,GENERALS,重新开局生效,徐晃,头像样式,GENERALS.9.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+680,人才,武将池,GENERALS,重新开局生效,徐晃,所属势力,GENERALS.9.faction,GENERALS.$.faction,wei,魏 / 蜀 / 吴，或「在野」。
+681,人才,武将池,GENERALS,重新开局生效,徐晃,身份称号,GENERALS.9.role,GENERALS.$.role,名将,图鉴中的身份称号，如名将、谋臣、君主。
+682,人才,武将池,GENERALS,重新开局生效,徐晃,身份类型,GENERALS.9.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+683,人才,武将池,GENERALS,重新开局生效,徐晃,兵器,GENERALS.9.weapon,GENERALS.$.weapon,大斧,展示用的兵器名称。
+684,人才,武将池,GENERALS,重新开局生效,徐晃,武力,GENERALS.9.force,GENERALS.$.force,87,五维之一：指挥时提升攻方战力。
+685,人才,武将池,GENERALS,重新开局生效,徐晃,统御,GENERALS.9.command,GENERALS.$.command,86,五维之一：影响带兵上限、攻防战力与解围。
+686,人才,武将池,GENERALS,重新开局生效,徐晃,智力,GENERALS.9.intelligence,GENERALS.$.intelligence,60,五维之一：军师影响贤策采纳与科技研发。
+687,人才,武将池,GENERALS,重新开局生效,徐晃,政治,GENERALS.9.politics,GENERALS.$.politics,48,五维之一：太守影响金币、粮草与开发加成。
+688,人才,武将池,GENERALS,重新开局生效,徐晃,魅力,GENERALS.9.charm,GENERALS.$.charm,60,五维之一：影响登用成功率与征兵上限。
+689,人才,武将池,GENERALS,重新开局生效,徐晃,特技,GENERALS.9.skill,GENERALS.$.skill,治军,必须取自「特技目录」，例如 武勇、神算、统略。
+690,人才,武将池,GENERALS,重新开局生效,徐晃,初始忠诚,GENERALS.9.loyalty,GENERALS.$.loyalty,90,0–100，越低越容易被登用或挖角。
+691,人才,武将池,GENERALS,重新开局生效,徐晃,年龄,GENERALS.9.age,GENERALS.$.age,45,武将年龄，展示用。
+692,人才,武将池,GENERALS,重新开局生效,徐晃,相性势力,GENERALS.9.compat,GENERALS.$.compat,wei,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+693,人才,武将池,GENERALS,重新开局生效,徐晃,滞留地,GENERALS.9.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+694,人才,武将池,GENERALS,重新开局生效,荀彧,武将编号,GENERALS.10.id,GENERALS.$.id,xunyu,程序内部标识，特技与立绘都按它关联。
+695,人才,武将池,GENERALS,重新开局生效,荀彧,姓名,GENERALS.10.name,GENERALS.$.name,荀彧,武将的姓名。
+696,人才,武将池,GENERALS,重新开局生效,荀彧,头像样式,GENERALS.10.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+697,人才,武将池,GENERALS,重新开局生效,荀彧,所属势力,GENERALS.10.faction,GENERALS.$.faction,wei,魏 / 蜀 / 吴，或「在野」。
+698,人才,武将池,GENERALS,重新开局生效,荀彧,身份称号,GENERALS.10.role,GENERALS.$.role,文臣,图鉴中的身份称号，如名将、谋臣、君主。
+699,人才,武将池,GENERALS,重新开局生效,荀彧,身份类型,GENERALS.10.kind,GENERALS.$.kind,civil,君主不出任三职；文臣武将影响配色与职务推荐。
+700,人才,武将池,GENERALS,重新开局生效,荀彧,兵器,GENERALS.10.weapon,GENERALS.$.weapon,笏板,展示用的兵器名称。
+701,人才,武将池,GENERALS,重新开局生效,荀彧,武力,GENERALS.10.force,GENERALS.$.force,32,五维之一：指挥时提升攻方战力。
+702,人才,武将池,GENERALS,重新开局生效,荀彧,统御,GENERALS.10.command,GENERALS.$.command,45,五维之一：影响带兵上限、攻防战力与解围。
+703,人才,武将池,GENERALS,重新开局生效,荀彧,智力,GENERALS.10.intelligence,GENERALS.$.intelligence,94,五维之一：军师影响贤策采纳与科技研发。
+704,人才,武将池,GENERALS,重新开局生效,荀彧,政治,GENERALS.10.politics,GENERALS.$.politics,96,五维之一：太守影响金币、粮草与开发加成。
+705,人才,武将池,GENERALS,重新开局生效,荀彧,魅力,GENERALS.10.charm,GENERALS.$.charm,86,五维之一：影响登用成功率与征兵上限。
+706,人才,武将池,GENERALS,重新开局生效,荀彧,特技,GENERALS.10.skill,GENERALS.$.skill,政通,必须取自「特技目录」，例如 武勇、神算、统略。
+707,人才,武将池,GENERALS,重新开局生效,荀彧,初始忠诚,GENERALS.10.loyalty,GENERALS.$.loyalty,92,0–100，越低越容易被登用或挖角。
+708,人才,武将池,GENERALS,重新开局生效,荀彧,年龄,GENERALS.10.age,GENERALS.$.age,48,武将年龄，展示用。
+709,人才,武将池,GENERALS,重新开局生效,荀彧,相性势力,GENERALS.10.compat,GENERALS.$.compat,wei,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+710,人才,武将池,GENERALS,重新开局生效,荀彧,滞留地,GENERALS.10.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+711,人才,武将池,GENERALS,重新开局生效,郭嘉,武将编号,GENERALS.11.id,GENERALS.$.id,guojia,程序内部标识，特技与立绘都按它关联。
+712,人才,武将池,GENERALS,重新开局生效,郭嘉,姓名,GENERALS.11.name,GENERALS.$.name,郭嘉,武将的姓名。
+713,人才,武将池,GENERALS,重新开局生效,郭嘉,头像样式,GENERALS.11.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+714,人才,武将池,GENERALS,重新开局生效,郭嘉,所属势力,GENERALS.11.faction,GENERALS.$.faction,wei,魏 / 蜀 / 吴，或「在野」。
+715,人才,武将池,GENERALS,重新开局生效,郭嘉,身份称号,GENERALS.11.role,GENERALS.$.role,谋臣,图鉴中的身份称号，如名将、谋臣、君主。
+716,人才,武将池,GENERALS,重新开局生效,郭嘉,身份类型,GENERALS.11.kind,GENERALS.$.kind,civil,君主不出任三职；文臣武将影响配色与职务推荐。
+717,人才,武将池,GENERALS,重新开局生效,郭嘉,兵器,GENERALS.11.weapon,GENERALS.$.weapon,羽扇,展示用的兵器名称。
+718,人才,武将池,GENERALS,重新开局生效,郭嘉,武力,GENERALS.11.force,GENERALS.$.force,30,五维之一：指挥时提升攻方战力。
+719,人才,武将池,GENERALS,重新开局生效,郭嘉,统御,GENERALS.11.command,GENERALS.$.command,50,五维之一：影响带兵上限、攻防战力与解围。
+720,人才,武将池,GENERALS,重新开局生效,郭嘉,智力,GENERALS.11.intelligence,GENERALS.$.intelligence,97,五维之一：军师影响贤策采纳与科技研发。
+721,人才,武将池,GENERALS,重新开局生效,郭嘉,政治,GENERALS.11.politics,GENERALS.$.politics,78,五维之一：太守影响金币、粮草与开发加成。
+722,人才,武将池,GENERALS,重新开局生效,郭嘉,魅力,GENERALS.11.charm,GENERALS.$.charm,84,五维之一：影响登用成功率与征兵上限。
+723,人才,武将池,GENERALS,重新开局生效,郭嘉,特技,GENERALS.11.skill,GENERALS.$.skill,奇计,必须取自「特技目录」，例如 武勇、神算、统略。
+724,人才,武将池,GENERALS,重新开局生效,郭嘉,初始忠诚,GENERALS.11.loyalty,GENERALS.$.loyalty,94,0–100，越低越容易被登用或挖角。
+725,人才,武将池,GENERALS,重新开局生效,郭嘉,年龄,GENERALS.11.age,GENERALS.$.age,37,武将年龄，展示用。
+726,人才,武将池,GENERALS,重新开局生效,郭嘉,相性势力,GENERALS.11.compat,GENERALS.$.compat,wei,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+727,人才,武将池,GENERALS,重新开局生效,郭嘉,滞留地,GENERALS.11.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+728,人才,武将池,GENERALS,重新开局生效,关羽,武将编号,GENERALS.12.id,GENERALS.$.id,guanyu,程序内部标识，特技与立绘都按它关联。
+729,人才,武将池,GENERALS,重新开局生效,关羽,姓名,GENERALS.12.name,GENERALS.$.name,关羽,武将的姓名。
+730,人才,武将池,GENERALS,重新开局生效,关羽,头像样式,GENERALS.12.spriteKey,GENERALS.$.spriteKey,guanyu,使用的像素头像：专属名（如 caocao）或通用 general。
+731,人才,武将池,GENERALS,重新开局生效,关羽,所属势力,GENERALS.12.faction,GENERALS.$.faction,shu,魏 / 蜀 / 吴，或「在野」。
+732,人才,武将池,GENERALS,重新开局生效,关羽,身份称号,GENERALS.12.role,GENERALS.$.role,名将,图鉴中的身份称号，如名将、谋臣、君主。
+733,人才,武将池,GENERALS,重新开局生效,关羽,身份类型,GENERALS.12.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+734,人才,武将池,GENERALS,重新开局生效,关羽,兵器,GENERALS.12.weapon,GENERALS.$.weapon,青龙偃月刀,展示用的兵器名称。
+735,人才,武将池,GENERALS,重新开局生效,关羽,武力,GENERALS.12.force,GENERALS.$.force,97,五维之一：指挥时提升攻方战力。
+736,人才,武将池,GENERALS,重新开局生效,关羽,统御,GENERALS.12.command,GENERALS.$.command,94,五维之一：影响带兵上限、攻防战力与解围。
+737,人才,武将池,GENERALS,重新开局生效,关羽,智力,GENERALS.12.intelligence,GENERALS.$.intelligence,75,五维之一：军师影响贤策采纳与科技研发。
+738,人才,武将池,GENERALS,重新开局生效,关羽,政治,GENERALS.12.politics,GENERALS.$.politics,60,五维之一：太守影响金币、粮草与开发加成。
+739,人才,武将池,GENERALS,重新开局生效,关羽,魅力,GENERALS.12.charm,GENERALS.$.charm,90,五维之一：影响登用成功率与征兵上限。
+740,人才,武将池,GENERALS,重新开局生效,关羽,特技,GENERALS.12.skill,GENERALS.$.skill,无双,必须取自「特技目录」，例如 武勇、神算、统略。
+741,人才,武将池,GENERALS,重新开局生效,关羽,初始忠诚,GENERALS.12.loyalty,GENERALS.$.loyalty,100,0–100，越低越容易被登用或挖角。
+742,人才,武将池,GENERALS,重新开局生效,关羽,年龄,GENERALS.12.age,GENERALS.$.age,40,武将年龄，展示用。
+743,人才,武将池,GENERALS,重新开局生效,关羽,相性势力,GENERALS.12.compat,GENERALS.$.compat,shu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+744,人才,武将池,GENERALS,重新开局生效,关羽,滞留地,GENERALS.12.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+745,人才,武将池,GENERALS,重新开局生效,张飞,武将编号,GENERALS.13.id,GENERALS.$.id,zhangfei,程序内部标识，特技与立绘都按它关联。
+746,人才,武将池,GENERALS,重新开局生效,张飞,姓名,GENERALS.13.name,GENERALS.$.name,张飞,武将的姓名。
+747,人才,武将池,GENERALS,重新开局生效,张飞,头像样式,GENERALS.13.spriteKey,GENERALS.$.spriteKey,zhangfei,使用的像素头像：专属名（如 caocao）或通用 general。
+748,人才,武将池,GENERALS,重新开局生效,张飞,所属势力,GENERALS.13.faction,GENERALS.$.faction,shu,魏 / 蜀 / 吴，或「在野」。
+749,人才,武将池,GENERALS,重新开局生效,张飞,身份称号,GENERALS.13.role,GENERALS.$.role,猛将,图鉴中的身份称号，如名将、谋臣、君主。
+750,人才,武将池,GENERALS,重新开局生效,张飞,身份类型,GENERALS.13.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+751,人才,武将池,GENERALS,重新开局生效,张飞,兵器,GENERALS.13.weapon,GENERALS.$.weapon,丈八蛇矛,展示用的兵器名称。
+752,人才,武将池,GENERALS,重新开局生效,张飞,武力,GENERALS.13.force,GENERALS.$.force,98,五维之一：指挥时提升攻方战力。
+753,人才,武将池,GENERALS,重新开局生效,张飞,统御,GENERALS.13.command,GENERALS.$.command,85,五维之一：影响带兵上限、攻防战力与解围。
+754,人才,武将池,GENERALS,重新开局生效,张飞,智力,GENERALS.13.intelligence,GENERALS.$.intelligence,40,五维之一：军师影响贤策采纳与科技研发。
+755,人才,武将池,GENERALS,重新开局生效,张飞,政治,GENERALS.13.politics,GENERALS.$.politics,32,五维之一：太守影响金币、粮草与开发加成。
+756,人才,武将池,GENERALS,重新开局生效,张飞,魅力,GENERALS.13.charm,GENERALS.$.charm,58,五维之一：影响登用成功率与征兵上限。
+757,人才,武将池,GENERALS,重新开局生效,张飞,特技,GENERALS.13.skill,GENERALS.$.skill,武勇,必须取自「特技目录」，例如 武勇、神算、统略。
+758,人才,武将池,GENERALS,重新开局生效,张飞,初始忠诚,GENERALS.13.loyalty,GENERALS.$.loyalty,98,0–100，越低越容易被登用或挖角。
+759,人才,武将池,GENERALS,重新开局生效,张飞,年龄,GENERALS.13.age,GENERALS.$.age,35,武将年龄，展示用。
+760,人才,武将池,GENERALS,重新开局生效,张飞,相性势力,GENERALS.13.compat,GENERALS.$.compat,shu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+761,人才,武将池,GENERALS,重新开局生效,张飞,滞留地,GENERALS.13.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+762,人才,武将池,GENERALS,重新开局生效,赵云,武将编号,GENERALS.14.id,GENERALS.$.id,zhaoyun,程序内部标识，特技与立绘都按它关联。
+763,人才,武将池,GENERALS,重新开局生效,赵云,姓名,GENERALS.14.name,GENERALS.$.name,赵云,武将的姓名。
+764,人才,武将池,GENERALS,重新开局生效,赵云,头像样式,GENERALS.14.spriteKey,GENERALS.$.spriteKey,zhaoyun,使用的像素头像：专属名（如 caocao）或通用 general。
+765,人才,武将池,GENERALS,重新开局生效,赵云,所属势力,GENERALS.14.faction,GENERALS.$.faction,shu,魏 / 蜀 / 吴，或「在野」。
+766,人才,武将池,GENERALS,重新开局生效,赵云,身份称号,GENERALS.14.role,GENERALS.$.role,名将,图鉴中的身份称号，如名将、谋臣、君主。
+767,人才,武将池,GENERALS,重新开局生效,赵云,身份类型,GENERALS.14.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+768,人才,武将池,GENERALS,重新开局生效,赵云,兵器,GENERALS.14.weapon,GENERALS.$.weapon,龙胆亮银枪,展示用的兵器名称。
+769,人才,武将池,GENERALS,重新开局生效,赵云,武力,GENERALS.14.force,GENERALS.$.force,96,五维之一：指挥时提升攻方战力。
+770,人才,武将池,GENERALS,重新开局生效,赵云,统御,GENERALS.14.command,GENERALS.$.command,86,五维之一：影响带兵上限、攻防战力与解围。
+771,人才,武将池,GENERALS,重新开局生效,赵云,智力,GENERALS.14.intelligence,GENERALS.$.intelligence,62,五维之一：军师影响贤策采纳与科技研发。
+772,人才,武将池,GENERALS,重新开局生效,赵云,政治,GENERALS.14.politics,GENERALS.$.politics,50,五维之一：太守影响金币、粮草与开发加成。
+773,人才,武将池,GENERALS,重新开局生效,赵云,魅力,GENERALS.14.charm,GENERALS.$.charm,82,五维之一：影响登用成功率与征兵上限。
+774,人才,武将池,GENERALS,重新开局生效,赵云,特技,GENERALS.14.skill,GENERALS.$.skill,武勇,必须取自「特技目录」，例如 武勇、神算、统略。
+775,人才,武将池,GENERALS,重新开局生效,赵云,初始忠诚,GENERALS.14.loyalty,GENERALS.$.loyalty,96,0–100，越低越容易被登用或挖角。
+776,人才,武将池,GENERALS,重新开局生效,赵云,年龄,GENERALS.14.age,GENERALS.$.age,33,武将年龄，展示用。
+777,人才,武将池,GENERALS,重新开局生效,赵云,相性势力,GENERALS.14.compat,GENERALS.$.compat,shu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+778,人才,武将池,GENERALS,重新开局生效,赵云,滞留地,GENERALS.14.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+779,人才,武将池,GENERALS,重新开局生效,诸葛亮,武将编号,GENERALS.15.id,GENERALS.$.id,zhugeliang,程序内部标识，特技与立绘都按它关联。
+780,人才,武将池,GENERALS,重新开局生效,诸葛亮,姓名,GENERALS.15.name,GENERALS.$.name,诸葛亮,武将的姓名。
+781,人才,武将池,GENERALS,重新开局生效,诸葛亮,头像样式,GENERALS.15.spriteKey,GENERALS.$.spriteKey,zhugeliang,使用的像素头像：专属名（如 caocao）或通用 general。
+782,人才,武将池,GENERALS,重新开局生效,诸葛亮,所属势力,GENERALS.15.faction,GENERALS.$.faction,shu,魏 / 蜀 / 吴，或「在野」。
+783,人才,武将池,GENERALS,重新开局生效,诸葛亮,身份称号,GENERALS.15.role,GENERALS.$.role,谋臣,图鉴中的身份称号，如名将、谋臣、君主。
+784,人才,武将池,GENERALS,重新开局生效,诸葛亮,身份类型,GENERALS.15.kind,GENERALS.$.kind,civil,君主不出任三职；文臣武将影响配色与职务推荐。
+785,人才,武将池,GENERALS,重新开局生效,诸葛亮,兵器,GENERALS.15.weapon,GENERALS.$.weapon,羽扇,展示用的兵器名称。
+786,人才,武将池,GENERALS,重新开局生效,诸葛亮,武力,GENERALS.15.force,GENERALS.$.force,38,五维之一：指挥时提升攻方战力。
+787,人才,武将池,GENERALS,重新开局生效,诸葛亮,统御,GENERALS.15.command,GENERALS.$.command,88,五维之一：影响带兵上限、攻防战力与解围。
+788,人才,武将池,GENERALS,重新开局生效,诸葛亮,智力,GENERALS.15.intelligence,GENERALS.$.intelligence,100,五维之一：军师影响贤策采纳与科技研发。
+789,人才,武将池,GENERALS,重新开局生效,诸葛亮,政治,GENERALS.15.politics,GENERALS.$.politics,95,五维之一：太守影响金币、粮草与开发加成。
+790,人才,武将池,GENERALS,重新开局生效,诸葛亮,魅力,GENERALS.15.charm,GENERALS.$.charm,92,五维之一：影响登用成功率与征兵上限。
+791,人才,武将池,GENERALS,重新开局生效,诸葛亮,特技,GENERALS.15.skill,GENERALS.$.skill,神算,必须取自「特技目录」，例如 武勇、神算、统略。
+792,人才,武将池,GENERALS,重新开局生效,诸葛亮,初始忠诚,GENERALS.15.loyalty,GENERALS.$.loyalty,100,0–100，越低越容易被登用或挖角。
+793,人才,武将池,GENERALS,重新开局生效,诸葛亮,年龄,GENERALS.15.age,GENERALS.$.age,27,武将年龄，展示用。
+794,人才,武将池,GENERALS,重新开局生效,诸葛亮,相性势力,GENERALS.15.compat,GENERALS.$.compat,shu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+795,人才,武将池,GENERALS,重新开局生效,诸葛亮,滞留地,GENERALS.15.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+796,人才,武将池,GENERALS,重新开局生效,刘备,武将编号,GENERALS.16.id,GENERALS.$.id,liubei,程序内部标识，特技与立绘都按它关联。
+797,人才,武将池,GENERALS,重新开局生效,刘备,姓名,GENERALS.16.name,GENERALS.$.name,刘备,武将的姓名。
+798,人才,武将池,GENERALS,重新开局生效,刘备,头像样式,GENERALS.16.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+799,人才,武将池,GENERALS,重新开局生效,刘备,所属势力,GENERALS.16.faction,GENERALS.$.faction,shu,魏 / 蜀 / 吴，或「在野」。
+800,人才,武将池,GENERALS,重新开局生效,刘备,身份称号,GENERALS.16.role,GENERALS.$.role,君主,图鉴中的身份称号，如名将、谋臣、君主。
+801,人才,武将池,GENERALS,重新开局生效,刘备,身份类型,GENERALS.16.kind,GENERALS.$.kind,lord,君主不出任三职；文臣武将影响配色与职务推荐。
+802,人才,武将池,GENERALS,重新开局生效,刘备,兵器,GENERALS.16.weapon,GENERALS.$.weapon,双股剑,展示用的兵器名称。
+803,人才,武将池,GENERALS,重新开局生效,刘备,武力,GENERALS.16.force,GENERALS.$.force,73,五维之一：指挥时提升攻方战力。
+804,人才,武将池,GENERALS,重新开局生效,刘备,统御,GENERALS.16.command,GENERALS.$.command,80,五维之一：影响带兵上限、攻防战力与解围。
+805,人才,武将池,GENERALS,重新开局生效,刘备,智力,GENERALS.16.intelligence,GENERALS.$.intelligence,72,五维之一：军师影响贤策采纳与科技研发。
+806,人才,武将池,GENERALS,重新开局生效,刘备,政治,GENERALS.16.politics,GENERALS.$.politics,82,五维之一：太守影响金币、粮草与开发加成。
+807,人才,武将池,GENERALS,重新开局生效,刘备,魅力,GENERALS.16.charm,GENERALS.$.charm,98,五维之一：影响登用成功率与征兵上限。
+808,人才,武将池,GENERALS,重新开局生效,刘备,特技,GENERALS.16.skill,GENERALS.$.skill,德望,必须取自「特技目录」，例如 武勇、神算、统略。
+809,人才,武将池,GENERALS,重新开局生效,刘备,初始忠诚,GENERALS.16.loyalty,GENERALS.$.loyalty,100,0–100，越低越容易被登用或挖角。
+810,人才,武将池,GENERALS,重新开局生效,刘备,年龄,GENERALS.16.age,GENERALS.$.age,39,武将年龄，展示用。
+811,人才,武将池,GENERALS,重新开局生效,刘备,相性势力,GENERALS.16.compat,GENERALS.$.compat,shu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+812,人才,武将池,GENERALS,重新开局生效,刘备,滞留地,GENERALS.16.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+813,人才,武将池,GENERALS,重新开局生效,黄忠,武将编号,GENERALS.17.id,GENERALS.$.id,huangzhong,程序内部标识，特技与立绘都按它关联。
+814,人才,武将池,GENERALS,重新开局生效,黄忠,姓名,GENERALS.17.name,GENERALS.$.name,黄忠,武将的姓名。
+815,人才,武将池,GENERALS,重新开局生效,黄忠,头像样式,GENERALS.17.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+816,人才,武将池,GENERALS,重新开局生效,黄忠,所属势力,GENERALS.17.faction,GENERALS.$.faction,shu,魏 / 蜀 / 吴，或「在野」。
+817,人才,武将池,GENERALS,重新开局生效,黄忠,身份称号,GENERALS.17.role,GENERALS.$.role,名将,图鉴中的身份称号，如名将、谋臣、君主。
+818,人才,武将池,GENERALS,重新开局生效,黄忠,身份类型,GENERALS.17.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+819,人才,武将池,GENERALS,重新开局生效,黄忠,兵器,GENERALS.17.weapon,GENERALS.$.weapon,弓,展示用的兵器名称。
+820,人才,武将池,GENERALS,重新开局生效,黄忠,武力,GENERALS.17.force,GENERALS.$.force,92,五维之一：指挥时提升攻方战力。
+821,人才,武将池,GENERALS,重新开局生效,黄忠,统御,GENERALS.17.command,GENERALS.$.command,84,五维之一：影响带兵上限、攻防战力与解围。
+822,人才,武将池,GENERALS,重新开局生效,黄忠,智力,GENERALS.17.intelligence,GENERALS.$.intelligence,55,五维之一：军师影响贤策采纳与科技研发。
+823,人才,武将池,GENERALS,重新开局生效,黄忠,政治,GENERALS.17.politics,GENERALS.$.politics,42,五维之一：太守影响金币、粮草与开发加成。
+824,人才,武将池,GENERALS,重新开局生效,黄忠,魅力,GENERALS.17.charm,GENERALS.$.charm,66,五维之一：影响登用成功率与征兵上限。
+825,人才,武将池,GENERALS,重新开局生效,黄忠,特技,GENERALS.17.skill,GENERALS.$.skill,神射,必须取自「特技目录」，例如 武勇、神算、统略。
+826,人才,武将池,GENERALS,重新开局生效,黄忠,初始忠诚,GENERALS.17.loyalty,GENERALS.$.loyalty,85,0–100，越低越容易被登用或挖角。
+827,人才,武将池,GENERALS,重新开局生效,黄忠,年龄,GENERALS.17.age,GENERALS.$.age,60,武将年龄，展示用。
+828,人才,武将池,GENERALS,重新开局生效,黄忠,相性势力,GENERALS.17.compat,GENERALS.$.compat,shu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+829,人才,武将池,GENERALS,重新开局生效,黄忠,滞留地,GENERALS.17.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+830,人才,武将池,GENERALS,重新开局生效,魏延,武将编号,GENERALS.18.id,GENERALS.$.id,weiyuan,程序内部标识，特技与立绘都按它关联。
+831,人才,武将池,GENERALS,重新开局生效,魏延,姓名,GENERALS.18.name,GENERALS.$.name,魏延,武将的姓名。
+832,人才,武将池,GENERALS,重新开局生效,魏延,头像样式,GENERALS.18.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+833,人才,武将池,GENERALS,重新开局生效,魏延,所属势力,GENERALS.18.faction,GENERALS.$.faction,shu,魏 / 蜀 / 吴，或「在野」。
+834,人才,武将池,GENERALS,重新开局生效,魏延,身份称号,GENERALS.18.role,GENERALS.$.role,猛将,图鉴中的身份称号，如名将、谋臣、君主。
+835,人才,武将池,GENERALS,重新开局生效,魏延,身份类型,GENERALS.18.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+836,人才,武将池,GENERALS,重新开局生效,魏延,兵器,GENERALS.18.weapon,GENERALS.$.weapon,大刀,展示用的兵器名称。
+837,人才,武将池,GENERALS,重新开局生效,魏延,武力,GENERALS.18.force,GENERALS.$.force,90,五维之一：指挥时提升攻方战力。
+838,人才,武将池,GENERALS,重新开局生效,魏延,统御,GENERALS.18.command,GENERALS.$.command,86,五维之一：影响带兵上限、攻防战力与解围。
+839,人才,武将池,GENERALS,重新开局生效,魏延,智力,GENERALS.18.intelligence,GENERALS.$.intelligence,58,五维之一：军师影响贤策采纳与科技研发。
+840,人才,武将池,GENERALS,重新开局生效,魏延,政治,GENERALS.18.politics,GENERALS.$.politics,40,五维之一：太守影响金币、粮草与开发加成。
+841,人才,武将池,GENERALS,重新开局生效,魏延,魅力,GENERALS.18.charm,GENERALS.$.charm,52,五维之一：影响登用成功率与征兵上限。
+842,人才,武将池,GENERALS,重新开局生效,魏延,特技,GENERALS.18.skill,GENERALS.$.skill,武勇,必须取自「特技目录」，例如 武勇、神算、统略。
+843,人才,武将池,GENERALS,重新开局生效,魏延,初始忠诚,GENERALS.18.loyalty,GENERALS.$.loyalty,82,0–100，越低越容易被登用或挖角。
+844,人才,武将池,GENERALS,重新开局生效,魏延,年龄,GENERALS.18.age,GENERALS.$.age,40,武将年龄，展示用。
+845,人才,武将池,GENERALS,重新开局生效,魏延,相性势力,GENERALS.18.compat,GENERALS.$.compat,shu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+846,人才,武将池,GENERALS,重新开局生效,魏延,滞留地,GENERALS.18.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+847,人才,武将池,GENERALS,重新开局生效,严颜,武将编号,GENERALS.19.id,GENERALS.$.id,yanyan,程序内部标识，特技与立绘都按它关联。
+848,人才,武将池,GENERALS,重新开局生效,严颜,姓名,GENERALS.19.name,GENERALS.$.name,严颜,武将的姓名。
+849,人才,武将池,GENERALS,重新开局生效,严颜,头像样式,GENERALS.19.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+850,人才,武将池,GENERALS,重新开局生效,严颜,所属势力,GENERALS.19.faction,GENERALS.$.faction,shu,魏 / 蜀 / 吴，或「在野」。
+851,人才,武将池,GENERALS,重新开局生效,严颜,身份称号,GENERALS.19.role,GENERALS.$.role,名将,图鉴中的身份称号，如名将、谋臣、君主。
+852,人才,武将池,GENERALS,重新开局生效,严颜,身份类型,GENERALS.19.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+853,人才,武将池,GENERALS,重新开局生效,严颜,兵器,GENERALS.19.weapon,GENERALS.$.weapon,长枪,展示用的兵器名称。
+854,人才,武将池,GENERALS,重新开局生效,严颜,武力,GENERALS.19.force,GENERALS.$.force,85,五维之一：指挥时提升攻方战力。
+855,人才,武将池,GENERALS,重新开局生效,严颜,统御,GENERALS.19.command,GENERALS.$.command,80,五维之一：影响带兵上限、攻防战力与解围。
+856,人才,武将池,GENERALS,重新开局生效,严颜,智力,GENERALS.19.intelligence,GENERALS.$.intelligence,52,五维之一：军师影响贤策采纳与科技研发。
+857,人才,武将池,GENERALS,重新开局生效,严颜,政治,GENERALS.19.politics,GENERALS.$.politics,48,五维之一：太守影响金币、粮草与开发加成。
+858,人才,武将池,GENERALS,重新开局生效,严颜,魅力,GENERALS.19.charm,GENERALS.$.charm,64,五维之一：影响登用成功率与征兵上限。
+859,人才,武将池,GENERALS,重新开局生效,严颜,特技,GENERALS.19.skill,GENERALS.$.skill,忠烈,必须取自「特技目录」，例如 武勇、神算、统略。
+860,人才,武将池,GENERALS,重新开局生效,严颜,初始忠诚,GENERALS.19.loyalty,GENERALS.$.loyalty,78,0–100，越低越容易被登用或挖角。
+861,人才,武将池,GENERALS,重新开局生效,严颜,年龄,GENERALS.19.age,GENERALS.$.age,58,武将年龄，展示用。
+862,人才,武将池,GENERALS,重新开局生效,严颜,相性势力,GENERALS.19.compat,GENERALS.$.compat,shu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+863,人才,武将池,GENERALS,重新开局生效,严颜,滞留地,GENERALS.19.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+864,人才,武将池,GENERALS,重新开局生效,庞统,武将编号,GENERALS.20.id,GENERALS.$.id,pangtong,程序内部标识，特技与立绘都按它关联。
+865,人才,武将池,GENERALS,重新开局生效,庞统,姓名,GENERALS.20.name,GENERALS.$.name,庞统,武将的姓名。
+866,人才,武将池,GENERALS,重新开局生效,庞统,头像样式,GENERALS.20.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+867,人才,武将池,GENERALS,重新开局生效,庞统,所属势力,GENERALS.20.faction,GENERALS.$.faction,shu,魏 / 蜀 / 吴，或「在野」。
+868,人才,武将池,GENERALS,重新开局生效,庞统,身份称号,GENERALS.20.role,GENERALS.$.role,谋臣,图鉴中的身份称号，如名将、谋臣、君主。
+869,人才,武将池,GENERALS,重新开局生效,庞统,身份类型,GENERALS.20.kind,GENERALS.$.kind,civil,君主不出任三职；文臣武将影响配色与职务推荐。
+870,人才,武将池,GENERALS,重新开局生效,庞统,兵器,GENERALS.20.weapon,GENERALS.$.weapon,羽扇,展示用的兵器名称。
+871,人才,武将池,GENERALS,重新开局生效,庞统,武力,GENERALS.20.force,GENERALS.$.force,32,五维之一：指挥时提升攻方战力。
+872,人才,武将池,GENERALS,重新开局生效,庞统,统御,GENERALS.20.command,GENERALS.$.command,65,五维之一：影响带兵上限、攻防战力与解围。
+873,人才,武将池,GENERALS,重新开局生效,庞统,智力,GENERALS.20.intelligence,GENERALS.$.intelligence,96,五维之一：军师影响贤策采纳与科技研发。
+874,人才,武将池,GENERALS,重新开局生效,庞统,政治,GENERALS.20.politics,GENERALS.$.politics,88,五维之一：太守影响金币、粮草与开发加成。
+875,人才,武将池,GENERALS,重新开局生效,庞统,魅力,GENERALS.20.charm,GENERALS.$.charm,80,五维之一：影响登用成功率与征兵上限。
+876,人才,武将池,GENERALS,重新开局生效,庞统,特技,GENERALS.20.skill,GENERALS.$.skill,奇计,必须取自「特技目录」，例如 武勇、神算、统略。
+877,人才,武将池,GENERALS,重新开局生效,庞统,初始忠诚,GENERALS.20.loyalty,GENERALS.$.loyalty,88,0–100，越低越容易被登用或挖角。
+878,人才,武将池,GENERALS,重新开局生效,庞统,年龄,GENERALS.20.age,GENERALS.$.age,28,武将年龄，展示用。
+879,人才,武将池,GENERALS,重新开局生效,庞统,相性势力,GENERALS.20.compat,GENERALS.$.compat,shu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+880,人才,武将池,GENERALS,重新开局生效,庞统,滞留地,GENERALS.20.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+881,人才,武将池,GENERALS,重新开局生效,法正,武将编号,GENERALS.21.id,GENERALS.$.id,fazheng,程序内部标识，特技与立绘都按它关联。
+882,人才,武将池,GENERALS,重新开局生效,法正,姓名,GENERALS.21.name,GENERALS.$.name,法正,武将的姓名。
+883,人才,武将池,GENERALS,重新开局生效,法正,头像样式,GENERALS.21.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+884,人才,武将池,GENERALS,重新开局生效,法正,所属势力,GENERALS.21.faction,GENERALS.$.faction,shu,魏 / 蜀 / 吴，或「在野」。
+885,人才,武将池,GENERALS,重新开局生效,法正,身份称号,GENERALS.21.role,GENERALS.$.role,谋臣,图鉴中的身份称号，如名将、谋臣、君主。
+886,人才,武将池,GENERALS,重新开局生效,法正,身份类型,GENERALS.21.kind,GENERALS.$.kind,civil,君主不出任三职；文臣武将影响配色与职务推荐。
+887,人才,武将池,GENERALS,重新开局生效,法正,兵器,GENERALS.21.weapon,GENERALS.$.weapon,笏板,展示用的兵器名称。
+888,人才,武将池,GENERALS,重新开局生效,法正,武力,GENERALS.21.force,GENERALS.$.force,30,五维之一：指挥时提升攻方战力。
+889,人才,武将池,GENERALS,重新开局生效,法正,统御,GENERALS.21.command,GENERALS.$.command,58,五维之一：影响带兵上限、攻防战力与解围。
+890,人才,武将池,GENERALS,重新开局生效,法正,智力,GENERALS.21.intelligence,GENERALS.$.intelligence,92,五维之一：军师影响贤策采纳与科技研发。
+891,人才,武将池,GENERALS,重新开局生效,法正,政治,GENERALS.21.politics,GENERALS.$.politics,80,五维之一：太守影响金币、粮草与开发加成。
+892,人才,武将池,GENERALS,重新开局生效,法正,魅力,GENERALS.21.charm,GENERALS.$.charm,68,五维之一：影响登用成功率与征兵上限。
+893,人才,武将池,GENERALS,重新开局生效,法正,特技,GENERALS.21.skill,GENERALS.$.skill,奇计,必须取自「特技目录」，例如 武勇、神算、统略。
+894,人才,武将池,GENERALS,重新开局生效,法正,初始忠诚,GENERALS.21.loyalty,GENERALS.$.loyalty,85,0–100，越低越容易被登用或挖角。
+895,人才,武将池,GENERALS,重新开局生效,法正,年龄,GENERALS.21.age,GENERALS.$.age,45,武将年龄，展示用。
+896,人才,武将池,GENERALS,重新开局生效,法正,相性势力,GENERALS.21.compat,GENERALS.$.compat,shu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+897,人才,武将池,GENERALS,重新开局生效,法正,滞留地,GENERALS.21.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+898,人才,武将池,GENERALS,重新开局生效,马良,武将编号,GENERALS.22.id,GENERALS.$.id,maliang,程序内部标识，特技与立绘都按它关联。
+899,人才,武将池,GENERALS,重新开局生效,马良,姓名,GENERALS.22.name,GENERALS.$.name,马良,武将的姓名。
+900,人才,武将池,GENERALS,重新开局生效,马良,头像样式,GENERALS.22.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+901,人才,武将池,GENERALS,重新开局生效,马良,所属势力,GENERALS.22.faction,GENERALS.$.faction,shu,魏 / 蜀 / 吴，或「在野」。
+902,人才,武将池,GENERALS,重新开局生效,马良,身份称号,GENERALS.22.role,GENERALS.$.role,文臣,图鉴中的身份称号，如名将、谋臣、君主。
+903,人才,武将池,GENERALS,重新开局生效,马良,身份类型,GENERALS.22.kind,GENERALS.$.kind,civil,君主不出任三职；文臣武将影响配色与职务推荐。
+904,人才,武将池,GENERALS,重新开局生效,马良,兵器,GENERALS.22.weapon,GENERALS.$.weapon,笏板,展示用的兵器名称。
+905,人才,武将池,GENERALS,重新开局生效,马良,武力,GENERALS.22.force,GENERALS.$.force,30,五维之一：指挥时提升攻方战力。
+906,人才,武将池,GENERALS,重新开局生效,马良,统御,GENERALS.22.command,GENERALS.$.command,48,五维之一：影响带兵上限、攻防战力与解围。
+907,人才,武将池,GENERALS,重新开局生效,马良,智力,GENERALS.22.intelligence,GENERALS.$.intelligence,88,五维之一：军师影响贤策采纳与科技研发。
+908,人才,武将池,GENERALS,重新开局生效,马良,政治,GENERALS.22.politics,GENERALS.$.politics,92,五维之一：太守影响金币、粮草与开发加成。
+909,人才,武将池,GENERALS,重新开局生效,马良,魅力,GENERALS.22.charm,GENERALS.$.charm,86,五维之一：影响登用成功率与征兵上限。
+910,人才,武将池,GENERALS,重新开局生效,马良,特技,GENERALS.22.skill,GENERALS.$.skill,政通,必须取自「特技目录」，例如 武勇、神算、统略。
+911,人才,武将池,GENERALS,重新开局生效,马良,初始忠诚,GENERALS.22.loyalty,GENERALS.$.loyalty,88,0–100，越低越容易被登用或挖角。
+912,人才,武将池,GENERALS,重新开局生效,马良,年龄,GENERALS.22.age,GENERALS.$.age,22,武将年龄，展示用。
+913,人才,武将池,GENERALS,重新开局生效,马良,相性势力,GENERALS.22.compat,GENERALS.$.compat,shu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+914,人才,武将池,GENERALS,重新开局生效,马良,滞留地,GENERALS.22.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+915,人才,武将池,GENERALS,重新开局生效,糜竺,武将编号,GENERALS.23.id,GENERALS.$.id,mizhu,程序内部标识，特技与立绘都按它关联。
+916,人才,武将池,GENERALS,重新开局生效,糜竺,姓名,GENERALS.23.name,GENERALS.$.name,糜竺,武将的姓名。
+917,人才,武将池,GENERALS,重新开局生效,糜竺,头像样式,GENERALS.23.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+918,人才,武将池,GENERALS,重新开局生效,糜竺,所属势力,GENERALS.23.faction,GENERALS.$.faction,shu,魏 / 蜀 / 吴，或「在野」。
+919,人才,武将池,GENERALS,重新开局生效,糜竺,身份称号,GENERALS.23.role,GENERALS.$.role,文臣,图鉴中的身份称号，如名将、谋臣、君主。
+920,人才,武将池,GENERALS,重新开局生效,糜竺,身份类型,GENERALS.23.kind,GENERALS.$.kind,civil,君主不出任三职；文臣武将影响配色与职务推荐。
+921,人才,武将池,GENERALS,重新开局生效,糜竺,兵器,GENERALS.23.weapon,GENERALS.$.weapon,算筹,展示用的兵器名称。
+922,人才,武将池,GENERALS,重新开局生效,糜竺,武力,GENERALS.23.force,GENERALS.$.force,30,五维之一：指挥时提升攻方战力。
+923,人才,武将池,GENERALS,重新开局生效,糜竺,统御,GENERALS.23.command,GENERALS.$.command,35,五维之一：影响带兵上限、攻防战力与解围。
+924,人才,武将池,GENERALS,重新开局生效,糜竺,智力,GENERALS.23.intelligence,GENERALS.$.intelligence,66,五维之一：军师影响贤策采纳与科技研发。
+925,人才,武将池,GENERALS,重新开局生效,糜竺,政治,GENERALS.23.politics,GENERALS.$.politics,84,五维之一：太守影响金币、粮草与开发加成。
+926,人才,武将池,GENERALS,重新开局生效,糜竺,魅力,GENERALS.23.charm,GENERALS.$.charm,80,五维之一：影响登用成功率与征兵上限。
+927,人才,武将池,GENERALS,重新开局生效,糜竺,特技,GENERALS.23.skill,GENERALS.$.skill,商才,必须取自「特技目录」，例如 武勇、神算、统略。
+928,人才,武将池,GENERALS,重新开局生效,糜竺,初始忠诚,GENERALS.23.loyalty,GENERALS.$.loyalty,95,0–100，越低越容易被登用或挖角。
+929,人才,武将池,GENERALS,重新开局生效,糜竺,年龄,GENERALS.23.age,GENERALS.$.age,50,武将年龄，展示用。
+930,人才,武将池,GENERALS,重新开局生效,糜竺,相性势力,GENERALS.23.compat,GENERALS.$.compat,shu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+931,人才,武将池,GENERALS,重新开局生效,糜竺,滞留地,GENERALS.23.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+932,人才,武将池,GENERALS,重新开局生效,周瑜,武将编号,GENERALS.24.id,GENERALS.$.id,zhouyu,程序内部标识，特技与立绘都按它关联。
+933,人才,武将池,GENERALS,重新开局生效,周瑜,姓名,GENERALS.24.name,GENERALS.$.name,周瑜,武将的姓名。
+934,人才,武将池,GENERALS,重新开局生效,周瑜,头像样式,GENERALS.24.spriteKey,GENERALS.$.spriteKey,zhouyu,使用的像素头像：专属名（如 caocao）或通用 general。
+935,人才,武将池,GENERALS,重新开局生效,周瑜,所属势力,GENERALS.24.faction,GENERALS.$.faction,wu,魏 / 蜀 / 吴，或「在野」。
+936,人才,武将池,GENERALS,重新开局生效,周瑜,身份称号,GENERALS.24.role,GENERALS.$.role,都督,图鉴中的身份称号，如名将、谋臣、君主。
+937,人才,武将池,GENERALS,重新开局生效,周瑜,身份类型,GENERALS.24.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+938,人才,武将池,GENERALS,重新开局生效,周瑜,兵器,GENERALS.24.weapon,GENERALS.$.weapon,佩剑,展示用的兵器名称。
+939,人才,武将池,GENERALS,重新开局生效,周瑜,武力,GENERALS.24.force,GENERALS.$.force,78,五维之一：指挥时提升攻方战力。
+940,人才,武将池,GENERALS,重新开局生效,周瑜,统御,GENERALS.24.command,GENERALS.$.command,97,五维之一：影响带兵上限、攻防战力与解围。
+941,人才,武将池,GENERALS,重新开局生效,周瑜,智力,GENERALS.24.intelligence,GENERALS.$.intelligence,96,五维之一：军师影响贤策采纳与科技研发。
+942,人才,武将池,GENERALS,重新开局生效,周瑜,政治,GENERALS.24.politics,GENERALS.$.politics,86,五维之一：太守影响金币、粮草与开发加成。
+943,人才,武将池,GENERALS,重新开局生效,周瑜,魅力,GENERALS.24.charm,GENERALS.$.charm,93,五维之一：影响登用成功率与征兵上限。
+944,人才,武将池,GENERALS,重新开局生效,周瑜,特技,GENERALS.24.skill,GENERALS.$.skill,统略,必须取自「特技目录」，例如 武勇、神算、统略。
+945,人才,武将池,GENERALS,重新开局生效,周瑜,初始忠诚,GENERALS.24.loyalty,GENERALS.$.loyalty,98,0–100，越低越容易被登用或挖角。
+946,人才,武将池,GENERALS,重新开局生效,周瑜,年龄,GENERALS.24.age,GENERALS.$.age,25,武将年龄，展示用。
+947,人才,武将池,GENERALS,重新开局生效,周瑜,相性势力,GENERALS.24.compat,GENERALS.$.compat,wu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+948,人才,武将池,GENERALS,重新开局生效,周瑜,滞留地,GENERALS.24.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+949,人才,武将池,GENERALS,重新开局生效,孙策,武将编号,GENERALS.25.id,GENERALS.$.id,sunce,程序内部标识，特技与立绘都按它关联。
+950,人才,武将池,GENERALS,重新开局生效,孙策,姓名,GENERALS.25.name,GENERALS.$.name,孙策,武将的姓名。
+951,人才,武将池,GENERALS,重新开局生效,孙策,头像样式,GENERALS.25.spriteKey,GENERALS.$.spriteKey,sunce,使用的像素头像：专属名（如 caocao）或通用 general。
+952,人才,武将池,GENERALS,重新开局生效,孙策,所属势力,GENERALS.25.faction,GENERALS.$.faction,wu,魏 / 蜀 / 吴，或「在野」。
+953,人才,武将池,GENERALS,重新开局生效,孙策,身份称号,GENERALS.25.role,GENERALS.$.role,霸王,图鉴中的身份称号，如名将、谋臣、君主。
+954,人才,武将池,GENERALS,重新开局生效,孙策,身份类型,GENERALS.25.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+955,人才,武将池,GENERALS,重新开局生效,孙策,兵器,GENERALS.25.weapon,GENERALS.$.weapon,长枪,展示用的兵器名称。
+956,人才,武将池,GENERALS,重新开局生效,孙策,武力,GENERALS.25.force,GENERALS.$.force,92,五维之一：指挥时提升攻方战力。
+957,人才,武将池,GENERALS,重新开局生效,孙策,统御,GENERALS.25.command,GENERALS.$.command,90,五维之一：影响带兵上限、攻防战力与解围。
+958,人才,武将池,GENERALS,重新开局生效,孙策,智力,GENERALS.25.intelligence,GENERALS.$.intelligence,68,五维之一：军师影响贤策采纳与科技研发。
+959,人才,武将池,GENERALS,重新开局生效,孙策,政治,GENERALS.25.politics,GENERALS.$.politics,60,五维之一：太守影响金币、粮草与开发加成。
+960,人才,武将池,GENERALS,重新开局生效,孙策,魅力,GENERALS.25.charm,GENERALS.$.charm,88,五维之一：影响登用成功率与征兵上限。
+961,人才,武将池,GENERALS,重新开局生效,孙策,特技,GENERALS.25.skill,GENERALS.$.skill,无双,必须取自「特技目录」，例如 武勇、神算、统略。
+962,人才,武将池,GENERALS,重新开局生效,孙策,初始忠诚,GENERALS.25.loyalty,GENERALS.$.loyalty,100,0–100，越低越容易被登用或挖角。
+963,人才,武将池,GENERALS,重新开局生效,孙策,年龄,GENERALS.25.age,GENERALS.$.age,25,武将年龄，展示用。
+964,人才,武将池,GENERALS,重新开局生效,孙策,相性势力,GENERALS.25.compat,GENERALS.$.compat,wu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+965,人才,武将池,GENERALS,重新开局生效,孙策,滞留地,GENERALS.25.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+966,人才,武将池,GENERALS,重新开局生效,甘宁,武将编号,GENERALS.26.id,GENERALS.$.id,ganning,程序内部标识，特技与立绘都按它关联。
+967,人才,武将池,GENERALS,重新开局生效,甘宁,姓名,GENERALS.26.name,GENERALS.$.name,甘宁,武将的姓名。
+968,人才,武将池,GENERALS,重新开局生效,甘宁,头像样式,GENERALS.26.spriteKey,GENERALS.$.spriteKey,ganning,使用的像素头像：专属名（如 caocao）或通用 general。
+969,人才,武将池,GENERALS,重新开局生效,甘宁,所属势力,GENERALS.26.faction,GENERALS.$.faction,wu,魏 / 蜀 / 吴，或「在野」。
+970,人才,武将池,GENERALS,重新开局生效,甘宁,身份称号,GENERALS.26.role,GENERALS.$.role,猛将,图鉴中的身份称号，如名将、谋臣、君主。
+971,人才,武将池,GENERALS,重新开局生效,甘宁,身份类型,GENERALS.26.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+972,人才,武将池,GENERALS,重新开局生效,甘宁,兵器,GENERALS.26.weapon,GENERALS.$.weapon,铃刀,展示用的兵器名称。
+973,人才,武将池,GENERALS,重新开局生效,甘宁,武力,GENERALS.26.force,GENERALS.$.force,88,五维之一：指挥时提升攻方战力。
+974,人才,武将池,GENERALS,重新开局生效,甘宁,统御,GENERALS.26.command,GENERALS.$.command,78,五维之一：影响带兵上限、攻防战力与解围。
+975,人才,武将池,GENERALS,重新开局生效,甘宁,智力,GENERALS.26.intelligence,GENERALS.$.intelligence,50,五维之一：军师影响贤策采纳与科技研发。
+976,人才,武将池,GENERALS,重新开局生效,甘宁,政治,GENERALS.26.politics,GENERALS.$.politics,38,五维之一：太守影响金币、粮草与开发加成。
+977,人才,武将池,GENERALS,重新开局生效,甘宁,魅力,GENERALS.26.charm,GENERALS.$.charm,60,五维之一：影响登用成功率与征兵上限。
+978,人才,武将池,GENERALS,重新开局生效,甘宁,特技,GENERALS.26.skill,GENERALS.$.skill,武勇,必须取自「特技目录」，例如 武勇、神算、统略。
+979,人才,武将池,GENERALS,重新开局生效,甘宁,初始忠诚,GENERALS.26.loyalty,GENERALS.$.loyalty,88,0–100，越低越容易被登用或挖角。
+980,人才,武将池,GENERALS,重新开局生效,甘宁,年龄,GENERALS.26.age,GENERALS.$.age,40,武将年龄，展示用。
+981,人才,武将池,GENERALS,重新开局生效,甘宁,相性势力,GENERALS.26.compat,GENERALS.$.compat,wu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+982,人才,武将池,GENERALS,重新开局生效,甘宁,滞留地,GENERALS.26.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+983,人才,武将池,GENERALS,重新开局生效,孙权,武将编号,GENERALS.27.id,GENERALS.$.id,sunquan,程序内部标识，特技与立绘都按它关联。
+984,人才,武将池,GENERALS,重新开局生效,孙权,姓名,GENERALS.27.name,GENERALS.$.name,孙权,武将的姓名。
+985,人才,武将池,GENERALS,重新开局生效,孙权,头像样式,GENERALS.27.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+986,人才,武将池,GENERALS,重新开局生效,孙权,所属势力,GENERALS.27.faction,GENERALS.$.faction,wu,魏 / 蜀 / 吴，或「在野」。
+987,人才,武将池,GENERALS,重新开局生效,孙权,身份称号,GENERALS.27.role,GENERALS.$.role,君主,图鉴中的身份称号，如名将、谋臣、君主。
+988,人才,武将池,GENERALS,重新开局生效,孙权,身份类型,GENERALS.27.kind,GENERALS.$.kind,lord,君主不出任三职；文臣武将影响配色与职务推荐。
+989,人才,武将池,GENERALS,重新开局生效,孙权,兵器,GENERALS.27.weapon,GENERALS.$.weapon,佩剑,展示用的兵器名称。
+990,人才,武将池,GENERALS,重新开局生效,孙权,武力,GENERALS.27.force,GENERALS.$.force,70,五维之一：指挥时提升攻方战力。
+991,人才,武将池,GENERALS,重新开局生效,孙权,统御,GENERALS.27.command,GENERALS.$.command,84,五维之一：影响带兵上限、攻防战力与解围。
+992,人才,武将池,GENERALS,重新开局生效,孙权,智力,GENERALS.27.intelligence,GENERALS.$.intelligence,82,五维之一：军师影响贤策采纳与科技研发。
+993,人才,武将池,GENERALS,重新开局生效,孙权,政治,GENERALS.27.politics,GENERALS.$.politics,90,五维之一：太守影响金币、粮草与开发加成。
+994,人才,武将池,GENERALS,重新开局生效,孙权,魅力,GENERALS.27.charm,GENERALS.$.charm,94,五维之一：影响登用成功率与征兵上限。
+995,人才,武将池,GENERALS,重新开局生效,孙权,特技,GENERALS.27.skill,GENERALS.$.skill,德望,必须取自「特技目录」，例如 武勇、神算、统略。
+996,人才,武将池,GENERALS,重新开局生效,孙权,初始忠诚,GENERALS.27.loyalty,GENERALS.$.loyalty,100,0–100，越低越容易被登用或挖角。
+997,人才,武将池,GENERALS,重新开局生效,孙权,年龄,GENERALS.27.age,GENERALS.$.age,18,武将年龄，展示用。
+998,人才,武将池,GENERALS,重新开局生效,孙权,相性势力,GENERALS.27.compat,GENERALS.$.compat,wu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+999,人才,武将池,GENERALS,重新开局生效,孙权,滞留地,GENERALS.27.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+1000,人才,武将池,GENERALS,重新开局生效,太史慈,武将编号,GENERALS.28.id,GENERALS.$.id,taishici,程序内部标识，特技与立绘都按它关联。
+1001,人才,武将池,GENERALS,重新开局生效,太史慈,姓名,GENERALS.28.name,GENERALS.$.name,太史慈,武将的姓名。
+1002,人才,武将池,GENERALS,重新开局生效,太史慈,头像样式,GENERALS.28.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+1003,人才,武将池,GENERALS,重新开局生效,太史慈,所属势力,GENERALS.28.faction,GENERALS.$.faction,wu,魏 / 蜀 / 吴，或「在野」。
+1004,人才,武将池,GENERALS,重新开局生效,太史慈,身份称号,GENERALS.28.role,GENERALS.$.role,猛将,图鉴中的身份称号，如名将、谋臣、君主。
+1005,人才,武将池,GENERALS,重新开局生效,太史慈,身份类型,GENERALS.28.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+1006,人才,武将池,GENERALS,重新开局生效,太史慈,兵器,GENERALS.28.weapon,GENERALS.$.weapon,弓,展示用的兵器名称。
+1007,人才,武将池,GENERALS,重新开局生效,太史慈,武力,GENERALS.28.force,GENERALS.$.force,93,五维之一：指挥时提升攻方战力。
+1008,人才,武将池,GENERALS,重新开局生效,太史慈,统御,GENERALS.28.command,GENERALS.$.command,80,五维之一：影响带兵上限、攻防战力与解围。
+1009,人才,武将池,GENERALS,重新开局生效,太史慈,智力,GENERALS.28.intelligence,GENERALS.$.intelligence,55,五维之一：军师影响贤策采纳与科技研发。
+1010,人才,武将池,GENERALS,重新开局生效,太史慈,政治,GENERALS.28.politics,GENERALS.$.politics,42,五维之一：太守影响金币、粮草与开发加成。
+1011,人才,武将池,GENERALS,重新开局生效,太史慈,魅力,GENERALS.28.charm,GENERALS.$.charm,72,五维之一：影响登用成功率与征兵上限。
+1012,人才,武将池,GENERALS,重新开局生效,太史慈,特技,GENERALS.28.skill,GENERALS.$.skill,神射,必须取自「特技目录」，例如 武勇、神算、统略。
+1013,人才,武将池,GENERALS,重新开局生效,太史慈,初始忠诚,GENERALS.28.loyalty,GENERALS.$.loyalty,88,0–100，越低越容易被登用或挖角。
+1014,人才,武将池,GENERALS,重新开局生效,太史慈,年龄,GENERALS.28.age,GENERALS.$.age,36,武将年龄，展示用。
+1015,人才,武将池,GENERALS,重新开局生效,太史慈,相性势力,GENERALS.28.compat,GENERALS.$.compat,wu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+1016,人才,武将池,GENERALS,重新开局生效,太史慈,滞留地,GENERALS.28.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+1017,人才,武将池,GENERALS,重新开局生效,吕蒙,武将编号,GENERALS.29.id,GENERALS.$.id,lvmeng,程序内部标识，特技与立绘都按它关联。
+1018,人才,武将池,GENERALS,重新开局生效,吕蒙,姓名,GENERALS.29.name,GENERALS.$.name,吕蒙,武将的姓名。
+1019,人才,武将池,GENERALS,重新开局生效,吕蒙,头像样式,GENERALS.29.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+1020,人才,武将池,GENERALS,重新开局生效,吕蒙,所属势力,GENERALS.29.faction,GENERALS.$.faction,wu,魏 / 蜀 / 吴，或「在野」。
+1021,人才,武将池,GENERALS,重新开局生效,吕蒙,身份称号,GENERALS.29.role,GENERALS.$.role,名将,图鉴中的身份称号，如名将、谋臣、君主。
+1022,人才,武将池,GENERALS,重新开局生效,吕蒙,身份类型,GENERALS.29.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+1023,人才,武将池,GENERALS,重新开局生效,吕蒙,兵器,GENERALS.29.weapon,GENERALS.$.weapon,佩刀,展示用的兵器名称。
+1024,人才,武将池,GENERALS,重新开局生效,吕蒙,武力,GENERALS.29.force,GENERALS.$.force,82,五维之一：指挥时提升攻方战力。
+1025,人才,武将池,GENERALS,重新开局生效,吕蒙,统御,GENERALS.29.command,GENERALS.$.command,92,五维之一：影响带兵上限、攻防战力与解围。
+1026,人才,武将池,GENERALS,重新开局生效,吕蒙,智力,GENERALS.29.intelligence,GENERALS.$.intelligence,80,五维之一：军师影响贤策采纳与科技研发。
+1027,人才,武将池,GENERALS,重新开局生效,吕蒙,政治,GENERALS.29.politics,GENERALS.$.politics,55,五维之一：太守影响金币、粮草与开发加成。
+1028,人才,武将池,GENERALS,重新开局生效,吕蒙,魅力,GENERALS.29.charm,GENERALS.$.charm,66,五维之一：影响登用成功率与征兵上限。
+1029,人才,武将池,GENERALS,重新开局生效,吕蒙,特技,GENERALS.29.skill,GENERALS.$.skill,博学,必须取自「特技目录」，例如 武勇、神算、统略。
+1030,人才,武将池,GENERALS,重新开局生效,吕蒙,初始忠诚,GENERALS.29.loyalty,GENERALS.$.loyalty,88,0–100，越低越容易被登用或挖角。
+1031,人才,武将池,GENERALS,重新开局生效,吕蒙,年龄,GENERALS.29.age,GENERALS.$.age,30,武将年龄，展示用。
+1032,人才,武将池,GENERALS,重新开局生效,吕蒙,相性势力,GENERALS.29.compat,GENERALS.$.compat,wu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+1033,人才,武将池,GENERALS,重新开局生效,吕蒙,滞留地,GENERALS.29.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+1034,人才,武将池,GENERALS,重新开局生效,陆逊,武将编号,GENERALS.30.id,GENERALS.$.id,luxun,程序内部标识，特技与立绘都按它关联。
+1035,人才,武将池,GENERALS,重新开局生效,陆逊,姓名,GENERALS.30.name,GENERALS.$.name,陆逊,武将的姓名。
+1036,人才,武将池,GENERALS,重新开局生效,陆逊,头像样式,GENERALS.30.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+1037,人才,武将池,GENERALS,重新开局生效,陆逊,所属势力,GENERALS.30.faction,GENERALS.$.faction,wu,魏 / 蜀 / 吴，或「在野」。
+1038,人才,武将池,GENERALS,重新开局生效,陆逊,身份称号,GENERALS.30.role,GENERALS.$.role,谋臣,图鉴中的身份称号，如名将、谋臣、君主。
+1039,人才,武将池,GENERALS,重新开局生效,陆逊,身份类型,GENERALS.30.kind,GENERALS.$.kind,civil,君主不出任三职；文臣武将影响配色与职务推荐。
+1040,人才,武将池,GENERALS,重新开局生效,陆逊,兵器,GENERALS.30.weapon,GENERALS.$.weapon,羽扇,展示用的兵器名称。
+1041,人才,武将池,GENERALS,重新开局生效,陆逊,武力,GENERALS.30.force,GENERALS.$.force,58,五维之一：指挥时提升攻方战力。
+1042,人才,武将池,GENERALS,重新开局生效,陆逊,统御,GENERALS.30.command,GENERALS.$.command,95,五维之一：影响带兵上限、攻防战力与解围。
+1043,人才,武将池,GENERALS,重新开局生效,陆逊,智力,GENERALS.30.intelligence,GENERALS.$.intelligence,96,五维之一：军师影响贤策采纳与科技研发。
+1044,人才,武将池,GENERALS,重新开局生效,陆逊,政治,GENERALS.30.politics,GENERALS.$.politics,90,五维之一：太守影响金币、粮草与开发加成。
+1045,人才,武将池,GENERALS,重新开局生效,陆逊,魅力,GENERALS.30.charm,GENERALS.$.charm,86,五维之一：影响登用成功率与征兵上限。
+1046,人才,武将池,GENERALS,重新开局生效,陆逊,特技,GENERALS.30.skill,GENERALS.$.skill,统略,必须取自「特技目录」，例如 武勇、神算、统略。
+1047,人才,武将池,GENERALS,重新开局生效,陆逊,初始忠诚,GENERALS.30.loyalty,GENERALS.$.loyalty,90,0–100，越低越容易被登用或挖角。
+1048,人才,武将池,GENERALS,重新开局生效,陆逊,年龄,GENERALS.30.age,GENERALS.$.age,20,武将年龄，展示用。
+1049,人才,武将池,GENERALS,重新开局生效,陆逊,相性势力,GENERALS.30.compat,GENERALS.$.compat,wu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+1050,人才,武将池,GENERALS,重新开局生效,陆逊,滞留地,GENERALS.30.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+1051,人才,武将池,GENERALS,重新开局生效,程普,武将编号,GENERALS.31.id,GENERALS.$.id,chengpu,程序内部标识，特技与立绘都按它关联。
+1052,人才,武将池,GENERALS,重新开局生效,程普,姓名,GENERALS.31.name,GENERALS.$.name,程普,武将的姓名。
+1053,人才,武将池,GENERALS,重新开局生效,程普,头像样式,GENERALS.31.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+1054,人才,武将池,GENERALS,重新开局生效,程普,所属势力,GENERALS.31.faction,GENERALS.$.faction,wu,魏 / 蜀 / 吴，或「在野」。
+1055,人才,武将池,GENERALS,重新开局生效,程普,身份称号,GENERALS.31.role,GENERALS.$.role,宿将,图鉴中的身份称号，如名将、谋臣、君主。
+1056,人才,武将池,GENERALS,重新开局生效,程普,身份类型,GENERALS.31.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+1057,人才,武将池,GENERALS,重新开局生效,程普,兵器,GENERALS.31.weapon,GENERALS.$.weapon,铁鞭,展示用的兵器名称。
+1058,人才,武将池,GENERALS,重新开局生效,程普,武力,GENERALS.31.force,GENERALS.$.force,86,五维之一：指挥时提升攻方战力。
+1059,人才,武将池,GENERALS,重新开局生效,程普,统御,GENERALS.31.command,GENERALS.$.command,84,五维之一：影响带兵上限、攻防战力与解围。
+1060,人才,武将池,GENERALS,重新开局生效,程普,智力,GENERALS.31.intelligence,GENERALS.$.intelligence,56,五维之一：军师影响贤策采纳与科技研发。
+1061,人才,武将池,GENERALS,重新开局生效,程普,政治,GENERALS.31.politics,GENERALS.$.politics,48,五维之一：太守影响金币、粮草与开发加成。
+1062,人才,武将池,GENERALS,重新开局生效,程普,魅力,GENERALS.31.charm,GENERALS.$.charm,70,五维之一：影响登用成功率与征兵上限。
+1063,人才,武将池,GENERALS,重新开局生效,程普,特技,GENERALS.31.skill,GENERALS.$.skill,守御,必须取自「特技目录」，例如 武勇、神算、统略。
+1064,人才,武将池,GENERALS,重新开局生效,程普,初始忠诚,GENERALS.31.loyalty,GENERALS.$.loyalty,90,0–100，越低越容易被登用或挖角。
+1065,人才,武将池,GENERALS,重新开局生效,程普,年龄,GENERALS.31.age,GENERALS.$.age,60,武将年龄，展示用。
+1066,人才,武将池,GENERALS,重新开局生效,程普,相性势力,GENERALS.31.compat,GENERALS.$.compat,wu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+1067,人才,武将池,GENERALS,重新开局生效,程普,滞留地,GENERALS.31.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+1068,人才,武将池,GENERALS,重新开局生效,黄盖,武将编号,GENERALS.32.id,GENERALS.$.id,huanggai,程序内部标识，特技与立绘都按它关联。
+1069,人才,武将池,GENERALS,重新开局生效,黄盖,姓名,GENERALS.32.name,GENERALS.$.name,黄盖,武将的姓名。
+1070,人才,武将池,GENERALS,重新开局生效,黄盖,头像样式,GENERALS.32.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+1071,人才,武将池,GENERALS,重新开局生效,黄盖,所属势力,GENERALS.32.faction,GENERALS.$.faction,wu,魏 / 蜀 / 吴，或「在野」。
+1072,人才,武将池,GENERALS,重新开局生效,黄盖,身份称号,GENERALS.32.role,GENERALS.$.role,宿将,图鉴中的身份称号，如名将、谋臣、君主。
+1073,人才,武将池,GENERALS,重新开局生效,黄盖,身份类型,GENERALS.32.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+1074,人才,武将池,GENERALS,重新开局生效,黄盖,兵器,GENERALS.32.weapon,GENERALS.$.weapon,铁鞭,展示用的兵器名称。
+1075,人才,武将池,GENERALS,重新开局生效,黄盖,武力,GENERALS.32.force,GENERALS.$.force,84,五维之一：指挥时提升攻方战力。
+1076,人才,武将池,GENERALS,重新开局生效,黄盖,统御,GENERALS.32.command,GENERALS.$.command,78,五维之一：影响带兵上限、攻防战力与解围。
+1077,人才,武将池,GENERALS,重新开局生效,黄盖,智力,GENERALS.32.intelligence,GENERALS.$.intelligence,52,五维之一：军师影响贤策采纳与科技研发。
+1078,人才,武将池,GENERALS,重新开局生效,黄盖,政治,GENERALS.32.politics,GENERALS.$.politics,46,五维之一：太守影响金币、粮草与开发加成。
+1079,人才,武将池,GENERALS,重新开局生效,黄盖,魅力,GENERALS.32.charm,GENERALS.$.charm,62,五维之一：影响登用成功率与征兵上限。
+1080,人才,武将池,GENERALS,重新开局生效,黄盖,特技,GENERALS.32.skill,GENERALS.$.skill,忠烈,必须取自「特技目录」，例如 武勇、神算、统略。
+1081,人才,武将池,GENERALS,重新开局生效,黄盖,初始忠诚,GENERALS.32.loyalty,GENERALS.$.loyalty,92,0–100，越低越容易被登用或挖角。
+1082,人才,武将池,GENERALS,重新开局生效,黄盖,年龄,GENERALS.32.age,GENERALS.$.age,56,武将年龄，展示用。
+1083,人才,武将池,GENERALS,重新开局生效,黄盖,相性势力,GENERALS.32.compat,GENERALS.$.compat,wu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+1084,人才,武将池,GENERALS,重新开局生效,黄盖,滞留地,GENERALS.32.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+1085,人才,武将池,GENERALS,重新开局生效,鲁肃,武将编号,GENERALS.33.id,GENERALS.$.id,lusu,程序内部标识，特技与立绘都按它关联。
+1086,人才,武将池,GENERALS,重新开局生效,鲁肃,姓名,GENERALS.33.name,GENERALS.$.name,鲁肃,武将的姓名。
+1087,人才,武将池,GENERALS,重新开局生效,鲁肃,头像样式,GENERALS.33.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+1088,人才,武将池,GENERALS,重新开局生效,鲁肃,所属势力,GENERALS.33.faction,GENERALS.$.faction,wu,魏 / 蜀 / 吴，或「在野」。
+1089,人才,武将池,GENERALS,重新开局生效,鲁肃,身份称号,GENERALS.33.role,GENERALS.$.role,文臣,图鉴中的身份称号，如名将、谋臣、君主。
+1090,人才,武将池,GENERALS,重新开局生效,鲁肃,身份类型,GENERALS.33.kind,GENERALS.$.kind,civil,君主不出任三职；文臣武将影响配色与职务推荐。
+1091,人才,武将池,GENERALS,重新开局生效,鲁肃,兵器,GENERALS.33.weapon,GENERALS.$.weapon,笏板,展示用的兵器名称。
+1092,人才,武将池,GENERALS,重新开局生效,鲁肃,武力,GENERALS.33.force,GENERALS.$.force,60,五维之一：指挥时提升攻方战力。
+1093,人才,武将池,GENERALS,重新开局生效,鲁肃,统御,GENERALS.33.command,GENERALS.$.command,82,五维之一：影响带兵上限、攻防战力与解围。
+1094,人才,武将池,GENERALS,重新开局生效,鲁肃,智力,GENERALS.33.intelligence,GENERALS.$.intelligence,89,五维之一：军师影响贤策采纳与科技研发。
+1095,人才,武将池,GENERALS,重新开局生效,鲁肃,政治,GENERALS.33.politics,GENERALS.$.politics,92,五维之一：太守影响金币、粮草与开发加成。
+1096,人才,武将池,GENERALS,重新开局生效,鲁肃,魅力,GENERALS.33.charm,GENERALS.$.charm,88,五维之一：影响登用成功率与征兵上限。
+1097,人才,武将池,GENERALS,重新开局生效,鲁肃,特技,GENERALS.33.skill,GENERALS.$.skill,政通,必须取自「特技目录」，例如 武勇、神算、统略。
+1098,人才,武将池,GENERALS,重新开局生效,鲁肃,初始忠诚,GENERALS.33.loyalty,GENERALS.$.loyalty,92,0–100，越低越容易被登用或挖角。
+1099,人才,武将池,GENERALS,重新开局生效,鲁肃,年龄,GENERALS.33.age,GENERALS.$.age,38,武将年龄，展示用。
+1100,人才,武将池,GENERALS,重新开局生效,鲁肃,相性势力,GENERALS.33.compat,GENERALS.$.compat,wu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+1101,人才,武将池,GENERALS,重新开局生效,鲁肃,滞留地,GENERALS.33.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+1102,人才,武将池,GENERALS,重新开局生效,张昭,武将编号,GENERALS.34.id,GENERALS.$.id,zhangzhao,程序内部标识，特技与立绘都按它关联。
+1103,人才,武将池,GENERALS,重新开局生效,张昭,姓名,GENERALS.34.name,GENERALS.$.name,张昭,武将的姓名。
+1104,人才,武将池,GENERALS,重新开局生效,张昭,头像样式,GENERALS.34.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+1105,人才,武将池,GENERALS,重新开局生效,张昭,所属势力,GENERALS.34.faction,GENERALS.$.faction,wu,魏 / 蜀 / 吴，或「在野」。
+1106,人才,武将池,GENERALS,重新开局生效,张昭,身份称号,GENERALS.34.role,GENERALS.$.role,文臣,图鉴中的身份称号，如名将、谋臣、君主。
+1107,人才,武将池,GENERALS,重新开局生效,张昭,身份类型,GENERALS.34.kind,GENERALS.$.kind,civil,君主不出任三职；文臣武将影响配色与职务推荐。
+1108,人才,武将池,GENERALS,重新开局生效,张昭,兵器,GENERALS.34.weapon,GENERALS.$.weapon,笏板,展示用的兵器名称。
+1109,人才,武将池,GENERALS,重新开局生效,张昭,武力,GENERALS.34.force,GENERALS.$.force,30,五维之一：指挥时提升攻方战力。
+1110,人才,武将池,GENERALS,重新开局生效,张昭,统御,GENERALS.34.command,GENERALS.$.command,45,五维之一：影响带兵上限、攻防战力与解围。
+1111,人才,武将池,GENERALS,重新开局生效,张昭,智力,GENERALS.34.intelligence,GENERALS.$.intelligence,85,五维之一：军师影响贤策采纳与科技研发。
+1112,人才,武将池,GENERALS,重新开局生效,张昭,政治,GENERALS.34.politics,GENERALS.$.politics,94,五维之一：太守影响金币、粮草与开发加成。
+1113,人才,武将池,GENERALS,重新开局生效,张昭,魅力,GENERALS.34.charm,GENERALS.$.charm,78,五维之一：影响登用成功率与征兵上限。
+1114,人才,武将池,GENERALS,重新开局生效,张昭,特技,GENERALS.34.skill,GENERALS.$.skill,博学,必须取自「特技目录」，例如 武勇、神算、统略。
+1115,人才,武将池,GENERALS,重新开局生效,张昭,初始忠诚,GENERALS.34.loyalty,GENERALS.$.loyalty,86,0–100，越低越容易被登用或挖角。
+1116,人才,武将池,GENERALS,重新开局生效,张昭,年龄,GENERALS.34.age,GENERALS.$.age,45,武将年龄，展示用。
+1117,人才,武将池,GENERALS,重新开局生效,张昭,相性势力,GENERALS.34.compat,GENERALS.$.compat,wu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+1118,人才,武将池,GENERALS,重新开局生效,张昭,滞留地,GENERALS.34.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+1119,人才,武将池,GENERALS,重新开局生效,凌统,武将编号,GENERALS.35.id,GENERALS.$.id,lingtong,程序内部标识，特技与立绘都按它关联。
+1120,人才,武将池,GENERALS,重新开局生效,凌统,姓名,GENERALS.35.name,GENERALS.$.name,凌统,武将的姓名。
+1121,人才,武将池,GENERALS,重新开局生效,凌统,头像样式,GENERALS.35.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+1122,人才,武将池,GENERALS,重新开局生效,凌统,所属势力,GENERALS.35.faction,GENERALS.$.faction,wu,魏 / 蜀 / 吴，或「在野」。
+1123,人才,武将池,GENERALS,重新开局生效,凌统,身份称号,GENERALS.35.role,GENERALS.$.role,猛将,图鉴中的身份称号，如名将、谋臣、君主。
+1124,人才,武将池,GENERALS,重新开局生效,凌统,身份类型,GENERALS.35.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+1125,人才,武将池,GENERALS,重新开局生效,凌统,兵器,GENERALS.35.weapon,GENERALS.$.weapon,双刀,展示用的兵器名称。
+1126,人才,武将池,GENERALS,重新开局生效,凌统,武力,GENERALS.35.force,GENERALS.$.force,85,五维之一：指挥时提升攻方战力。
+1127,人才,武将池,GENERALS,重新开局生效,凌统,统御,GENERALS.35.command,GENERALS.$.command,76,五维之一：影响带兵上限、攻防战力与解围。
+1128,人才,武将池,GENERALS,重新开局生效,凌统,智力,GENERALS.35.intelligence,GENERALS.$.intelligence,45,五维之一：军师影响贤策采纳与科技研发。
+1129,人才,武将池,GENERALS,重新开局生效,凌统,政治,GENERALS.35.politics,GENERALS.$.politics,38,五维之一：太守影响金币、粮草与开发加成。
+1130,人才,武将池,GENERALS,重新开局生效,凌统,魅力,GENERALS.35.charm,GENERALS.$.charm,64,五维之一：影响登用成功率与征兵上限。
+1131,人才,武将池,GENERALS,重新开局生效,凌统,特技,GENERALS.35.skill,GENERALS.$.skill,武勇,必须取自「特技目录」，例如 武勇、神算、统略。
+1132,人才,武将池,GENERALS,重新开局生效,凌统,初始忠诚,GENERALS.35.loyalty,GENERALS.$.loyalty,88,0–100，越低越容易被登用或挖角。
+1133,人才,武将池,GENERALS,重新开局生效,凌统,年龄,GENERALS.35.age,GENERALS.$.age,25,武将年龄，展示用。
+1134,人才,武将池,GENERALS,重新开局生效,凌统,相性势力,GENERALS.35.compat,GENERALS.$.compat,wu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+1135,人才,武将池,GENERALS,重新开局生效,凌统,滞留地,GENERALS.35.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+1136,人才,武将池,GENERALS,重新开局生效,吕布,武将编号,GENERALS.36.id,GENERALS.$.id,lubu,程序内部标识，特技与立绘都按它关联。
+1137,人才,武将池,GENERALS,重新开局生效,吕布,姓名,GENERALS.36.name,GENERALS.$.name,吕布,武将的姓名。
+1138,人才,武将池,GENERALS,重新开局生效,吕布,头像样式,GENERALS.36.spriteKey,GENERALS.$.spriteKey,lubu,使用的像素头像：专属名（如 caocao）或通用 general。
+1139,人才,武将池,GENERALS,重新开局生效,吕布,所属势力,GENERALS.36.faction,GENERALS.$.faction,other,魏 / 蜀 / 吴，或「在野」。
+1140,人才,武将池,GENERALS,重新开局生效,吕布,身份称号,GENERALS.36.role,GENERALS.$.role,群雄,图鉴中的身份称号，如名将、谋臣、君主。
+1141,人才,武将池,GENERALS,重新开局生效,吕布,身份类型,GENERALS.36.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+1142,人才,武将池,GENERALS,重新开局生效,吕布,兵器,GENERALS.36.weapon,GENERALS.$.weapon,方天画戟,展示用的兵器名称。
+1143,人才,武将池,GENERALS,重新开局生效,吕布,武力,GENERALS.36.force,GENERALS.$.force,100,五维之一：指挥时提升攻方战力。
+1144,人才,武将池,GENERALS,重新开局生效,吕布,统御,GENERALS.36.command,GENERALS.$.command,82,五维之一：影响带兵上限、攻防战力与解围。
+1145,人才,武将池,GENERALS,重新开局生效,吕布,智力,GENERALS.36.intelligence,GENERALS.$.intelligence,30,五维之一：军师影响贤策采纳与科技研发。
+1146,人才,武将池,GENERALS,重新开局生效,吕布,政治,GENERALS.36.politics,GENERALS.$.politics,30,五维之一：太守影响金币、粮草与开发加成。
+1147,人才,武将池,GENERALS,重新开局生效,吕布,魅力,GENERALS.36.charm,GENERALS.$.charm,72,五维之一：影响登用成功率与征兵上限。
+1148,人才,武将池,GENERALS,重新开局生效,吕布,特技,GENERALS.36.skill,GENERALS.$.skill,桀骜,必须取自「特技目录」，例如 武勇、神算、统略。
+1149,人才,武将池,GENERALS,重新开局生效,吕布,初始忠诚,GENERALS.36.loyalty,GENERALS.$.loyalty,35,0–100，越低越容易被登用或挖角。
+1150,人才,武将池,GENERALS,重新开局生效,吕布,年龄,GENERALS.36.age,GENERALS.$.age,40,武将年龄，展示用。
+1151,人才,武将池,GENERALS,重新开局生效,吕布,相性势力,GENERALS.36.compat,GENERALS.$.compat,（空）,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+1152,人才,武将池,GENERALS,重新开局生效,吕布,滞留地,GENERALS.36.home,GENERALS.$.home,xiapi,在野时盘踞的城池；无固定滞留选「无」。
+1153,人才,武将池,GENERALS,重新开局生效,张燕,武将编号,GENERALS.37.id,GENERALS.$.id,zhangyan,程序内部标识，特技与立绘都按它关联。
+1154,人才,武将池,GENERALS,重新开局生效,张燕,姓名,GENERALS.37.name,GENERALS.$.name,张燕,武将的姓名。
+1155,人才,武将池,GENERALS,重新开局生效,张燕,头像样式,GENERALS.37.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+1156,人才,武将池,GENERALS,重新开局生效,张燕,所属势力,GENERALS.37.faction,GENERALS.$.faction,other,魏 / 蜀 / 吴，或「在野」。
+1157,人才,武将池,GENERALS,重新开局生效,张燕,身份称号,GENERALS.37.role,GENERALS.$.role,群雄,图鉴中的身份称号，如名将、谋臣、君主。
+1158,人才,武将池,GENERALS,重新开局生效,张燕,身份类型,GENERALS.37.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+1159,人才,武将池,GENERALS,重新开局生效,张燕,兵器,GENERALS.37.weapon,GENERALS.$.weapon,长枪,展示用的兵器名称。
+1160,人才,武将池,GENERALS,重新开局生效,张燕,武力,GENERALS.37.force,GENERALS.$.force,84,五维之一：指挥时提升攻方战力。
+1161,人才,武将池,GENERALS,重新开局生效,张燕,统御,GENERALS.37.command,GENERALS.$.command,82,五维之一：影响带兵上限、攻防战力与解围。
+1162,人才,武将池,GENERALS,重新开局生效,张燕,智力,GENERALS.37.intelligence,GENERALS.$.intelligence,58,五维之一：军师影响贤策采纳与科技研发。
+1163,人才,武将池,GENERALS,重新开局生效,张燕,政治,GENERALS.37.politics,GENERALS.$.politics,42,五维之一：太守影响金币、粮草与开发加成。
+1164,人才,武将池,GENERALS,重新开局生效,张燕,魅力,GENERALS.37.charm,GENERALS.$.charm,60,五维之一：影响登用成功率与征兵上限。
+1165,人才,武将池,GENERALS,重新开局生效,张燕,特技,GENERALS.37.skill,GENERALS.$.skill,武勇,必须取自「特技目录」，例如 武勇、神算、统略。
+1166,人才,武将池,GENERALS,重新开局生效,张燕,初始忠诚,GENERALS.37.loyalty,GENERALS.$.loyalty,45,0–100，越低越容易被登用或挖角。
+1167,人才,武将池,GENERALS,重新开局生效,张燕,年龄,GENERALS.37.age,GENERALS.$.age,45,武将年龄，展示用。
+1168,人才,武将池,GENERALS,重新开局生效,张燕,相性势力,GENERALS.37.compat,GENERALS.$.compat,wei,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+1169,人才,武将池,GENERALS,重新开局生效,张燕,滞留地,GENERALS.37.home,GENERALS.$.home,jinyang,在野时盘踞的城池；无固定滞留选「无」。
+1170,人才,武将池,GENERALS,重新开局生效,韩遂,武将编号,GENERALS.38.id,GENERALS.$.id,hansui,程序内部标识，特技与立绘都按它关联。
+1171,人才,武将池,GENERALS,重新开局生效,韩遂,姓名,GENERALS.38.name,GENERALS.$.name,韩遂,武将的姓名。
+1172,人才,武将池,GENERALS,重新开局生效,韩遂,头像样式,GENERALS.38.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+1173,人才,武将池,GENERALS,重新开局生效,韩遂,所属势力,GENERALS.38.faction,GENERALS.$.faction,other,魏 / 蜀 / 吴，或「在野」。
+1174,人才,武将池,GENERALS,重新开局生效,韩遂,身份称号,GENERALS.38.role,GENERALS.$.role,群雄,图鉴中的身份称号，如名将、谋臣、君主。
+1175,人才,武将池,GENERALS,重新开局生效,韩遂,身份类型,GENERALS.38.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+1176,人才,武将池,GENERALS,重新开局生效,韩遂,兵器,GENERALS.38.weapon,GENERALS.$.weapon,长枪,展示用的兵器名称。
+1177,人才,武将池,GENERALS,重新开局生效,韩遂,武力,GENERALS.38.force,GENERALS.$.force,72,五维之一：指挥时提升攻方战力。
+1178,人才,武将池,GENERALS,重新开局生效,韩遂,统御,GENERALS.38.command,GENERALS.$.command,80,五维之一：影响带兵上限、攻防战力与解围。
+1179,人才,武将池,GENERALS,重新开局生效,韩遂,智力,GENERALS.38.intelligence,GENERALS.$.intelligence,64,五维之一：军师影响贤策采纳与科技研发。
+1180,人才,武将池,GENERALS,重新开局生效,韩遂,政治,GENERALS.38.politics,GENERALS.$.politics,58,五维之一：太守影响金币、粮草与开发加成。
+1181,人才,武将池,GENERALS,重新开局生效,韩遂,魅力,GENERALS.38.charm,GENERALS.$.charm,76,五维之一：影响登用成功率与征兵上限。
+1182,人才,武将池,GENERALS,重新开局生效,韩遂,特技,GENERALS.38.skill,GENERALS.$.skill,桀骜,必须取自「特技目录」，例如 武勇、神算、统略。
+1183,人才,武将池,GENERALS,重新开局生效,韩遂,初始忠诚,GENERALS.38.loyalty,GENERALS.$.loyalty,40,0–100，越低越容易被登用或挖角。
+1184,人才,武将池,GENERALS,重新开局生效,韩遂,年龄,GENERALS.38.age,GENERALS.$.age,55,武将年龄，展示用。
+1185,人才,武将池,GENERALS,重新开局生效,韩遂,相性势力,GENERALS.38.compat,GENERALS.$.compat,（空）,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+1186,人才,武将池,GENERALS,重新开局生效,韩遂,滞留地,GENERALS.38.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+1187,人才,武将池,GENERALS,重新开局生效,张鲁,武将编号,GENERALS.39.id,GENERALS.$.id,zhanglu,程序内部标识，特技与立绘都按它关联。
+1188,人才,武将池,GENERALS,重新开局生效,张鲁,姓名,GENERALS.39.name,GENERALS.$.name,张鲁,武将的姓名。
+1189,人才,武将池,GENERALS,重新开局生效,张鲁,头像样式,GENERALS.39.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+1190,人才,武将池,GENERALS,重新开局生效,张鲁,所属势力,GENERALS.39.faction,GENERALS.$.faction,other,魏 / 蜀 / 吴，或「在野」。
+1191,人才,武将池,GENERALS,重新开局生效,张鲁,身份称号,GENERALS.39.role,GENERALS.$.role,诸侯,图鉴中的身份称号，如名将、谋臣、君主。
+1192,人才,武将池,GENERALS,重新开局生效,张鲁,身份类型,GENERALS.39.kind,GENERALS.$.kind,lord,君主不出任三职；文臣武将影响配色与职务推荐。
+1193,人才,武将池,GENERALS,重新开局生效,张鲁,兵器,GENERALS.39.weapon,GENERALS.$.weapon,如意,展示用的兵器名称。
+1194,人才,武将池,GENERALS,重新开局生效,张鲁,武力,GENERALS.39.force,GENERALS.$.force,45,五维之一：指挥时提升攻方战力。
+1195,人才,武将池,GENERALS,重新开局生效,张鲁,统御,GENERALS.39.command,GENERALS.$.command,55,五维之一：影响带兵上限、攻防战力与解围。
+1196,人才,武将池,GENERALS,重新开局生效,张鲁,智力,GENERALS.39.intelligence,GENERALS.$.intelligence,72,五维之一：军师影响贤策采纳与科技研发。
+1197,人才,武将池,GENERALS,重新开局生效,张鲁,政治,GENERALS.39.politics,GENERALS.$.politics,78,五维之一：太守影响金币、粮草与开发加成。
+1198,人才,武将池,GENERALS,重新开局生效,张鲁,魅力,GENERALS.39.charm,GENERALS.$.charm,84,五维之一：影响登用成功率与征兵上限。
+1199,人才,武将池,GENERALS,重新开局生效,张鲁,特技,GENERALS.39.skill,GENERALS.$.skill,德望,必须取自「特技目录」，例如 武勇、神算、统略。
+1200,人才,武将池,GENERALS,重新开局生效,张鲁,初始忠诚,GENERALS.39.loyalty,GENERALS.$.loyalty,42,0–100，越低越容易被登用或挖角。
+1201,人才,武将池,GENERALS,重新开局生效,张鲁,年龄,GENERALS.39.age,GENERALS.$.age,50,武将年龄，展示用。
+1202,人才,武将池,GENERALS,重新开局生效,张鲁,相性势力,GENERALS.39.compat,GENERALS.$.compat,wei,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+1203,人才,武将池,GENERALS,重新开局生效,张鲁,滞留地,GENERALS.39.home,GENERALS.$.home,hanzhong,在野时盘踞的城池；无固定滞留选「无」。
+1204,人才,武将池,GENERALS,重新开局生效,刘璋,武将编号,GENERALS.40.id,GENERALS.$.id,liuzhang,程序内部标识，特技与立绘都按它关联。
+1205,人才,武将池,GENERALS,重新开局生效,刘璋,姓名,GENERALS.40.name,GENERALS.$.name,刘璋,武将的姓名。
+1206,人才,武将池,GENERALS,重新开局生效,刘璋,头像样式,GENERALS.40.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+1207,人才,武将池,GENERALS,重新开局生效,刘璋,所属势力,GENERALS.40.faction,GENERALS.$.faction,other,魏 / 蜀 / 吴，或「在野」。
+1208,人才,武将池,GENERALS,重新开局生效,刘璋,身份称号,GENERALS.40.role,GENERALS.$.role,诸侯,图鉴中的身份称号，如名将、谋臣、君主。
+1209,人才,武将池,GENERALS,重新开局生效,刘璋,身份类型,GENERALS.40.kind,GENERALS.$.kind,lord,君主不出任三职；文臣武将影响配色与职务推荐。
+1210,人才,武将池,GENERALS,重新开局生效,刘璋,兵器,GENERALS.40.weapon,GENERALS.$.weapon,佩剑,展示用的兵器名称。
+1211,人才,武将池,GENERALS,重新开局生效,刘璋,武力,GENERALS.40.force,GENERALS.$.force,35,五维之一：指挥时提升攻方战力。
+1212,人才,武将池,GENERALS,重新开局生效,刘璋,统御,GENERALS.40.command,GENERALS.$.command,48,五维之一：影响带兵上限、攻防战力与解围。
+1213,人才,武将池,GENERALS,重新开局生效,刘璋,智力,GENERALS.40.intelligence,GENERALS.$.intelligence,58,五维之一：军师影响贤策采纳与科技研发。
+1214,人才,武将池,GENERALS,重新开局生效,刘璋,政治,GENERALS.40.politics,GENERALS.$.politics,70,五维之一：太守影响金币、粮草与开发加成。
+1215,人才,武将池,GENERALS,重新开局生效,刘璋,魅力,GENERALS.40.charm,GENERALS.$.charm,72,五维之一：影响登用成功率与征兵上限。
+1216,人才,武将池,GENERALS,重新开局生效,刘璋,特技,GENERALS.40.skill,GENERALS.$.skill,政通,必须取自「特技目录」，例如 武勇、神算、统略。
+1217,人才,武将池,GENERALS,重新开局生效,刘璋,初始忠诚,GENERALS.40.loyalty,GENERALS.$.loyalty,45,0–100，越低越容易被登用或挖角。
+1218,人才,武将池,GENERALS,重新开局生效,刘璋,年龄,GENERALS.40.age,GENERALS.$.age,40,武将年龄，展示用。
+1219,人才,武将池,GENERALS,重新开局生效,刘璋,相性势力,GENERALS.40.compat,GENERALS.$.compat,shu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+1220,人才,武将池,GENERALS,重新开局生效,刘璋,滞留地,GENERALS.40.home,GENERALS.$.home,chengdu,在野时盘踞的城池；无固定滞留选「无」。
+1221,人才,武将池,GENERALS,重新开局生效,公孙度,武将编号,GENERALS.41.id,GENERALS.$.id,gongsundu,程序内部标识，特技与立绘都按它关联。
+1222,人才,武将池,GENERALS,重新开局生效,公孙度,姓名,GENERALS.41.name,GENERALS.$.name,公孙度,武将的姓名。
+1223,人才,武将池,GENERALS,重新开局生效,公孙度,头像样式,GENERALS.41.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+1224,人才,武将池,GENERALS,重新开局生效,公孙度,所属势力,GENERALS.41.faction,GENERALS.$.faction,other,魏 / 蜀 / 吴，或「在野」。
+1225,人才,武将池,GENERALS,重新开局生效,公孙度,身份称号,GENERALS.41.role,GENERALS.$.role,群雄,图鉴中的身份称号，如名将、谋臣、君主。
+1226,人才,武将池,GENERALS,重新开局生效,公孙度,身份类型,GENERALS.41.kind,GENERALS.$.kind,war,君主不出任三职；文臣武将影响配色与职务推荐。
+1227,人才,武将池,GENERALS,重新开局生效,公孙度,兵器,GENERALS.41.weapon,GENERALS.$.weapon,佩刀,展示用的兵器名称。
+1228,人才,武将池,GENERALS,重新开局生效,公孙度,武力,GENERALS.41.force,GENERALS.$.force,78,五维之一：指挥时提升攻方战力。
+1229,人才,武将池,GENERALS,重新开局生效,公孙度,统御,GENERALS.41.command,GENERALS.$.command,76,五维之一：影响带兵上限、攻防战力与解围。
+1230,人才,武将池,GENERALS,重新开局生效,公孙度,智力,GENERALS.41.intelligence,GENERALS.$.intelligence,60,五维之一：军师影响贤策采纳与科技研发。
+1231,人才,武将池,GENERALS,重新开局生效,公孙度,政治,GENERALS.41.politics,GENERALS.$.politics,56,五维之一：太守影响金币、粮草与开发加成。
+1232,人才,武将池,GENERALS,重新开局生效,公孙度,魅力,GENERALS.41.charm,GENERALS.$.charm,58,五维之一：影响登用成功率与征兵上限。
+1233,人才,武将池,GENERALS,重新开局生效,公孙度,特技,GENERALS.41.skill,GENERALS.$.skill,桀骜,必须取自「特技目录」，例如 武勇、神算、统略。
+1234,人才,武将池,GENERALS,重新开局生效,公孙度,初始忠诚,GENERALS.41.loyalty,GENERALS.$.loyalty,38,0–100，越低越容易被登用或挖角。
+1235,人才,武将池,GENERALS,重新开局生效,公孙度,年龄,GENERALS.41.age,GENERALS.$.age,55,武将年龄，展示用。
+1236,人才,武将池,GENERALS,重新开局生效,公孙度,相性势力,GENERALS.41.compat,GENERALS.$.compat,（空）,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+1237,人才,武将池,GENERALS,重新开局生效,公孙度,滞留地,GENERALS.41.home,GENERALS.$.home,（空）,在野时盘踞的城池；无固定滞留选「无」。
+1238,人才,武将池,GENERALS,重新开局生效,司马徽,武将编号,GENERALS.42.id,GENERALS.$.id,simahui,程序内部标识，特技与立绘都按它关联。
+1239,人才,武将池,GENERALS,重新开局生效,司马徽,姓名,GENERALS.42.name,GENERALS.$.name,司马徽,武将的姓名。
+1240,人才,武将池,GENERALS,重新开局生效,司马徽,头像样式,GENERALS.42.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+1241,人才,武将池,GENERALS,重新开局生效,司马徽,所属势力,GENERALS.42.faction,GENERALS.$.faction,other,魏 / 蜀 / 吴，或「在野」。
+1242,人才,武将池,GENERALS,重新开局生效,司马徽,身份称号,GENERALS.42.role,GENERALS.$.role,名士,图鉴中的身份称号，如名将、谋臣、君主。
+1243,人才,武将池,GENERALS,重新开局生效,司马徽,身份类型,GENERALS.42.kind,GENERALS.$.kind,civil,君主不出任三职；文臣武将影响配色与职务推荐。
+1244,人才,武将池,GENERALS,重新开局生效,司马徽,兵器,GENERALS.42.weapon,GENERALS.$.weapon,麈尾,展示用的兵器名称。
+1245,人才,武将池,GENERALS,重新开局生效,司马徽,武力,GENERALS.42.force,GENERALS.$.force,30,五维之一：指挥时提升攻方战力。
+1246,人才,武将池,GENERALS,重新开局生效,司马徽,统御,GENERALS.42.command,GENERALS.$.command,35,五维之一：影响带兵上限、攻防战力与解围。
+1247,人才,武将池,GENERALS,重新开局生效,司马徽,智力,GENERALS.42.intelligence,GENERALS.$.intelligence,92,五维之一：军师影响贤策采纳与科技研发。
+1248,人才,武将池,GENERALS,重新开局生效,司马徽,政治,GENERALS.42.politics,GENERALS.$.politics,82,五维之一：太守影响金币、粮草与开发加成。
+1249,人才,武将池,GENERALS,重新开局生效,司马徽,魅力,GENERALS.42.charm,GENERALS.$.charm,90,五维之一：影响登用成功率与征兵上限。
+1250,人才,武将池,GENERALS,重新开局生效,司马徽,特技,GENERALS.42.skill,GENERALS.$.skill,识鉴,必须取自「特技目录」，例如 武勇、神算、统略。
+1251,人才,武将池,GENERALS,重新开局生效,司马徽,初始忠诚,GENERALS.42.loyalty,GENERALS.$.loyalty,40,0–100，越低越容易被登用或挖角。
+1252,人才,武将池,GENERALS,重新开局生效,司马徽,年龄,GENERALS.42.age,GENERALS.$.age,60,武将年龄，展示用。
+1253,人才,武将池,GENERALS,重新开局生效,司马徽,相性势力,GENERALS.42.compat,GENERALS.$.compat,shu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+1254,人才,武将池,GENERALS,重新开局生效,司马徽,滞留地,GENERALS.42.home,GENERALS.$.home,xiangyang,在野时盘踞的城池；无固定滞留选「无」。
+1255,人才,武将池,GENERALS,重新开局生效,徐庶,武将编号,GENERALS.43.id,GENERALS.$.id,xushu,程序内部标识，特技与立绘都按它关联。
+1256,人才,武将池,GENERALS,重新开局生效,徐庶,姓名,GENERALS.43.name,GENERALS.$.name,徐庶,武将的姓名。
+1257,人才,武将池,GENERALS,重新开局生效,徐庶,头像样式,GENERALS.43.spriteKey,GENERALS.$.spriteKey,general,使用的像素头像：专属名（如 caocao）或通用 general。
+1258,人才,武将池,GENERALS,重新开局生效,徐庶,所属势力,GENERALS.43.faction,GENERALS.$.faction,other,魏 / 蜀 / 吴，或「在野」。
+1259,人才,武将池,GENERALS,重新开局生效,徐庶,身份称号,GENERALS.43.role,GENERALS.$.role,谋臣,图鉴中的身份称号，如名将、谋臣、君主。
+1260,人才,武将池,GENERALS,重新开局生效,徐庶,身份类型,GENERALS.43.kind,GENERALS.$.kind,civil,君主不出任三职；文臣武将影响配色与职务推荐。
+1261,人才,武将池,GENERALS,重新开局生效,徐庶,兵器,GENERALS.43.weapon,GENERALS.$.weapon,佩剑,展示用的兵器名称。
+1262,人才,武将池,GENERALS,重新开局生效,徐庶,武力,GENERALS.43.force,GENERALS.$.force,62,五维之一：指挥时提升攻方战力。
+1263,人才,武将池,GENERALS,重新开局生效,徐庶,统御,GENERALS.43.command,GENERALS.$.command,74,五维之一：影响带兵上限、攻防战力与解围。
+1264,人才,武将池,GENERALS,重新开局生效,徐庶,智力,GENERALS.43.intelligence,GENERALS.$.intelligence,90,五维之一：军师影响贤策采纳与科技研发。
+1265,人才,武将池,GENERALS,重新开局生效,徐庶,政治,GENERALS.43.politics,GENERALS.$.politics,82,五维之一：太守影响金币、粮草与开发加成。
+1266,人才,武将池,GENERALS,重新开局生效,徐庶,魅力,GENERALS.43.charm,GENERALS.$.charm,84,五维之一：影响登用成功率与征兵上限。
+1267,人才,武将池,GENERALS,重新开局生效,徐庶,特技,GENERALS.43.skill,GENERALS.$.skill,奇计,必须取自「特技目录」，例如 武勇、神算、统略。
+1268,人才,武将池,GENERALS,重新开局生效,徐庶,初始忠诚,GENERALS.43.loyalty,GENERALS.$.loyalty,45,0–100，越低越容易被登用或挖角。
+1269,人才,武将池,GENERALS,重新开局生效,徐庶,年龄,GENERALS.43.age,GENERALS.$.age,35,武将年龄，展示用。
+1270,人才,武将池,GENERALS,重新开局生效,徐庶,相性势力,GENERALS.43.compat,GENERALS.$.compat,shu,更亲和的势力，影响登用与来投后的忠诚；在野可无。
+1271,人才,武将池,GENERALS,重新开局生效,徐庶,滞留地,GENERALS.43.home,GENERALS.$.home,xuchang,在野时盘踞的城池；无固定滞留选「无」。
+1272,人才,人才规则,TALENT,即时生效,—,五维下限,TALENT.stats.min,TALENT.stats.min,30,武将五维允许的最小值。
+1273,人才,人才规则,TALENT,即时生效,—,五维上限,TALENT.stats.max,TALENT.stats.max,100,武将五维允许的最大值。
+1274,人才,人才规则,TALENT,即时生效,—,职务,TALENT.posts.0,TALENT.posts.$,governor,其中一个可任命的职务。
+1275,人才,人才规则,TALENT,即时生效,—,职务,TALENT.posts.1,TALENT.posts.$,advisor,其中一个可任命的职务。
+1276,人才,人才规则,TALENT,即时生效,—,职务,TALENT.posts.2,TALENT.posts.$,commander,其中一个可任命的职务。
+1277,人才,人才规则,TALENT,即时生效,—,太守称呼,TALENT.postLabels.governor,TALENT.postLabels.governor,太守,「governor」职务的显示名。
+1278,人才,人才规则,TALENT,即时生效,—,军师称呼,TALENT.postLabels.advisor,TALENT.postLabels.advisor,军师,「advisor」职务的显示名。
+1279,人才,人才规则,TALENT,即时生效,—,指挥称呼,TALENT.postLabels.commander,TALENT.postLabels.commander,指挥,「commander」职务的显示名。
+1280,人才,人才规则,TALENT,即时生效,—,太守角标,TALENT.postBadges.governor,TALENT.postBadges.governor,守,太守头像名牌上的单字。
+1281,人才,人才规则,TALENT,即时生效,—,军师角标,TALENT.postBadges.advisor,TALENT.postBadges.advisor,军,军师头像名牌上的单字。
+1282,人才,人才规则,TALENT,即时生效,—,指挥角标,TALENT.postBadges.commander,TALENT.postBadges.commander,督,指挥头像名牌上的单字。
+1283,人才,人才规则,TALENT,即时生效,—,太守主维,TALENT.postStats.governor,TALENT.postStats.governor,politics,太守看重哪项五维。
+1284,人才,人才规则,TALENT,即时生效,—,军师主维,TALENT.postStats.advisor,TALENT.postStats.advisor,intelligence,军师看重哪项五维。
+1285,人才,人才规则,TALENT,即时生效,—,指挥主维,TALENT.postStats.commander,TALENT.postStats.commander,command,指挥看重哪项五维。
+1286,人才,人才规则,TALENT,即时生效,—,五维字段,TALENT.statKeys.0,TALENT.statKeys.$,force,其中一项属性的字段名。
+1287,人才,人才规则,TALENT,即时生效,—,五维字段,TALENT.statKeys.1,TALENT.statKeys.$,command,其中一项属性的字段名。
+1288,人才,人才规则,TALENT,即时生效,—,五维字段,TALENT.statKeys.2,TALENT.statKeys.$,intelligence,其中一项属性的字段名。
+1289,人才,人才规则,TALENT,即时生效,—,五维字段,TALENT.statKeys.3,TALENT.statKeys.$,politics,其中一项属性的字段名。
+1290,人才,人才规则,TALENT,即时生效,—,五维字段,TALENT.statKeys.4,TALENT.statKeys.$,charm,其中一项属性的字段名。
+1291,人才,人才规则,TALENT,即时生效,—,武力名称,TALENT.statLabels.force,TALENT.statLabels.force,武力,「force」的显示名称。
+1292,人才,人才规则,TALENT,即时生效,—,统御名称,TALENT.statLabels.command,TALENT.statLabels.command,统御,「command」的显示名称。
+1293,人才,人才规则,TALENT,即时生效,—,智力名称,TALENT.statLabels.intelligence,TALENT.statLabels.intelligence,智力,「intelligence」的显示名称。
+1294,人才,人才规则,TALENT,即时生效,—,政治名称,TALENT.statLabels.politics,TALENT.statLabels.politics,政治,「politics」的显示名称。
+1295,人才,人才规则,TALENT,即时生效,—,魅力名称,TALENT.statLabels.charm,TALENT.statLabels.charm,魅力,「charm」的显示名称。
+1296,人才,人才规则,TALENT,即时生效,—,武力简称,TALENT.statShorts.force,TALENT.statShorts.force,武,武力在名牌上的单字。
+1297,人才,人才规则,TALENT,即时生效,—,统御简称,TALENT.statShorts.command,TALENT.statShorts.command,统,统御在名牌上的单字。
+1298,人才,人才规则,TALENT,即时生效,—,智力简称,TALENT.statShorts.intelligence,TALENT.statShorts.intelligence,智,智力在名牌上的单字。
+1299,人才,人才规则,TALENT,即时生效,—,政治简称,TALENT.statShorts.politics,TALENT.statShorts.politics,政,政治在名牌上的单字。
+1300,人才,人才规则,TALENT,即时生效,—,魅力简称,TALENT.statShorts.charm,TALENT.statShorts.charm,魅,魅力在名牌上的单字。
+1301,人才,人才规则,TALENT,即时生效,—,任命候选数,TALENT.appointTop,TALENT.appointTop,6,每职按主维列出前几名候选。
+1302,人才,人才规则,TALENT,即时生效,—,分组,TALENT.tiers.0,TALENT.tiers.$,sage,其中一个归属分组的内部名。
+1303,人才,人才规则,TALENT,即时生效,—,分组,TALENT.tiers.1,TALENT.tiers.$,warlord,其中一个归属分组的内部名。
+1304,人才,人才规则,TALENT,即时生效,—,分组,TALENT.tiers.2,TALENT.tiers.$,noble,其中一个归属分组的内部名。
+1305,人才,人才规则,TALENT,即时生效,—,分组,TALENT.tiers.3,TALENT.tiers.$,serving,其中一个归属分组的内部名。
+1306,人才,人才规则,TALENT,即时生效,—,贤才组名,TALENT.tierLabels.sage,TALENT.tierLabels.sage,贤才,在野文臣谋士分组的显示名称。
+1307,人才,人才规则,TALENT,即时生效,—,群雄组名,TALENT.tierLabels.warlord,TALENT.tierLabels.warlord,群雄,在野武人豪帅分组的显示名称。
+1308,人才,人才规则,TALENT,即时生效,—,诸侯组名,TALENT.tierLabels.noble,TALENT.tierLabels.noble,诸侯,据城之主分组的显示名称。
+1309,人才,人才规则,TALENT,即时生效,—,别部组名,TALENT.tierLabels.serving,TALENT.tierLabels.serving,别部在任,他邦在任之将分组的显示名称。
+1310,人才,人才规则,TALENT,即时生效,—,贤才说明,TALENT.tierNotes.sage,TALENT.tierNotes.sage,在野文臣谋士，常态寻访即可登用,贤才分组的说明文案。
+1311,人才,人才规则,TALENT,即时生效,—,群雄说明,TALENT.tierNotes.warlord,TALENT.tierNotes.warlord,在野武人豪帅，忠诚较高须靠相性与军师,群雄分组的说明文案。
+1312,人才,人才规则,TALENT,即时生效,—,诸侯说明,TALENT.tierNotes.noble,TALENT.tierNotes.noble,据城之主，城在他邦则不可登用、须破城令其降附，城已归我邦则随土待登用,诸侯分组的说明文案。
+1313,人才,人才规则,TALENT,即时生效,—,别部说明,TALENT.tierNotes.serving,TALENT.tierNotes.serving,他邦在任之将，可重金挖角（与之交恶则不可挖）,别部在任分组的说明文案。
+1314,人才,人才规则,TALENT,即时生效,—,贤才名额,TALENT.recruitGroups.sage,TALENT.recruitGroups.sage,4,贤才组最多列出几人。
+1315,人才,人才规则,TALENT,即时生效,—,群雄名额,TALENT.recruitGroups.warlord,TALENT.recruitGroups.warlord,4,群雄组最多列出几人。
+1316,人才,人才规则,TALENT,即时生效,—,诸侯名额,TALENT.recruitGroups.noble,TALENT.recruitGroups.noble,2,诸侯组最多列出几人。
+1317,人才,人才规则,TALENT,即时生效,—,别部名额,TALENT.recruitGroups.serving,TALENT.recruitGroups.serving,6,别部在任组最多列出几人。
+1318,人才,人才规则,TALENT,即时生效,—,基础成功率,TALENT.recruit.base,TALENT.recruit.base,0.35,无任何加成时的登用基准（0.35 = 35%）。
+1319,人才,人才规则,TALENT,即时生效,—,魅力差系数,TALENT.recruit.charmDiff,TALENT.recruit.charmDiff,0.01,登用方与目标的魅力差每 1 点带来的成功率修正（0.01 即 1%）。
+1320,人才,人才规则,TALENT,即时生效,—,相性加成,TALENT.recruit.compat,TALENT.recruit.compat,0.15,与目标相性契合时额外增加的成功率（0.15 = 15%）。
+1321,人才,人才规则,TALENT,即时生效,—,忠诚扣减系数,TALENT.recruit.loyaltyK,TALENT.recruit.loyaltyK,0.35,目标忠诚每 1 点扣减的成功率（0.35 即每点扣 0.35%）。
+1322,人才,人才规则,TALENT,即时生效,—,成功率下限,TALENT.recruit.pMin,TALENT.recruit.pMin,0.05,条件再差也保留的最低成功率（0.05 = 5%）。
+1323,人才,人才规则,TALENT,即时生效,—,成功率上限,TALENT.recruit.pMax,TALENT.recruit.pMax,0.95,条件再好也封顶的最高成功率（0.95 = 95%）。
+1324,人才,人才规则,TALENT,即时生效,—,失败冷却,TALENT.recruit.cooldownDays,TALENT.recruit.cooldownDays,15,登用失败后多少游戏日内不能再登用同一人。
+1325,人才,人才规则,TALENT,即时生效,—,敌对不可挖线,TALENT.recruit.hostileBelow,TALENT.recruit.hostileBelow,-50,与目标所属势力的关系低于此值即不可挖角。
+1326,人才,人才规则,TALENT,即时生效,—,在野初始忠诚,TALENT.recruit.freeLoyalty,TALENT.recruit.freeLoyalty,40,未指定忠诚的在野武将默认忠诚值。
+1327,人才,人才规则,TALENT,即时生效,—,来投初始忠诚,TALENT.recruit.joinLoyalty,TALENT.recruit.joinLoyalty,65,被登用或挖角成功后，该将的忠诚基线。
+1328,人才,人才规则,TALENT,即时生效,—,军师智力加成,TALENT.recruit.advisorBonus,TALENT.recruit.advisorBonus,0.1,出发城有军师时，按智力/100 追加的成功率（0.10 = 10%）。
+1329,人才,人才规则,TALENT,即时生效,—,降附初始忠诚,TALENT.recruit.surrenderLoyalty,TALENT.recruit.surrenderLoyalty,45,举城降附来投时的忠诚基线（低于主动来投）。
+1330,人才,人才规则,TALENT,即时生效,—,相性契合加忠诚,TALENT.recruit.compatLoyalty,TALENT.recruit.compatLoyalty,10,来投时若相性与新主契合，额外增加的忠诚。
+1331,人才,人才规则,TALENT,即时生效,—,武力→攻方战力,TALENT.effects.atkForce,TALENT.effects.atkForce,0.3,指挥武将武力每 100 点提升的攻方战力（0.30 = 30%）。
+1332,人才,人才规则,TALENT,即时生效,—,统御→攻方战力,TALENT.effects.atkCommand,TALENT.effects.atkCommand,0.15,指挥武将统御每 100 点追加的攻方战力。
+1333,人才,人才规则,TALENT,即时生效,—,统御→守军战力,TALENT.effects.defCommand,TALENT.effects.defCommand,0.3,本城指挥统御每 100 点提升的守军战力。
+1334,人才,人才规则,TALENT,即时生效,—,委任带兵基数,TALENT.effects.marchCapBase,TALENT.effects.marchCapBase,10000,委任指挥后，单路带兵的基础上限。
+1335,人才,人才规则,TALENT,即时生效,—,统御每点加兵,TALENT.effects.marchCapCommand,TALENT.effects.marchCapCommand,200,指挥统御每 1 点增加的带兵上限。
+1336,人才,人才规则,TALENT,即时生效,—,政治→金币产出,TALENT.effects.politicsGold,TALENT.effects.politicsGold,0.3,太守政治每 100 点提升的每日金币产出。
+1337,人才,人才规则,TALENT,即时生效,—,政治→粮草产出,TALENT.effects.politicsFood,TALENT.effects.politicsFood,0.3,太守政治每 100 点提升的每日粮草产出。
+1338,人才,人才规则,TALENT,即时生效,—,政治→开发增益,TALENT.effects.politicsDevelop,TALENT.effects.politicsDevelop,0.2,太守政治每 100 点提升的开发收益。
+1339,人才,人才规则,TALENT,即时生效,—,智力→贤策采纳,TALENT.effects.eventAdvice,TALENT.effects.eventAdvice,0.6,军师智力每 100 点增加的贤策采纳概率。
+1340,人才,人才规则,TALENT,即时生效,—,贤策保底采纳率,TALENT.effects.adviceFloor,TALENT.effects.adviceFloor,0.2,再平庸的军师也有一定概率说对（0.20 = 20%）。
+1341,人才,人才规则,TALENT,即时生效,—,智力→科技速度,TALENT.effects.techSpeed,TALENT.effects.techSpeed,0.2,军师智力对科技研发的加速（科技系统尚未开放，预留）。
+1342,人才,人才规则,TALENT,即时生效,—,特技命中加成,TALENT.effects.skillBoost,TALENT.effects.skillBoost,0.15,特技主维与加成项吻合时，该项加成再提高的比例（0.15 = +15%）。
+1343,人才,人才规则,TALENT,即时生效,第 1 档（五维 ≥ 0）,五维门槛,TALENT.goldTiers.0.sum,TALENT.goldTiers.$.sum,0,五维总和达到此值即适用这一档。
+1344,人才,人才规则,TALENT,即时生效,第 1 档（五维 ≥ 0）,所需礼金,TALENT.goldTiers.0.gold,TALENT.goldTiers.$.gold,800,这一档需要花费的金币。
+1345,人才,人才规则,TALENT,即时生效,第 2 档（五维 ≥ 300）,五维门槛,TALENT.goldTiers.1.sum,TALENT.goldTiers.$.sum,300,五维总和达到此值即适用这一档。
+1346,人才,人才规则,TALENT,即时生效,第 2 档（五维 ≥ 300）,所需礼金,TALENT.goldTiers.1.gold,TALENT.goldTiers.$.gold,1800,这一档需要花费的金币。
+1347,人才,人才规则,TALENT,即时生效,第 3 档（五维 ≥ 340）,五维门槛,TALENT.goldTiers.2.sum,TALENT.goldTiers.$.sum,340,五维总和达到此值即适用这一档。
+1348,人才,人才规则,TALENT,即时生效,第 3 档（五维 ≥ 340）,所需礼金,TALENT.goldTiers.2.gold,TALENT.goldTiers.$.gold,3200,这一档需要花费的金币。
+1349,人才,人才规则,TALENT,即时生效,第 4 档（五维 ≥ 380）,五维门槛,TALENT.goldTiers.3.sum,TALENT.goldTiers.$.sum,380,五维总和达到此值即适用这一档。
+1350,人才,人才规则,TALENT,即时生效,第 4 档（五维 ≥ 380）,所需礼金,TALENT.goldTiers.3.gold,TALENT.goldTiers.$.gold,5000,这一档需要花费的金币。
+1351,人才,人才规则,TALENT,即时生效,第 5 档（五维 ≥ 420）,五维门槛,TALENT.goldTiers.4.sum,TALENT.goldTiers.$.sum,420,五维总和达到此值即适用这一档。
+1352,人才,人才规则,TALENT,即时生效,第 5 档（五维 ≥ 420）,所需礼金,TALENT.goldTiers.4.gold,TALENT.goldTiers.$.gold,8000,这一档需要花费的金币。
+1353,人才,人才规则,TALENT,即时生效,—,主维,TALENT.skills.武勇.stat,TALENT.skills.武勇.stat,force,「武勇」特技加成哪项五维。
+1354,人才,人才规则,TALENT,即时生效,—,主维,TALENT.skills.神射.stat,TALENT.skills.神射.stat,force,「神射」特技加成哪项五维。
+1355,人才,人才规则,TALENT,即时生效,—,主维,TALENT.skills.无双.stat,TALENT.skills.无双.stat,force,「无双」特技加成哪项五维。
+1356,人才,人才规则,TALENT,即时生效,—,主维,TALENT.skills.忠烈.stat,TALENT.skills.忠烈.stat,force,「忠烈」特技加成哪项五维。
+1357,人才,人才规则,TALENT,即时生效,—,登用修正,TALENT.skills.忠烈.recruit,TALENT.skills.忠烈.recruit,-0.1,「忠烈」作为登用目标时，成功率的增减（0.08 = +8%，-0.10 = −10%）。
+1358,人才,人才规则,TALENT,即时生效,—,主维,TALENT.skills.桀骜.stat,TALENT.skills.桀骜.stat,force,「桀骜」特技加成哪项五维。
+1359,人才,人才规则,TALENT,即时生效,—,登用修正,TALENT.skills.桀骜.recruit,TALENT.skills.桀骜.recruit,0.08,「桀骜」作为登用目标时，成功率的增减（0.08 = +8%，-0.10 = −10%）。
+1360,人才,人才规则,TALENT,即时生效,—,主维,TALENT.skills.统略.stat,TALENT.skills.统略.stat,command,「统略」特技加成哪项五维。
+1361,人才,人才规则,TALENT,即时生效,—,主维,TALENT.skills.治军.stat,TALENT.skills.治军.stat,command,「治军」特技加成哪项五维。
+1362,人才,人才规则,TALENT,即时生效,—,主维,TALENT.skills.守御.stat,TALENT.skills.守御.stat,command,「守御」特技加成哪项五维。
+1363,人才,人才规则,TALENT,即时生效,—,主维,TALENT.skills.奇计.stat,TALENT.skills.奇计.stat,intelligence,「奇计」特技加成哪项五维。
+1364,人才,人才规则,TALENT,即时生效,—,主维,TALENT.skills.神算.stat,TALENT.skills.神算.stat,intelligence,「神算」特技加成哪项五维。
+1365,人才,人才规则,TALENT,即时生效,—,主维,TALENT.skills.博学.stat,TALENT.skills.博学.stat,intelligence,「博学」特技加成哪项五维。
+1366,人才,人才规则,TALENT,即时生效,—,主维,TALENT.skills.政通.stat,TALENT.skills.政通.stat,politics,「政通」特技加成哪项五维。
+1367,人才,人才规则,TALENT,即时生效,—,主维,TALENT.skills.商才.stat,TALENT.skills.商才.stat,politics,「商才」特技加成哪项五维。
+1368,人才,人才规则,TALENT,即时生效,—,主维,TALENT.skills.德望.stat,TALENT.skills.德望.stat,charm,「德望」特技加成哪项五维。
+1369,人才,人才规则,TALENT,即时生效,—,登用修正,TALENT.skills.德望.recruit,TALENT.skills.德望.recruit,0.06,「德望」作为登用目标时，成功率的增减（0.08 = +8%，-0.10 = −10%）。
+1370,人才,人才规则,TALENT,即时生效,—,主维,TALENT.skills.识鉴.stat,TALENT.skills.识鉴.stat,charm,「识鉴」特技加成哪项五维。
+1371,人才,人才规则,TALENT,即时生效,—,登用修正,TALENT.skills.识鉴.recruit,TALENT.skills.识鉴.recruit,0.1,「识鉴」作为登用目标时，成功率的增减（0.08 = +8%，-0.10 = −10%）。
+1372,人才,外交关系,DIPLOMACY,部分需刷新,—,关系下限,DIPLOMACY.min,DIPLOMACY.min,-100,外交关系的最小值。
+1373,人才,外交关系,DIPLOMACY,部分需刷新,—,关系上限,DIPLOMACY.max,DIPLOMACY.max,100,外交关系的最大值。
+1374,人才,外交关系,DIPLOMACY,部分需刷新,—,魏蜀关系,DIPLOMACY.init.wei_shu,DIPLOMACY.init.wei_shu,-30,开局时魏与蜀的关系，正为友好、负为敌意。
+1375,人才,外交关系,DIPLOMACY,部分需刷新,—,魏吴关系,DIPLOMACY.init.wei_wu,DIPLOMACY.init.wei_wu,-20,开局时魏与吴的关系。
+1376,人才,外交关系,DIPLOMACY,部分需刷新,—,蜀吴关系,DIPLOMACY.init.shu_wu,DIPLOMACY.init.shu_wu,15,开局时蜀与吴的关系。
+1377,人才,外交关系,DIPLOMACY,部分需刷新,—,交兵线,DIPLOMACY.warBelow,DIPLOMACY.warBelow,-50,关系低于或等于此值即自动进入交兵状态。
+1378,人才,外交关系,DIPLOMACY,部分需刷新,—,可请盟线,DIPLOMACY.allyMin,DIPLOMACY.allyMin,50,关系达到此值即可提议结盟。
+1379,人才,外交关系,DIPLOMACY,部分需刷新,—,宣战落点,DIPLOMACY.warSet,DIPLOMACY.warSet,-70,宣战后两国关系直接落到此值。
+1380,人才,外交关系,DIPLOMACY,部分需刷新,—,结盟落点,DIPLOMACY.allySet,DIPLOMACY.allySet,80,结盟礼成后关系直接升到此值。
+1381,人才,外交关系,DIPLOMACY,部分需刷新,—,背盟落点,DIPLOMACY.betraySet,DIPLOMACY.betraySet,-90,攻打盟友后关系一步跌到此值。
+1382,人才,外交关系,DIPLOMACY,部分需刷新,—,停战落点,DIPLOMACY.truceSet,DIPLOMACY.truceSet,0,停战议成后关系回到此值。
+1383,人才,外交关系,DIPLOMACY,部分需刷新,—,停战天数,DIPLOMACY.truceDays,DIPLOMACY.truceDays,40,停战协议持续多少游戏日。
+1384,人才,外交关系,DIPLOMACY,部分需刷新,—,请兵意愿持续,DIPLOMACY.focusDays,DIPLOMACY.focusDays,15,盟友答应出兵后，出兵意愿维持多少游戏日。
+1385,人才,外交关系,DIPLOMACY,部分需刷新,—,失城关系变化,DIPLOMACY.captureDrop,DIPLOMACY.captureDrop,-12,城池被敌方占领时双方关系的变化值（负数）。
+1386,人才,外交关系,DIPLOMACY,部分需刷新,—,挖角关系变化,DIPLOMACY.poachDrop,DIPLOMACY.poachDrop,-15,在任将被他国挖走时双方关系的变化值（负数）。
+1387,人才,外交关系,DIPLOMACY,部分需刷新,—,停战礼金,DIPLOMACY.cost.truceGold,DIPLOMACY.cost.truceGold,1500,提议停战需支付的金币。
+1388,人才,外交关系,DIPLOMACY,部分需刷新,—,赠礼花费,DIPLOMACY.cost.giftGold,DIPLOMACY.cost.giftGold,800,向别国赠礼一次需支付的金币。
+1389,人才,外交关系,DIPLOMACY,部分需刷新,—,请兵花费,DIPLOMACY.cost.requestGold,DIPLOMACY.cost.requestGold,1200,请盟友出兵需支付的金币。
+1390,人才,外交关系,DIPLOMACY,部分需刷新,—,赠礼加关系,DIPLOMACY.gain.gift,DIPLOMACY.gain.gift,12,赠礼一次提升的关系值。
+1391,人才,外交关系,DIPLOMACY,部分需刷新,—,请兵加关系,DIPLOMACY.gain.request,DIPLOMACY.gain.request,6,请兵一次提升的关系值。
+1392,人才,外交关系,DIPLOMACY,部分需刷新,—,交兵时权重,DIPLOMACY.aiWeight.war,DIPLOMACY.aiWeight.war,1.6,两国处于交兵状态时，AI 攻打此国的意愿权重。
+1393,人才,外交关系,DIPLOMACY,部分需刷新,—,中立时权重,DIPLOMACY.aiWeight.neutral,DIPLOMACY.aiWeight.neutral,1,中立状态下 AI 攻打此国的意愿权重。
+1394,人才,外交关系,DIPLOMACY,部分需刷新,—,停战时权重,DIPLOMACY.aiWeight.truce,DIPLOMACY.aiWeight.truce,0.35,停战期间 AI 攻打此国的意愿权重（通常很低）。
+1395,人才,外交关系,DIPLOMACY,部分需刷新,—,同盟时权重,DIPLOMACY.aiWeight.ally,DIPLOMACY.aiWeight.ally,0,同盟期间 AI 攻打此国的意愿权重，0 为不会攻打。
+1396,人才,外交关系,DIPLOMACY,部分需刷新,—,请兵焦点加权,DIPLOMACY.focusBoost,DIPLOMACY.focusBoost,1.5,盟友被请求出兵后，攻打焦点势力的目标权重倍率；0 为关闭请兵效果。
+1397,内政,内政,ECONOMY,即时生效,—,税率上限,ECONOMY.tax.maxRate,ECONOMY.tax.maxRate,30,可设置的最高税率。
+1398,内政,内政,ECONOMY,即时生效,—,税率下限,ECONOMY.tax.minRate,ECONOMY.tax.minRate,5,可设置的最低税率。
+1399,内政,内政,ECONOMY,即时生效,—,加税民心成本,ECONOMY.tax.moralePerPoint,ECONOMY.tax.moralePerPoint,2,税率每提高 1 点，民心下降多少。
+1400,内政,内政,ECONOMY,即时生效,—,每点税率金币,ECONOMY.tax.goldPerRate,ECONOMY.tax.goldPerRate,220,预留的税率金币换算参数，当前结算按产出与税赋系数公式计算。
+1401,内政,内政,ECONOMY,即时生效,—,默认税率,ECONOMY.tax.baseRate,ECONOMY.tax.baseRate,10,尚未主动征税时的默认税率。
+1402,内政,内政,ECONOMY,即时生效,—,减税民心收益,ECONOMY.tax.lowMoraleDelta,ECONOMY.tax.lowMoraleDelta,1,税率每降低 1 点，民心恢复多少。
+1403,内政,内政,ECONOMY,即时生效,—,开发花费,ECONOMY.develop.cost,ECONOMY.develop.cost,8000,开发一次需要的金币。
+1404,内政,内政,ECONOMY,即时生效,—,单次开发增益,ECONOMY.develop.gain,ECONOMY.develop.gain,12,开发一次商业与农业各增加多少（受太守政治加成）。
+1405,内政,内政,ECONOMY,即时生效,—,开发上限,ECONOMY.develop.cap,ECONOMY.develop.cap,200,商业与农业各自的上限。
+1406,内政,内政,ECONOMY,即时生效,—,建造花费,ECONOMY.build.cost,ECONOMY.build.cost,6000,新建一级建筑的基础金币。
+1407,内政,内政,ECONOMY,即时生效,—,升级递增系数,ECONOMY.build.costPerLevel,ECONOMY.build.costPerLevel,1.6,建筑每升一级的花费倍率（1.6 即每级 ×1.6）。
+1408,内政,内政,ECONOMY,即时生效,—,建筑最高等级,ECONOMY.build.maxLevel,ECONOMY.build.maxLevel,3,单座建筑可升到的最高等级。
+1409,内政,内政,ECONOMY,即时生效,—,建筑位上限,ECONOMY.build.maxSlots,ECONOMY.build.maxSlots,4,每城最多可建几座建筑。
+1410,内政,内政,ECONOMY,即时生效,农田,建筑名,ECONOMY.build.catalog.0.type,ECONOMY.build.catalog.$.type,农田,建筑名称，与城池的初始建筑对应。
+1411,内政,内政,ECONOMY,即时生效,农田,效果说明,ECONOMY.build.catalog.0.effect,ECONOMY.build.catalog.$.effect,粮草产出 +18%,展示给玩家的效果描述文案。
+1412,内政,内政,ECONOMY,即时生效,市场,建筑名,ECONOMY.build.catalog.1.type,ECONOMY.build.catalog.$.type,市场,建筑名称，与城池的初始建筑对应。
+1413,内政,内政,ECONOMY,即时生效,市场,效果说明,ECONOMY.build.catalog.1.effect,ECONOMY.build.catalog.$.effect,金币产出 +18%,展示给玩家的效果描述文案。
+1414,内政,内政,ECONOMY,即时生效,兵舍,建筑名,ECONOMY.build.catalog.2.type,ECONOMY.build.catalog.$.type,兵舍,建筑名称，与城池的初始建筑对应。
+1415,内政,内政,ECONOMY,即时生效,兵舍,效果说明,ECONOMY.build.catalog.2.effect,ECONOMY.build.catalog.$.effect,征兵上限 +8000,展示给玩家的效果描述文案。
+1416,内政,内政,ECONOMY,即时生效,粮仓,建筑名,ECONOMY.build.catalog.3.type,ECONOMY.build.catalog.$.type,粮仓,建筑名称，与城池的初始建筑对应。
+1417,内政,内政,ECONOMY,即时生效,粮仓,效果说明,ECONOMY.build.catalog.3.effect,ECONOMY.build.catalog.$.effect,粮草产出 +12%,展示给玩家的效果描述文案。
+1418,内政,内政,ECONOMY,即时生效,城墙,建筑名,ECONOMY.build.catalog.4.type,ECONOMY.build.catalog.$.type,城墙,建筑名称，与城池的初始建筑对应。
+1419,内政,内政,ECONOMY,即时生效,城墙,效果说明,ECONOMY.build.catalog.4.effect,ECONOMY.build.catalog.$.effect,城防 +1,展示给玩家的效果描述文案。
+1420,内政,内政,ECONOMY,即时生效,人才府,建筑名,ECONOMY.build.catalog.5.type,ECONOMY.build.catalog.$.type,人才府,建筑名称，与城池的初始建筑对应。
+1421,内政,内政,ECONOMY,即时生效,人才府,效果说明,ECONOMY.build.catalog.5.effect,ECONOMY.build.catalog.$.effect,政令点恢复 +1 / 金币 +20,展示给玩家的效果描述文案。
+1422,内政,内政,ECONOMY,即时生效,—,每兵金币,ECONOMY.recruit.goldPerTroop,ECONOMY.recruit.goldPerTroop,0.55,征一名兵消耗的金币。
+1423,内政,内政,ECONOMY,即时生效,—,每兵粮草,ECONOMY.recruit.foodPerTroop,ECONOMY.recruit.foodPerTroop,0.35,征一名兵消耗的粮草。
+1424,内政,内政,ECONOMY,即时生效,—,基础征兵上限,ECONOMY.recruit.baseMax,ECONOMY.recruit.baseMax,12000,未计兵舍与魅力时的单次征兵上限。
+1425,内政,内政,ECONOMY,即时生效,—,魅力每10点加成,ECONOMY.recruit.charmBonusPer10,ECONOMY.recruit.charmBonusPer10,0.06,主政武将魅力每满 10 点，征兵上限提高的比例（0.06 = +6%）。
+1426,内政,内政,ECONOMY,即时生效,—,兵舍征兵加成,ECONOMY.recruit.barracksBonus,ECONOMY.recruit.barracksBonus,8000,兵舍每级增加的征兵上限。
+1427,内政,每日产出,PRODUCTION,即时生效,—,基础金币产出,PRODUCTION.baseGold,PRODUCTION.baseGold,60,每城每日的基础金币收入。
+1428,内政,每日产出,PRODUCTION,即时生效,—,基础粮草产出,PRODUCTION.baseFood,PRODUCTION.baseFood,50,每城每日的基础粮草收入。
+1429,内政,每日产出,PRODUCTION,即时生效,—,市场金币加成,PRODUCTION.buildingGold.市场,PRODUCTION.buildingGold.市场,90,市场每级每天额外增加的金币。
+1430,内政,每日产出,PRODUCTION,即时生效,—,人才府金币加成,PRODUCTION.buildingGold.人才府,PRODUCTION.buildingGold.人才府,20,人才府每级每天额外增加的金币。
+1431,内政,每日产出,PRODUCTION,即时生效,—,农田粮草加成,PRODUCTION.buildingFood.农田,PRODUCTION.buildingFood.农田,100,农田每级每天额外增加的粮草。
+1432,内政,每日产出,PRODUCTION,即时生效,—,粮仓粮草加成,PRODUCTION.buildingFood.粮仓,PRODUCTION.buildingFood.粮仓,30,粮仓每级每天额外增加的粮草。
+1433,内政,每日产出,PRODUCTION,即时生效,—,大城产出倍率,PRODUCTION.bigCityMult,PRODUCTION.bigCityMult,1.3,大城每日产出的倍率（1.3 即 +30%）。
+1434,内政,每日产出,PRODUCTION,即时生效,—,商业开发除数,PRODUCTION.commerceDivisor,PRODUCTION.commerceDivisor,400,商业开发度加成 = 1 + 商业 ÷ 此值。
+1435,内政,每日产出,PRODUCTION,即时生效,—,农业开发除数,PRODUCTION.agricultureDivisor,PRODUCTION.agricultureDivisor,400,农业开发度加成 = 1 + 农业 ÷ 此值。
+1436,内政,每日产出,PRODUCTION,即时生效,—,低民心税赋下限,PRODUCTION.taxFactorMoraleFloor,PRODUCTION.taxFactorMoraleFloor,0.7,民心为 0 时税赋系数保留的最低比例。
+1437,内政,每日产出,PRODUCTION,即时生效,—,民心税赋权重,PRODUCTION.taxFactorMoraleWeight,PRODUCTION.taxFactorMoraleWeight,0.3,民心对税赋系数的影响权重；与下限相加为 1。
+1438,内政,政令,DECREE,部分需刷新,—,政令点上限,DECREE.max,DECREE.max,10,最多可积攒的政令点。
+1439,内政,政令,DECREE,部分需刷新,—,恢复间隔,DECREE.recoverEveryDays,DECREE.recoverEveryDays,3,每过多少游戏日恢复 1 点政令。
+1440,内政,政令,DECREE,部分需刷新,—,税收消耗,DECREE.costs.tax,DECREE.costs.tax,1,下令税收需要几点政令。
+1441,内政,政令,DECREE,部分需刷新,—,开发消耗,DECREE.costs.develop,DECREE.costs.develop,1,下令开发需要几点政令。
+1442,内政,政令,DECREE,部分需刷新,—,建造消耗,DECREE.costs.build,DECREE.costs.build,2,下令建造需要几点政令。
+1443,内政,政令,DECREE,部分需刷新,—,征兵消耗,DECREE.costs.recruit,DECREE.costs.recruit,1,下令征兵需要几点政令。
+1444,内政,政令,DECREE,部分需刷新,—,外交消耗,DECREE.costs.diplomacy,DECREE.costs.diplomacy,1,下令外交需要几点政令。
+1445,内政,政令,DECREE,部分需刷新,—,招揽消耗,DECREE.costs.talent,DECREE.costs.talent,1,下令招揽（登用）需要几点政令。
+1446,内政,政令,DECREE,部分需刷新,—,任命消耗,DECREE.costs.appoint,DECREE.costs.appoint,1,下令任命需要几点政令。
+1447,内政,政令,DECREE,部分需刷新,—,出兵消耗,DECREE.costs.attack,DECREE.costs.attack,1,下令出兵需要几点政令。
+1448,内政,政令,DECREE,部分需刷新,—,防守消耗,DECREE.costs.defend,DECREE.costs.defend,1,下令防守需要几点政令。
+1449,内政,政令,DECREE,部分需刷新,—,侦察消耗,DECREE.costs.scout,DECREE.costs.scout,1,下令侦察需要几点政令。
+1450,军事,军事,MILITARY,即时生效,—,每日行军格数,MILITARY.marchTilesPerDay,MILITARY.marchTilesPerDay,1,每日行军格数；行军天数 = 道路格数 ÷ 此值，建议不小于 1。
+1451,军事,军事,MILITARY,即时生效,—,最少出兵,MILITARY.minTroops,MILITARY.minTroops,1000,单次出兵的最低兵力。
+1452,军事,军事,MILITARY,即时生效,—,攻方战力系数,MILITARY.atkPct,MILITARY.atkPct,0.45,出兵兵力转化为战力的比例（0.45 = 45%）。
+1453,军事,军事,MILITARY,即时生效,—,守方战力系数,MILITARY.defPct,MILITARY.defPct,0.5,守军兵力转化为战力的比例（0.50 = 50%）。
+1454,军事,军事,MILITARY,即时生效,—,城防加成,MILITARY.wallBonus,MILITARY.wallBonus,8000,城池或关隘为守方额外提供的战力。
+1455,军事,军事,MILITARY,即时生效,—,胜方入城比例,MILITARY.winCapturePct,MILITARY.winCapturePct,0.4,攻克后，攻方投入兵力中进驻该城的比例（0.40 = 40%）。
+1456,军事,军事,MILITARY,即时生效,—,胜方返还比例,MILITARY.winSurvivorPct,MILITARY.winSurvivorPct,0.6,获胜后余部返回出发城的比例（0.60 = 60%）。
+1457,军事,军事,MILITARY,即时生效,—,败方返还比例,MILITARY.loseSurvivorPct,MILITARY.loseSurvivorPct,0.5,战败后残部返回出发城的比例（0.50 = 50%）。
+1458,军事,军事,MILITARY,即时生效,—,败局守军保留,MILITARY.loseDefenderPct,MILITARY.loseDefenderPct,0.75,攻方战败时，守军交战后剩余的比例（0.75 = 75%）。
+1459,军事,军事,MILITARY,即时生效,—,关隘失守守军保留,MILITARY.passGarrisonFactor,MILITARY.passGarrisonFactor,0.75,攻关失败时，关隘守军剩余的比例（0.75 = 75%）。
+1460,军事,军事,MILITARY,即时生效,—,防守持续天数,MILITARY.defend.durationDays,MILITARY.defend.durationDays,10,一次设防指令持续多少游戏日，到期自动解除。
+1461,军事,军事,MILITARY,即时生效,警戒,档位编号,MILITARY.defend.tiers.0.id,MILITARY.defend.tiers.$.id,alert,程序内部标识。
+1462,军事,军事,MILITARY,即时生效,警戒,档位名,MILITARY.defend.tiers.0.label,MILITARY.defend.tiers.$.label,警戒,界面上显示的档位名称。
+1463,军事,军事,MILITARY,即时生效,警戒,投兵比例,MILITARY.defend.tiers.0.troopsPct,MILITARY.defend.tiers.$.troopsPct,0.1,按城内现有兵力投入的比例（0.10 = 10%）。
+1464,军事,军事,MILITARY,即时生效,警戒,耗费金币,MILITARY.defend.tiers.0.gold,MILITARY.defend.tiers.$.gold,200,下令时立即消耗的金币。
+1465,军事,军事,MILITARY,即时生效,警戒,防御加成,MILITARY.defend.tiers.0.bonus,MILITARY.defend.tiers.$.bonus,0.1,叠加在守方战力上的加成（0.10 = +10%）。
+1466,军事,军事,MILITARY,即时生效,固守,档位编号,MILITARY.defend.tiers.1.id,MILITARY.defend.tiers.$.id,firm,程序内部标识。
+1467,军事,军事,MILITARY,即时生效,固守,档位名,MILITARY.defend.tiers.1.label,MILITARY.defend.tiers.$.label,固守,界面上显示的档位名称。
+1468,军事,军事,MILITARY,即时生效,固守,投兵比例,MILITARY.defend.tiers.1.troopsPct,MILITARY.defend.tiers.$.troopsPct,0.2,按城内现有兵力投入的比例（0.10 = 10%）。
+1469,军事,军事,MILITARY,即时生效,固守,耗费金币,MILITARY.defend.tiers.1.gold,MILITARY.defend.tiers.$.gold,500,下令时立即消耗的金币。
+1470,军事,军事,MILITARY,即时生效,固守,防御加成,MILITARY.defend.tiers.1.bonus,MILITARY.defend.tiers.$.bonus,0.2,叠加在守方战力上的加成（0.10 = +10%）。
+1471,军事,军事,MILITARY,即时生效,死守,档位编号,MILITARY.defend.tiers.2.id,MILITARY.defend.tiers.$.id,last,程序内部标识。
+1472,军事,军事,MILITARY,即时生效,死守,档位名,MILITARY.defend.tiers.2.label,MILITARY.defend.tiers.$.label,死守,界面上显示的档位名称。
+1473,军事,军事,MILITARY,即时生效,死守,投兵比例,MILITARY.defend.tiers.2.troopsPct,MILITARY.defend.tiers.$.troopsPct,0.3,按城内现有兵力投入的比例（0.10 = 10%）。
+1474,军事,军事,MILITARY,即时生效,死守,耗费金币,MILITARY.defend.tiers.2.gold,MILITARY.defend.tiers.$.gold,1000,下令时立即消耗的金币。
+1475,军事,军事,MILITARY,即时生效,死守,防御加成,MILITARY.defend.tiers.2.bonus,MILITARY.defend.tiers.$.bonus,0.3,叠加在守方战力上的加成（0.10 = +10%）。
+1476,军事,军事,MILITARY,即时生效,—,城内最少留兵,MILITARY.defend.minKeep,MILITARY.defend.minKeep,1,设防投兵后，城内至少保留的兵力。
+1477,军事,围城相持,SIEGE,即时生效,—,速克线,SIEGE.swiftRatio,SIEGE.swiftRatio,1,攻守战力比达到此值，当日即破城。
+1478,军事,围城相持,SIEGE,即时生效,—,退兵线,SIEGE.withdrawRatio,SIEGE.withdrawRatio,0.6,战力比低于此值，攻方当日退回出发地。
+1479,军事,围城相持,SIEGE,即时生效,—,最长围城日数,SIEGE.maxDays,SIEGE.maxDays,6,围城超过此日数仍未破城则自动退兵。
+1480,军事,围城相持,SIEGE,即时生效,—,攻方每日损耗,SIEGE.atkDailyLossPct,SIEGE.atkDailyLossPct,0.02,围城期间攻方每日损失的兵力比例（0.02 = 2%）。
+1481,军事,围城相持,SIEGE,即时生效,—,守方每日折损,SIEGE.defDailyLossPct,SIEGE.defDailyLossPct,0.1,围城期间守军每日折损的比例（0.10 = 10%）。
+1482,军事,围城相持,SIEGE,即时生效,—,城墙每日磨损,SIEGE.wallWearPct,SIEGE.wallWearPct,0.15,城防加成每日被磨掉的比例（0.15 = 15%）。
+1483,军事,围城相持,SIEGE,即时生效,—,被围民心日降,SIEGE.moraleDailyDrop,SIEGE.moraleDailyDrop,5,被围城池每天下降的民心。
+1484,军事,围城相持,SIEGE,即时生效,—,民变触发线,SIEGE.riotMorale,SIEGE.riotMorale,45,民心降到或低于此值会爆发民变。
+1485,军事,围城相持,SIEGE,即时生效,—,民变守军逃散,SIEGE.riotGuardLossPct,SIEGE.riotGuardLossPct,0.08,民变时守军逃散的比例（0.08 = 8%）。
+1486,军事,围城相持,SIEGE,即时生效,—,民变城墙损毁,SIEGE.riotWallLossPct,SIEGE.riotWallLossPct,0.1,民变时额外损坏的城墙比例（0.10 = 10%）。
+1487,军事,围城相持,SIEGE,即时生效,—,开城投降线,SIEGE.surrenderMorale,SIEGE.surrenderMorale,32,民心降到或低于此值且围军仍占优，城中开城投降。
+1488,军事,围城相持,SIEGE,即时生效,—,争城额外折损,SIEGE.rivalLossPct,SIEGE.rivalLossPct,0.03,每多一路异势力围军，本路每日额外折损的比例（0.03 = 3%）。
+1489,天下,旬事件,EVENTS,即时生效,—,一旬天数,EVENTS.xunDays,EVENTS.xunDays,10,多少游戏日为一旬，每旬首日判定事件。
+1490,天下,旬事件,EVENTS,即时生效,—,每旬事件概率,EVENTS.chance,EVENTS.chance,0.55,每旬发生事件的概率（0.55 = 55%）。
+1491,天下,旬事件,EVENTS,即时生效,—,待处理上限,EVENTS.pendingCap,EVENTS.pendingCap,3,玩家未处理的事件最多挂起几件，超出自动了结最早的。
+1492,天下,旬事件,EVENTS,即时生效,—,超时自动了结,EVENTS.autoAfterDays,EVENTS.autoAfterDays,3,事件挂起超过多少游戏日，按默认选项自动了结。
+1493,天下,旬事件,EVENTS,即时生效,—,民心权重,EVENTS.advice.morale,EVENTS.advice.morale,1,军师评判选项时，每 1 点民心变化折合的分值。
+1494,天下,旬事件,EVENTS,即时生效,—,产出权重,EVENTS.advice.modPerDay,EVENTS.advice.modPerDay,5,军师评判选项时，产出修正幅度与天数折合的分值权重。
+1495,天下,旬事件,EVENTS,即时生效,—,耗金权重,EVENTS.advice.goldPer,EVENTS.advice.goldPer,0.001,军师评判选项时，每消耗 1 金折合扣减的分值。
+1496,天下,旬事件,EVENTS,即时生效,流民投奔,事件编号,EVENTS.defs.0.id,EVENTS.defs.$.id,refugees,程序内部标识。
+1497,天下,旬事件,EVENTS,即时生效,流民投奔,事件名,EVENTS.defs.0.name,EVENTS.defs.$.name,流民投奔,事件弹窗的标题。
+1498,天下,旬事件,EVENTS,即时生效,流民投奔,抽取权重,EVENTS.defs.0.weight,EVENTS.defs.$.weight,20,越大越容易被抽中；0 表示不会出现。
+1499,天下,旬事件,EVENTS,即时生效,流民投奔,发生城池,EVENTS.defs.0.target,EVENTS.defs.$.target,rich,事件落在哪类城池上。
+1500,天下,旬事件,EVENTS,即时生效,流民投奔,最早出现日,EVENTS.defs.0.when.minDay,EVENTS.defs.$.when.minDay,6,开局第几天之后才可能出现。
+1501,天下,旬事件,EVENTS,即时生效,流民投奔,事件描述,EVENTS.defs.0.text,EVENTS.defs.$.text,郡县流民数百户携幼来投，愿入籍屯田。,事件弹窗里的正文。
+1502,天下,旬事件,EVENTS,即时生效,流民投奔 · 选项 1（接纳屯田）,选项文案,EVENTS.defs.0.options.0.text,EVENTS.defs.$.options.$.text,接纳屯田,按钮上显示的文字。
+1503,天下,旬事件,EVENTS,即时生效,流民投奔 · 选项 1（接纳屯田） · 粮草 ×1.2（10 日）,影响产出,EVENTS.defs.0.options.0.mods.0.kind,EVENTS.defs.$.options.$.mods.$.kind,food,修正金币还是粮草产出。
+1504,天下,旬事件,EVENTS,即时生效,流民投奔 · 选项 1（接纳屯田） · 粮草 ×1.2（10 日）,产出倍率,EVENTS.defs.0.options.0.mods.0.factor,EVENTS.defs.$.options.$.mods.$.factor,1.2,1.20 表示该产出 ×1.2，0.85 表示 ×0.85。
+1505,天下,旬事件,EVENTS,即时生效,流民投奔 · 选项 1（接纳屯田） · 粮草 ×1.2（10 日）,持续天数,EVENTS.defs.0.options.0.mods.0.days,EVENTS.defs.$.options.$.mods.$.days,10,该修正持续多少游戏日。
+1506,天下,旬事件,EVENTS,即时生效,流民投奔 · 选项 1（接纳屯田）,民心变化,EVENTS.defs.0.options.0.morale,EVENTS.defs.$.options.$.morale,3,选择后城池民心的增减（负数为下降）。
+1507,天下,旬事件,EVENTS,即时生效,流民投奔 · 选项 1（接纳屯田）,默认选项,EVENTS.defs.0.options.0.default,EVENTS.defs.$.options.$.default,开启,自动或托管处理时选择这一项。
+1508,天下,旬事件,EVENTS,即时生效,流民投奔 · 选项 1（接纳屯田）,结果日志,EVENTS.defs.0.options.0.log,EVENTS.defs.$.options.$.log,流民入籍，{city}粮草产出 +20%（10 日）,选择后写入日志的文案，{city} 会替换为城名。
+1509,天下,旬事件,EVENTS,即时生效,流民投奔 · 选项 2（拒之门外）,选项文案,EVENTS.defs.0.options.1.text,EVENTS.defs.$.options.$.text,拒之门外,按钮上显示的文字。
+1510,天下,旬事件,EVENTS,即时生效,流民投奔 · 选项 2（拒之门外）,民心变化,EVENTS.defs.0.options.1.morale,EVENTS.defs.$.options.$.morale,-4,选择后城池民心的增减（负数为下降）。
+1511,天下,旬事件,EVENTS,即时生效,流民投奔 · 选项 2（拒之门外）,结果日志,EVENTS.defs.0.options.1.log,EVENTS.defs.$.options.$.log,拒绝流民入境，{city}民心 -4,选择后写入日志的文案，{city} 会替换为城名。
+1512,天下,旬事件,EVENTS,即时生效,商队过境,事件编号,EVENTS.defs.1.id,EVENTS.defs.$.id,caravan,程序内部标识。
+1513,天下,旬事件,EVENTS,即时生效,商队过境,事件名,EVENTS.defs.1.name,EVENTS.defs.$.name,商队过境,事件弹窗的标题。
+1514,天下,旬事件,EVENTS,即时生效,商队过境,抽取权重,EVENTS.defs.1.weight,EVENTS.defs.$.weight,18,越大越容易被抽中；0 表示不会出现。
+1515,天下,旬事件,EVENTS,即时生效,商队过境,发生城池,EVENTS.defs.1.target,EVENTS.defs.$.target,trade,事件落在哪类城池上。
+1516,天下,旬事件,EVENTS,即时生效,商队过境,最早出现日,EVENTS.defs.1.when.minDay,EVENTS.defs.$.when.minDay,11,开局第几天之后才可能出现。
+1517,天下,旬事件,EVENTS,即时生效,商队过境,需要建筑,EVENTS.defs.1.when.building,EVENTS.defs.$.when.building,市场,该城须建有这件建筑才会触发。
+1518,天下,旬事件,EVENTS,即时生效,商队过境,事件描述,EVENTS.defs.1.text,EVENTS.defs.$.text,一行商旅欲借道赴邻郡，愿输税关市以求庇护。,事件弹窗里的正文。
+1519,天下,旬事件,EVENTS,即时生效,商队过境 · 选项 1（征税放行）,选项文案,EVENTS.defs.1.options.0.text,EVENTS.defs.$.options.$.text,征税放行,按钮上显示的文字。
+1520,天下,旬事件,EVENTS,即时生效,商队过境 · 选项 1（征税放行） · 金币 ×1.25（8 日）,影响产出,EVENTS.defs.1.options.0.mods.0.kind,EVENTS.defs.$.options.$.mods.$.kind,gold,修正金币还是粮草产出。
+1521,天下,旬事件,EVENTS,即时生效,商队过境 · 选项 1（征税放行） · 金币 ×1.25（8 日）,产出倍率,EVENTS.defs.1.options.0.mods.0.factor,EVENTS.defs.$.options.$.mods.$.factor,1.25,1.20 表示该产出 ×1.2，0.85 表示 ×0.85。
+1522,天下,旬事件,EVENTS,即时生效,商队过境 · 选项 1（征税放行） · 金币 ×1.25（8 日）,持续天数,EVENTS.defs.1.options.0.mods.0.days,EVENTS.defs.$.options.$.mods.$.days,8,该修正持续多少游戏日。
+1523,天下,旬事件,EVENTS,即时生效,商队过境 · 选项 1（征税放行）,结果日志,EVENTS.defs.1.options.0.log,EVENTS.defs.$.options.$.log,向商队征税，{city}金币产出 +25%（8 日）,选择后写入日志的文案，{city} 会替换为城名。
+1524,天下,旬事件,EVENTS,即时生效,商队过境 · 选项 1（征税放行）,默认选项,EVENTS.defs.1.options.0.default,EVENTS.defs.$.options.$.default,开启,自动或托管处理时选择这一项。
+1525,天下,旬事件,EVENTS,即时生效,商队过境 · 选项 2（免税招徕）,选项文案,EVENTS.defs.1.options.1.text,EVENTS.defs.$.options.$.text,免税招徕,按钮上显示的文字。
+1526,天下,旬事件,EVENTS,即时生效,商队过境 · 选项 2（免税招徕）,民心变化,EVENTS.defs.1.options.1.morale,EVENTS.defs.$.options.$.morale,4,选择后城池民心的增减（负数为下降）。
+1527,天下,旬事件,EVENTS,即时生效,商队过境 · 选项 2（免税招徕） · 金币 ×1.12（15 日）,影响产出,EVENTS.defs.1.options.1.mods.0.kind,EVENTS.defs.$.options.$.mods.$.kind,gold,修正金币还是粮草产出。
+1528,天下,旬事件,EVENTS,即时生效,商队过境 · 选项 2（免税招徕） · 金币 ×1.12（15 日）,产出倍率,EVENTS.defs.1.options.1.mods.0.factor,EVENTS.defs.$.options.$.mods.$.factor,1.12,1.20 表示该产出 ×1.2，0.85 表示 ×0.85。
+1529,天下,旬事件,EVENTS,即时生效,商队过境 · 选项 2（免税招徕） · 金币 ×1.12（15 日）,持续天数,EVENTS.defs.1.options.1.mods.0.days,EVENTS.defs.$.options.$.mods.$.days,15,该修正持续多少游戏日。
+1530,天下,旬事件,EVENTS,即时生效,商队过境 · 选项 2（免税招徕）,结果日志,EVENTS.defs.1.options.1.log,EVENTS.defs.$.options.$.log,免税招徕商旅，{city}民心 +4、金币产出 +12%（15 日）,选择后写入日志的文案，{city} 会替换为城名。
+1531,天下,旬事件,EVENTS,即时生效,疫病流行,事件编号,EVENTS.defs.2.id,EVENTS.defs.$.id,plague,程序内部标识。
+1532,天下,旬事件,EVENTS,即时生效,疫病流行,事件名,EVENTS.defs.2.name,EVENTS.defs.$.name,疫病流行,事件弹窗的标题。
+1533,天下,旬事件,EVENTS,即时生效,疫病流行,抽取权重,EVENTS.defs.2.weight,EVENTS.defs.$.weight,14,越大越容易被抽中；0 表示不会出现。
+1534,天下,旬事件,EVENTS,即时生效,疫病流行,发生城池,EVENTS.defs.2.target,EVENTS.defs.$.target,rich,事件落在哪类城池上。
+1535,天下,旬事件,EVENTS,即时生效,疫病流行,最早出现日,EVENTS.defs.2.when.minDay,EVENTS.defs.$.when.minDay,16,开局第几天之后才可能出现。
+1536,天下,旬事件,EVENTS,即时生效,疫病流行,事件描述,EVENTS.defs.2.text,EVENTS.defs.$.text,城中水井染疠，病者日增，田畴几近停耕。,事件弹窗里的正文。
+1537,天下,旬事件,EVENTS,即时生效,疫病流行 · 选项 1（延医隔离）,选项文案,EVENTS.defs.2.options.0.text,EVENTS.defs.$.options.$.text,延医隔离,按钮上显示的文字。
+1538,天下,旬事件,EVENTS,即时生效,疫病流行 · 选项 1（延医隔离）,金币开销,EVENTS.defs.2.options.0.goldCost,EVENTS.defs.$.options.$.goldCost,300,选择后立即扣除的金币。
+1539,天下,旬事件,EVENTS,即时生效,疫病流行 · 选项 1（延医隔离） · 粮草 ×0.85（6 日）,影响产出,EVENTS.defs.2.options.0.mods.0.kind,EVENTS.defs.$.options.$.mods.$.kind,food,修正金币还是粮草产出。
+1540,天下,旬事件,EVENTS,即时生效,疫病流行 · 选项 1（延医隔离） · 粮草 ×0.85（6 日）,产出倍率,EVENTS.defs.2.options.0.mods.0.factor,EVENTS.defs.$.options.$.mods.$.factor,0.85,1.20 表示该产出 ×1.2，0.85 表示 ×0.85。
+1541,天下,旬事件,EVENTS,即时生效,疫病流行 · 选项 1（延医隔离） · 粮草 ×0.85（6 日）,持续天数,EVENTS.defs.2.options.0.mods.0.days,EVENTS.defs.$.options.$.mods.$.days,6,该修正持续多少游戏日。
+1542,天下,旬事件,EVENTS,即时生效,疫病流行 · 选项 1（延医隔离）,结果日志,EVENTS.defs.2.options.0.log,EVENTS.defs.$.options.$.log,出资延医隔离，{city}粮草产出 -15%（6 日）,选择后写入日志的文案，{city} 会替换为城名。
+1543,天下,旬事件,EVENTS,即时生效,疫病流行 · 选项 1（延医隔离）,默认选项,EVENTS.defs.2.options.0.default,EVENTS.defs.$.options.$.default,开启,自动或托管处理时选择这一项。
+1544,天下,旬事件,EVENTS,即时生效,疫病流行 · 选项 2（听之任之）,选项文案,EVENTS.defs.2.options.1.text,EVENTS.defs.$.options.$.text,听之任之,按钮上显示的文字。
+1545,天下,旬事件,EVENTS,即时生效,疫病流行 · 选项 2（听之任之）,民心变化,EVENTS.defs.2.options.1.morale,EVENTS.defs.$.options.$.morale,-8,选择后城池民心的增减（负数为下降）。
+1546,天下,旬事件,EVENTS,即时生效,疫病流行 · 选项 2（听之任之） · 粮草 ×0.6（12 日）,影响产出,EVENTS.defs.2.options.1.mods.0.kind,EVENTS.defs.$.options.$.mods.$.kind,food,修正金币还是粮草产出。
+1547,天下,旬事件,EVENTS,即时生效,疫病流行 · 选项 2（听之任之） · 粮草 ×0.6（12 日）,产出倍率,EVENTS.defs.2.options.1.mods.0.factor,EVENTS.defs.$.options.$.mods.$.factor,0.6,1.20 表示该产出 ×1.2，0.85 表示 ×0.85。
+1548,天下,旬事件,EVENTS,即时生效,疫病流行 · 选项 2（听之任之） · 粮草 ×0.6（12 日）,持续天数,EVENTS.defs.2.options.1.mods.0.days,EVENTS.defs.$.options.$.mods.$.days,12,该修正持续多少游戏日。
+1549,天下,旬事件,EVENTS,即时生效,疫病流行 · 选项 2（听之任之） · 金币 ×0.75（12 日）,影响产出,EVENTS.defs.2.options.1.mods.1.kind,EVENTS.defs.$.options.$.mods.$.kind,gold,修正金币还是粮草产出。
+1550,天下,旬事件,EVENTS,即时生效,疫病流行 · 选项 2（听之任之） · 金币 ×0.75（12 日）,产出倍率,EVENTS.defs.2.options.1.mods.1.factor,EVENTS.defs.$.options.$.mods.$.factor,0.75,1.20 表示该产出 ×1.2，0.85 表示 ×0.85。
+1551,天下,旬事件,EVENTS,即时生效,疫病流行 · 选项 2（听之任之） · 金币 ×0.75（12 日）,持续天数,EVENTS.defs.2.options.1.mods.1.days,EVENTS.defs.$.options.$.mods.$.days,12,该修正持续多少游戏日。
+1552,天下,旬事件,EVENTS,即时生效,疫病流行 · 选项 2（听之任之）,结果日志,EVENTS.defs.2.options.1.log,EVENTS.defs.$.options.$.log,疫病蔓延不受，{city}产出大损（12 日）、民心 -8,选择后写入日志的文案，{city} 会替换为城名。
+1553,天下,旬事件,EVENTS,即时生效,黄巾余党,事件编号,EVENTS.defs.3.id,EVENTS.defs.$.id,bandits,程序内部标识。
+1554,天下,旬事件,EVENTS,即时生效,黄巾余党,事件名,EVENTS.defs.3.name,EVENTS.defs.$.name,黄巾余党,事件弹窗的标题。
+1555,天下,旬事件,EVENTS,即时生效,黄巾余党,抽取权重,EVENTS.defs.3.weight,EVENTS.defs.$.weight,16,越大越容易被抽中；0 表示不会出现。
+1556,天下,旬事件,EVENTS,即时生效,黄巾余党,发生城池,EVENTS.defs.3.target,EVENTS.defs.$.target,weak,事件落在哪类城池上。
+1557,天下,旬事件,EVENTS,即时生效,黄巾余党,最早出现日,EVENTS.defs.3.when.minDay,EVENTS.defs.$.when.minDay,11,开局第几天之后才可能出现。
+1558,天下,旬事件,EVENTS,即时生效,黄巾余党,事件描述,EVENTS.defs.3.text,EVENTS.defs.$.text,黄巾余党数千掠县，兵锋直指城郊村落。,事件弹窗里的正文。
+1559,天下,旬事件,EVENTS,即时生效,黄巾余党 · 选项 1（坚壁清野）,选项文案,EVENTS.defs.3.options.0.text,EVENTS.defs.$.options.$.text,坚壁清野,按钮上显示的文字。
+1560,天下,旬事件,EVENTS,即时生效,黄巾余党 · 选项 1（坚壁清野） · 粮草 ×0.8（6 日）,影响产出,EVENTS.defs.3.options.0.mods.0.kind,EVENTS.defs.$.options.$.mods.$.kind,food,修正金币还是粮草产出。
+1561,天下,旬事件,EVENTS,即时生效,黄巾余党 · 选项 1（坚壁清野） · 粮草 ×0.8（6 日）,产出倍率,EVENTS.defs.3.options.0.mods.0.factor,EVENTS.defs.$.options.$.mods.$.factor,0.8,1.20 表示该产出 ×1.2，0.85 表示 ×0.85。
+1562,天下,旬事件,EVENTS,即时生效,黄巾余党 · 选项 1（坚壁清野） · 粮草 ×0.8（6 日）,持续天数,EVENTS.defs.3.options.0.mods.0.days,EVENTS.defs.$.options.$.mods.$.days,6,该修正持续多少游戏日。
+1563,天下,旬事件,EVENTS,即时生效,黄巾余党 · 选项 1（坚壁清野）,结果日志,EVENTS.defs.3.options.0.log,EVENTS.defs.$.options.$.log,坚壁清野避其锋，{city}郊野粮草 -20%（6 日）,选择后写入日志的文案，{city} 会替换为城名。
+1564,天下,旬事件,EVENTS,即时生效,黄巾余党 · 选项 1（坚壁清野）,默认选项,EVENTS.defs.3.options.0.default,EVENTS.defs.$.options.$.default,开启,自动或托管处理时选择这一项。
+1565,天下,旬事件,EVENTS,即时生效,黄巾余党 · 选项 2（赏勇出剿）,选项文案,EVENTS.defs.3.options.1.text,EVENTS.defs.$.options.$.text,赏勇出剿,按钮上显示的文字。
+1566,天下,旬事件,EVENTS,即时生效,黄巾余党 · 选项 2（赏勇出剿）,金币开销,EVENTS.defs.3.options.1.goldCost,EVENTS.defs.$.options.$.goldCost,400,选择后立即扣除的金币。
+1567,天下,旬事件,EVENTS,即时生效,黄巾余党 · 选项 2（赏勇出剿）,民心变化,EVENTS.defs.3.options.1.morale,EVENTS.defs.$.options.$.morale,5,选择后城池民心的增减（负数为下降）。
+1568,天下,旬事件,EVENTS,即时生效,黄巾余党 · 选项 2（赏勇出剿） · 粮草 ×0.9（4 日）,影响产出,EVENTS.defs.3.options.1.mods.0.kind,EVENTS.defs.$.options.$.mods.$.kind,food,修正金币还是粮草产出。
+1569,天下,旬事件,EVENTS,即时生效,黄巾余党 · 选项 2（赏勇出剿） · 粮草 ×0.9（4 日）,产出倍率,EVENTS.defs.3.options.1.mods.0.factor,EVENTS.defs.$.options.$.mods.$.factor,0.9,1.20 表示该产出 ×1.2，0.85 表示 ×0.85。
+1570,天下,旬事件,EVENTS,即时生效,黄巾余党 · 选项 2（赏勇出剿） · 粮草 ×0.9（4 日）,持续天数,EVENTS.defs.3.options.1.mods.0.days,EVENTS.defs.$.options.$.mods.$.days,4,该修正持续多少游戏日。
+1571,天下,旬事件,EVENTS,即时生效,黄巾余党 · 选项 2（赏勇出剿）,结果日志,EVENTS.defs.3.options.1.log,EVENTS.defs.$.options.$.log,赏钱出城急剿，{city}民心 +5、短期粮草 -10%（4 日）,选择后写入日志的文案，{city} 会替换为城名。
+1572,天下,旬事件,EVENTS,即时生效,名士求见,事件编号,EVENTS.defs.4.id,EVENTS.defs.$.id,sage,程序内部标识。
+1573,天下,旬事件,EVENTS,即时生效,名士求见,事件名,EVENTS.defs.4.name,EVENTS.defs.$.name,名士求见,事件弹窗的标题。
+1574,天下,旬事件,EVENTS,即时生效,名士求见,抽取权重,EVENTS.defs.4.weight,EVENTS.defs.$.weight,12,越大越容易被抽中；0 表示不会出现。
+1575,天下,旬事件,EVENTS,即时生效,名士求见,发生城池,EVENTS.defs.4.target,EVENTS.defs.$.target,trade,事件落在哪类城池上。
+1576,天下,旬事件,EVENTS,即时生效,名士求见,最早出现日,EVENTS.defs.4.when.minDay,EVENTS.defs.$.when.minDay,21,开局第几天之后才可能出现。
+1577,天下,旬事件,EVENTS,即时生效,名士求见,金币门槛,EVENTS.defs.4.when.goldMin,EVENTS.defs.$.when.goldMin,500,该城金币达到此数才会触发。
+1578,天下,旬事件,EVENTS,即时生效,名士求见,事件描述,EVENTS.defs.4.text,EVENTS.defs.$.text,一位避乱名士携图籍求见，观望主公是否礼贤。,事件弹窗里的正文。
+1579,天下,旬事件,EVENTS,即时生效,名士求见 · 选项 1（厚礼留居）,选项文案,EVENTS.defs.4.options.0.text,EVENTS.defs.$.options.$.text,厚礼留居,按钮上显示的文字。
+1580,天下,旬事件,EVENTS,即时生效,名士求见 · 选项 1（厚礼留居）,金币开销,EVENTS.defs.4.options.0.goldCost,EVENTS.defs.$.options.$.goldCost,500,选择后立即扣除的金币。
+1581,天下,旬事件,EVENTS,即时生效,名士求见 · 选项 1（厚礼留居）,民心变化,EVENTS.defs.4.options.0.morale,EVENTS.defs.$.options.$.morale,5,选择后城池民心的增减（负数为下降）。
+1582,天下,旬事件,EVENTS,即时生效,名士求见 · 选项 1（厚礼留居） · 金币 ×1.08（15 日）,影响产出,EVENTS.defs.4.options.0.mods.0.kind,EVENTS.defs.$.options.$.mods.$.kind,gold,修正金币还是粮草产出。
+1583,天下,旬事件,EVENTS,即时生效,名士求见 · 选项 1（厚礼留居） · 金币 ×1.08（15 日）,产出倍率,EVENTS.defs.4.options.0.mods.0.factor,EVENTS.defs.$.options.$.mods.$.factor,1.08,1.20 表示该产出 ×1.2，0.85 表示 ×0.85。
+1584,天下,旬事件,EVENTS,即时生效,名士求见 · 选项 1（厚礼留居） · 金币 ×1.08（15 日）,持续天数,EVENTS.defs.4.options.0.mods.0.days,EVENTS.defs.$.options.$.mods.$.days,15,该修正持续多少游戏日。
+1585,天下,旬事件,EVENTS,即时生效,名士求见 · 选项 1（厚礼留居） · 粮草 ×1.08（15 日）,影响产出,EVENTS.defs.4.options.0.mods.1.kind,EVENTS.defs.$.options.$.mods.$.kind,food,修正金币还是粮草产出。
+1586,天下,旬事件,EVENTS,即时生效,名士求见 · 选项 1（厚礼留居） · 粮草 ×1.08（15 日）,产出倍率,EVENTS.defs.4.options.0.mods.1.factor,EVENTS.defs.$.options.$.mods.$.factor,1.08,1.20 表示该产出 ×1.2，0.85 表示 ×0.85。
+1587,天下,旬事件,EVENTS,即时生效,名士求见 · 选项 1（厚礼留居） · 粮草 ×1.08（15 日）,持续天数,EVENTS.defs.4.options.0.mods.1.days,EVENTS.defs.$.options.$.mods.$.days,15,该修正持续多少游戏日。
+1588,天下,旬事件,EVENTS,即时生效,名士求见 · 选项 1（厚礼留居）,结果日志,EVENTS.defs.4.options.0.log,EVENTS.defs.$.options.$.log,礼聘名士劝课农商，{city}农商产出 +8%（15 日）、民心 +5,选择后写入日志的文案，{city} 会替换为城名。
+1589,天下,旬事件,EVENTS,即时生效,名士求见 · 选项 1（厚礼留居）,默认选项,EVENTS.defs.4.options.0.default,EVENTS.defs.$.options.$.default,开启,自动或托管处理时选择这一项。
+1590,天下,旬事件,EVENTS,即时生效,名士求见 · 选项 2（婉言相送）,选项文案,EVENTS.defs.4.options.1.text,EVENTS.defs.$.options.$.text,婉言相送,按钮上显示的文字。
+1591,天下,旬事件,EVENTS,即时生效,名士求见 · 选项 2（婉言相送）,结果日志,EVENTS.defs.4.options.1.log,EVENTS.defs.$.options.$.log,婉拒名士，未有所得,选择后写入日志的文案，{city} 会替换为城名。
+1592,天下,旬事件,EVENTS,即时生效,天灾歉收,事件编号,EVENTS.defs.5.id,EVENTS.defs.$.id,disaster,程序内部标识。
+1593,天下,旬事件,EVENTS,即时生效,天灾歉收,事件名,EVENTS.defs.5.name,EVENTS.defs.$.name,天灾歉收,事件弹窗的标题。
+1594,天下,旬事件,EVENTS,即时生效,天灾歉收,抽取权重,EVENTS.defs.5.weight,EVENTS.defs.$.weight,12,越大越容易被抽中；0 表示不会出现。
+1595,天下,旬事件,EVENTS,即时生效,天灾歉收,发生城池,EVENTS.defs.5.target,EVENTS.defs.$.target,rich,事件落在哪类城池上。
+1596,天下,旬事件,EVENTS,即时生效,天灾歉收,最早出现日,EVENTS.defs.5.when.minDay,EVENTS.defs.$.when.minDay,21,开局第几天之后才可能出现。
+1597,天下,旬事件,EVENTS,即时生效,天灾歉收,事件描述,EVENTS.defs.5.text,EVENTS.defs.$.text,连日霖雨溃堤，禾稼浸水，里正请减赋。,事件弹窗里的正文。
+1598,天下,旬事件,EVENTS,即时生效,天灾歉收 · 选项 1（减免赋税）,选项文案,EVENTS.defs.5.options.0.text,EVENTS.defs.$.options.$.text,减免赋税,按钮上显示的文字。
+1599,天下,旬事件,EVENTS,即时生效,天灾歉收 · 选项 1（减免赋税）,民心变化,EVENTS.defs.5.options.0.morale,EVENTS.defs.$.options.$.morale,6,选择后城池民心的增减（负数为下降）。
+1600,天下,旬事件,EVENTS,即时生效,天灾歉收 · 选项 1（减免赋税） · 金币 ×0.75（10 日）,影响产出,EVENTS.defs.5.options.0.mods.0.kind,EVENTS.defs.$.options.$.mods.$.kind,gold,修正金币还是粮草产出。
+1601,天下,旬事件,EVENTS,即时生效,天灾歉收 · 选项 1（减免赋税） · 金币 ×0.75（10 日）,产出倍率,EVENTS.defs.5.options.0.mods.0.factor,EVENTS.defs.$.options.$.mods.$.factor,0.75,1.20 表示该产出 ×1.2，0.85 表示 ×0.85。
+1602,天下,旬事件,EVENTS,即时生效,天灾歉收 · 选项 1（减免赋税） · 金币 ×0.75（10 日）,持续天数,EVENTS.defs.5.options.0.mods.0.days,EVENTS.defs.$.options.$.mods.$.days,10,该修正持续多少游戏日。
+1603,天下,旬事件,EVENTS,即时生效,天灾歉收 · 选项 1（减免赋税） · 粮草 ×0.85（10 日）,影响产出,EVENTS.defs.5.options.0.mods.1.kind,EVENTS.defs.$.options.$.mods.$.kind,food,修正金币还是粮草产出。
+1604,天下,旬事件,EVENTS,即时生效,天灾歉收 · 选项 1（减免赋税） · 粮草 ×0.85（10 日）,产出倍率,EVENTS.defs.5.options.0.mods.1.factor,EVENTS.defs.$.options.$.mods.$.factor,0.85,1.20 表示该产出 ×1.2，0.85 表示 ×0.85。
+1605,天下,旬事件,EVENTS,即时生效,天灾歉收 · 选项 1（减免赋税） · 粮草 ×0.85（10 日）,持续天数,EVENTS.defs.5.options.0.mods.1.days,EVENTS.defs.$.options.$.mods.$.days,10,该修正持续多少游戏日。
+1606,天下,旬事件,EVENTS,即时生效,天灾歉收 · 选项 1（减免赋税）,结果日志,EVENTS.defs.5.options.0.log,EVENTS.defs.$.options.$.log,减免受灾赋税，{city}民心 +6、产出受抑（10 日）,选择后写入日志的文案，{city} 会替换为城名。
+1607,天下,旬事件,EVENTS,即时生效,天灾歉收 · 选项 1（减免赋税）,默认选项,EVENTS.defs.5.options.0.default,EVENTS.defs.$.options.$.default,开启,自动或托管处理时选择这一项。
+1608,天下,旬事件,EVENTS,即时生效,天灾歉收 · 选项 2（照常征缴）,选项文案,EVENTS.defs.5.options.1.text,EVENTS.defs.$.options.$.text,照常征缴,按钮上显示的文字。
+1609,天下,旬事件,EVENTS,即时生效,天灾歉收 · 选项 2（照常征缴）,民心变化,EVENTS.defs.5.options.1.morale,EVENTS.defs.$.options.$.morale,-6,选择后城池民心的增减（负数为下降）。
+1610,天下,旬事件,EVENTS,即时生效,天灾歉收 · 选项 2（照常征缴） · 粮草 ×0.7（10 日）,影响产出,EVENTS.defs.5.options.1.mods.0.kind,EVENTS.defs.$.options.$.mods.$.kind,food,修正金币还是粮草产出。
+1611,天下,旬事件,EVENTS,即时生效,天灾歉收 · 选项 2（照常征缴） · 粮草 ×0.7（10 日）,产出倍率,EVENTS.defs.5.options.1.mods.0.factor,EVENTS.defs.$.options.$.mods.$.factor,0.7,1.20 表示该产出 ×1.2，0.85 表示 ×0.85。
+1612,天下,旬事件,EVENTS,即时生效,天灾歉收 · 选项 2（照常征缴） · 粮草 ×0.7（10 日）,持续天数,EVENTS.defs.5.options.1.mods.0.days,EVENTS.defs.$.options.$.mods.$.days,10,该修正持续多少游戏日。
+1613,天下,旬事件,EVENTS,即时生效,天灾歉收 · 选项 2（照常征缴）,结果日志,EVENTS.defs.5.options.1.log,EVENTS.defs.$.options.$.log,照常征缴，{city}粮草 -30%（10 日）、民心 -6,选择后写入日志的文案，{city} 会替换为城名。
+1614,天下,诸侯决策,AI,即时生效,—,决战阶段阈值,AI.phaseDecisiveMax,AI.phaseDecisiveMax,3,领土城数 ≤ 此值进入决战期，倾力出兵。
+1615,天下,诸侯决策,AI,即时生效,—,扩张阶段阈值,AI.phaseExpandMax,AI.phaseExpandMax,7,城数 ≤ 此值进入扩张期，否则蓄力发展。
+1616,天下,诸侯决策,AI,即时生效,—,开局冷却基数,AI.initCooldownMin,AI.initCooldownMin,1,开局后首次行动的冷却基数。
+1617,天下,诸侯决策,AI,即时生效,—,开局冷却随机,AI.initCooldownSpan,AI.initCooldownSpan,3,在基数上额外随机的天数。
+1618,天下,诸侯决策,AI,即时生效,—,无城冷却,AI.noCityCooldown,AI.noCityCooldown,20,失去全部城池后的休眠天数。
+1619,天下,诸侯决策,AI,即时生效,—,征兵量基数,AI.recruitMin,AI.recruitMin,800,发展期一次征兵的兵力基数。
+1620,天下,诸侯决策,AI,即时生效,—,征兵量随机,AI.recruitSpan,AI.recruitSpan,1200,在基数上额外随机的兵力。
+1621,天下,诸侯决策,AI,即时生效,—,征兵冷却基数,AI.recruitCooldownMin,AI.recruitCooldownMin,8,两次征兵之间的冷却基数。
+1622,天下,诸侯决策,AI,即时生效,—,征兵冷却随机,AI.recruitCooldownSpan,AI.recruitCooldownSpan,6,在基数上额外随机的天数。
+1623,天下,诸侯决策,AI,即时生效,—,无目标冷却,AI.noTargetCooldown,AI.noTargetCooldown,10,找不到出兵目标后等待的天数。
+1624,天下,诸侯决策,AI,即时生效,—,出兵冷却基数,AI.attackCooldownMin,AI.attackCooldownMin,12,两次出兵之间的冷却基数。
+1625,天下,诸侯决策,AI,即时生效,—,出兵冷却随机,AI.attackCooldownSpan,AI.attackCooldownSpan,8,在基数上额外随机的天数。
+1626,天下,诸侯决策,AI,即时生效,—,决战冷却,AI.decisiveCooldown,AI.decisiveCooldown,10,决战期的出兵冷却天数。
+1627,天下,诸侯决策,AI,即时生效,—,解围冷却,AI.reliefCooldown,AI.reliefCooldown,3,己城被围时派援解围的冷却天数。
+1628,天下,诸侯决策,AI,即时生效,—,任命主维门槛,AI.talentStatMin,AI.talentStatMin,80,发展期登用在野将后，主维至少达到此值才占用三职之一。
+1629,天下,时钟,CLOCK,需刷新页面,—,一游戏日时长,CLOCK.dayMs,CLOCK.dayMs,30000,1× 速度下一个游戏日占用的真实毫秒数（30000 = 30 秒；2× 减半）。
+1630,天下,时钟,CLOCK,需刷新页面,—,帧间隔上限,CLOCK.frameDtCap,CLOCK.frameDtCap,250,单帧时间步长的上限，防止切回后台后时间暴走。
+1631,系统,战况表现,FX,即时生效,—,激战场时长,FX.siegeMs,FX.siegeMs,1600,地图上单处交战特效持续多久。
+1632,系统,战况表现,FX,即时生效,—,易主脉冲时长,FX.flashMs,FX.flashMs,800,城池或关隘易主时的势力色闪烁时长。
+1633,系统,战况表现,FX,即时生效,—,战损飘字时长,FX.floatMs,FX.floatMs,1200,战损数字上浮的时长。
+1634,系统,战况表现,FX,即时生效,—,撤退回程时长,FX.retreatMs,FX.retreatMs,2600,败军沿原路撤回的动画时长，须长于激战场时长。
+1635,系统,战况表现,FX,即时生效,—,来攻预警提前,FX.warnLeadDays,FX.warnLeadDays,1,敌军预计 N 个游戏日内到达时提前预警。
+1636,系统,战况表现,FX,即时生效,—,同屏激战上限,FX.maxConcurrent,FX.maxConcurrent,6,同屏最多同时渲染几处激战场。
+1637,系统,战况表现,FX,即时生效,—,战报排队上限,FX.toastQueueCap,FX.toastQueueCap,4,同一天的战报提示最多排队几条，超出折叠为「另有 N 处」。
+1638,系统,操作栏,OPS,即时生效,税收,指令编号,OPS.0.type,OPS.$.type,tax,操作栏指令的内部类型，请谨慎修改。
+1639,系统,操作栏,OPS,即时生效,税收,图标,OPS.0.sprite,OPS.$.sprite,tax,操作栏使用的像素图标名。
+1640,系统,操作栏,OPS,即时生效,税收,显示名称,OPS.0.label,OPS.$.label,税收,操作栏按钮上的文字。
+1641,系统,操作栏,OPS,即时生效,税收,是否开放,OPS.0.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
+1642,系统,操作栏,OPS,即时生效,开发,指令编号,OPS.1.type,OPS.$.type,develop,操作栏指令的内部类型，请谨慎修改。
+1643,系统,操作栏,OPS,即时生效,开发,图标,OPS.1.sprite,OPS.$.sprite,farm,操作栏使用的像素图标名。
+1644,系统,操作栏,OPS,即时生效,开发,显示名称,OPS.1.label,OPS.$.label,开发,操作栏按钮上的文字。
+1645,系统,操作栏,OPS,即时生效,开发,是否开放,OPS.1.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
+1646,系统,操作栏,OPS,即时生效,建造,指令编号,OPS.2.type,OPS.$.type,build,操作栏指令的内部类型，请谨慎修改。
+1647,系统,操作栏,OPS,即时生效,建造,图标,OPS.2.sprite,OPS.$.sprite,build,操作栏使用的像素图标名。
+1648,系统,操作栏,OPS,即时生效,建造,显示名称,OPS.2.label,OPS.$.label,建造,操作栏按钮上的文字。
+1649,系统,操作栏,OPS,即时生效,建造,是否开放,OPS.2.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
+1650,系统,操作栏,OPS,即时生效,征兵,指令编号,OPS.3.type,OPS.$.type,recruit,操作栏指令的内部类型，请谨慎修改。
+1651,系统,操作栏,OPS,即时生效,征兵,图标,OPS.3.sprite,OPS.$.sprite,recruit,操作栏使用的像素图标名。
+1652,系统,操作栏,OPS,即时生效,征兵,显示名称,OPS.3.label,OPS.$.label,征兵,操作栏按钮上的文字。
+1653,系统,操作栏,OPS,即时生效,征兵,是否开放,OPS.3.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
+1654,系统,操作栏,OPS,即时生效,出兵,指令编号,OPS.4.type,OPS.$.type,attack,操作栏指令的内部类型，请谨慎修改。
+1655,系统,操作栏,OPS,即时生效,出兵,图标,OPS.4.sprite,OPS.$.sprite,attack,操作栏使用的像素图标名。
+1656,系统,操作栏,OPS,即时生效,出兵,显示名称,OPS.4.label,OPS.$.label,出兵,操作栏按钮上的文字。
+1657,系统,操作栏,OPS,即时生效,出兵,是否开放,OPS.4.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
+1658,系统,操作栏,OPS,即时生效,防守,指令编号,OPS.5.type,OPS.$.type,defend,操作栏指令的内部类型，请谨慎修改。
+1659,系统,操作栏,OPS,即时生效,防守,图标,OPS.5.sprite,OPS.$.sprite,defend,操作栏使用的像素图标名。
+1660,系统,操作栏,OPS,即时生效,防守,显示名称,OPS.5.label,OPS.$.label,防守,操作栏按钮上的文字。
+1661,系统,操作栏,OPS,即时生效,防守,是否开放,OPS.5.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
+1662,系统,操作栏,OPS,即时生效,侦察,指令编号,OPS.6.type,OPS.$.type,scout,操作栏指令的内部类型，请谨慎修改。
+1663,系统,操作栏,OPS,即时生效,侦察,图标,OPS.6.sprite,OPS.$.sprite,scout,操作栏使用的像素图标名。
+1664,系统,操作栏,OPS,即时生效,侦察,显示名称,OPS.6.label,OPS.$.label,侦察,操作栏按钮上的文字。
+1665,系统,操作栏,OPS,即时生效,侦察,提示文案,OPS.6.hint,OPS.$.hint,侦察指令后续开放,按钮置灰时展示的说明。
+1666,系统,操作栏,OPS,即时生效,外交,指令编号,OPS.7.type,OPS.$.type,diplomacy,操作栏指令的内部类型，请谨慎修改。
+1667,系统,操作栏,OPS,即时生效,外交,图标,OPS.7.sprite,OPS.$.sprite,diplomacy,操作栏使用的像素图标名。
+1668,系统,操作栏,OPS,即时生效,外交,显示名称,OPS.7.label,OPS.$.label,外交,操作栏按钮上的文字。
+1669,系统,操作栏,OPS,即时生效,外交,是否开放,OPS.7.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
+1670,系统,操作栏,OPS,即时生效,招揽,指令编号,OPS.8.type,OPS.$.type,talent,操作栏指令的内部类型，请谨慎修改。
+1671,系统,操作栏,OPS,即时生效,招揽,图标,OPS.8.sprite,OPS.$.sprite,talent,操作栏使用的像素图标名。
+1672,系统,操作栏,OPS,即时生效,招揽,显示名称,OPS.8.label,OPS.$.label,招揽,操作栏按钮上的文字。
+1673,系统,操作栏,OPS,即时生效,招揽,是否开放,OPS.8.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
+1674,系统,存档,STORAGE,部分需刷新,—,存档键名,STORAGE.key,STORAGE.key,sanguo-save,浏览器本地存储使用的键名，改动后旧存档将读不到。
+1675,系统,存档,STORAGE,部分需刷新,—,自动存档间隔,STORAGE.saveEveryDays,STORAGE.saveEveryDays,30,每过多少游戏日自动存一次档。
+1676,系统,存档,STORAGE,部分需刷新,—,日志保留条数,STORAGE.saveLogCap,STORAGE.saveLogCap,12,存档中保留的战报日志条数。
