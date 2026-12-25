@@ -2,10 +2,11 @@
  * 构建单文件自包含原型：把主题变量 + 两个 CSS + 17 个 JS 内联进 index.html。
  * 目的：任何预览/双击都能运行，不依赖跨目录相对路径（解决"交互不行"的加载问题）。
  * 模块内联顺序（依赖优先，见 DEVELOPMENT-PLAN.md §1.2）：
- *   game-config（基础数据配置中心，须最先）→ pixel-art → pixel-anim → game-data
- *   → game-state → storage → command → systems/economy → systems/military
- *   → systems/victory → systems/events → systems/milestones → systems/talent
- *   → systems/diplomacy → clock → view-map → prototype → view-ui
+ *   game-config（基础数据配置中心，须最先）→ config-overlay（本地覆盖层合并）
+ *   → pixel-art → pixel-anim → game-data → game-state → storage → command
+ *   → systems/economy → systems/military → systems/victory → systems/events
+ *   → systems/milestones → systems/talent → systems/diplomacy → clock
+ *   → view-map → prototype → view-ui → config-editor（在线编辑界面）
  * 用法：node tools/build-index.js  （在 sanguo/ 目录下执行）
  */
 'use strict';
@@ -93,6 +94,9 @@ var FX_RETREAT_SEC = (FX.retreatMs / 1000).toFixed(1);
 var SP = global.GameConfig.SIEGE;
 var SIEGE_MIN = (SP.maxDays * global.GameConfig.CLOCK.dayMs / 60000).toFixed(1);   // 1× 下围满的分钟数
 function fmtHelp(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+var jsGameConfig  = read('js/game-config.js');
+var jsConfigOverlay = read('js/config-overlay.js');
+var jsConfigEditor  = read('js/config-editor.js');
 var jsPixelArt  = read('js/pixel-art.js');
 var jsPixelAnim = read('js/pixel-anim.js');
 var jsGameData  = read('js/game-data.js');
@@ -155,6 +159,7 @@ var body = [
   '  <div class="float-tr">',
   '    <button id="back-button" class="float-btn px-btn" title="返回主菜单"><i class="fas fa-arrow-left"></i></button>',
   '    <button id="helpBtn" class="float-btn px-btn" title="操作说明">?</button>',
+  '    <button id="configBtn" class="float-btn px-btn" title="配置中心 · 在线编辑">⚙</button>',
   '  </div>',
   '',
   // 右下：缩放 + 时间控制（暂停/调速，实时制无结束回合）——可收起为角标（横屏手机默认收起，避免遮挡贴点弹出的城池卡）
@@ -521,9 +526,9 @@ var html = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">
   '<title>三分天下 · 像素三国策略</title>\n' +
   '<style>\n' + themeCSS + '\nbody{margin:0;background:var(--background-color);color:var(--text-color)}\n' +
   cssPixel + '\n' + cssProto + '\n' + siteCSS + '\n</style>\n</head>\n<body>\n' + body + '\n' +
-  '<script>\n' + jsGameConfig + '\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsStorage + '\n' + jsCommand + '\n' + jsEconomy + '\n' + jsMilitary + '\n' + jsVictory + '\n' + jsEvents + '\n' + jsMilestones + '\n' + jsTalent + '\n' + jsDiplomacy + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsPrototype + '\n' + jsViewUI + '\n' +
+  '<script>\n' + jsGameConfig + '\n' + jsConfigOverlay + '\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsStorage + '\n' + jsCommand + '\n' + jsEconomy + '\n' + jsMilitary + '\n' + jsVictory + '\n' + jsEvents + '\n' + jsMilestones + '\n' + jsTalent + '\n' + jsDiplomacy + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsPrototype + '\n' + jsViewUI + '\n' + jsConfigEditor + '\n' +
   // Wave 4：装配（地图/时钟/操作面板）改由主菜单开局触发，页面加载只铺菜单
-  'window.addEventListener("DOMContentLoaded",function(){initHud();initHelp();initSwatches();window.ViewUI.init();window.ViewUI.renderMenu();initFloat();initOrientation();});\n' +
+  'window.addEventListener("DOMContentLoaded",function(){initHud();initHelp();initSwatches();window.ViewUI.init();window.ViewUI.renderMenu();initFloat();initOrientation();window.ConfigEditor.init();});\n' +
   initHud + '\n' + initHelp + '\n' + initSwatches + '\n' + initFloat + '\n' + initOrientation + '\n</script>\n' +
   // ===== 站点公共能力（返回由 common.js 接管，主题仅应用已保存值、无切换入口；评论/分享增强，均不阻塞游戏首屏） =====
   '<script src="../assets/js/common.js"></script>\n' +

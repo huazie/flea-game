@@ -913,3 +913,267 @@ body:not(.game-active) .evt-panel { display: none; }
   .gen-post { font-size: 8px; line-height: 12px; min-width: 12px; }
   .float-card::-webkit-scrollbar { width: 10px; }
 }
+
+/* ---------------------------------------------------------------------------
+   配置中心 · 在线调参台（右上 ⚙ 按钮打开）
+   与游戏同一套墨/金/羊皮纸像素风：左侧分类印章导航 + 右侧中文说明卡片表单。
+   覆盖项以金底高亮；搜索走平铺结果列表。
+   --------------------------------------------------------------------------- */
+.cfg-mask {
+  position: fixed; inset: 0; z-index: 160;
+  background: rgba(27, 27, 41, .78);
+  display: none; align-items: center; justify-content: center; padding: 16px;
+}
+.cfg-mask.open { display: flex; }
+.cfg-box {
+  width: min(940px, 100%); height: min(640px, 92vh);
+  display: flex; flex-direction: column; padding: 0; overflow: hidden;
+  border-width: 3px;
+  box-shadow: 0 0 0 3px var(--px-wood), 8px 8px 0 var(--px-ink);
+  animation: px-pop .14s steps(2, end);
+}
+.cfg-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none;
+  padding: 8px 10px; background: var(--px-ink); color: var(--px-paper);
+  border-bottom: 3px solid var(--px-gold);
+}
+.cfg-title { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.cfg-sub { font-size: 10px; font-weight: 400; color: var(--px-sand); }
+.cfg-badge {
+  padding: 2px 6px; font-size: 10px; font-weight: 400;
+  color: var(--px-paper); background: var(--px-slate); border: 1px solid var(--px-sand);
+}
+.cfg-badge.is-dirty { color: var(--px-ink); background: var(--px-gold); border-color: var(--px-ink); }
+.cfg-head-btns { display: flex; align-items: center; gap: 5px; }
+.cfg-btn { padding: 4px 9px; font-size: 11px; }
+.cfg-btn:disabled { opacity: .45; cursor: default; }
+.cfg-btn:disabled:hover { background: var(--px-sand); }
+.cfg-close {
+  width: 28px; height: 28px; padding: 0; font-size: 16px; font-weight: 700;
+  background: var(--px-red); color: var(--px-white);
+}
+.cfg-close:hover { background: var(--px-orange); color: var(--px-ink); }
+.cfg-tools {
+  display: flex; align-items: center; gap: 8px; flex: none;
+  padding: 6px 9px; background: var(--px-sand); border-bottom: 2px solid var(--px-ink);
+}
+.cfg-search {
+  flex: 1; min-width: 0; height: 26px; box-sizing: border-box; padding: 2px 7px;
+  font-family: inherit; font-size: 11px; color: var(--px-ink);
+  background: var(--px-white); border: 2px solid var(--px-ink); border-radius: 0;
+}
+.cfg-search:focus { outline: 2px solid var(--px-orange); outline-offset: 0; }
+.cfg-tip {
+  flex: none; max-width: 44%; font-size: 10px; color: var(--px-slate);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cfg-tip.is-warn { color: var(--px-red); }
+
+/* 两栏：左分类导航 + 右内容面板 */
+.cfg-main { flex: 1; min-height: 0; display: flex; background: var(--px-paper); }
+.cfg-nav {
+  flex: none; width: 132px; overflow-y: auto; padding: 5px 5px 10px;
+  background: var(--px-sand); border-right: 2px solid var(--px-ink);
+}
+.cfg-nav-grp {
+  margin: 7px 4px 2px; font-size: 9.5px; font-weight: 700; letter-spacing: 2px;
+  color: var(--px-wood);
+}
+.cfg-nav-grp:first-child { margin-top: 3px; }
+.cfg-tab {
+  display: flex; align-items: center; gap: 5px; width: 100%; box-sizing: border-box;
+  padding: 4px 4px; margin: 2px 0; border: 2px solid transparent; border-radius: 0;
+  background: transparent; color: var(--px-ink); font: inherit; font-size: 11.5px;
+  line-height: 1.3; text-align: left; cursor: pointer;
+}
+.cfg-tab:hover { background: var(--px-paper); border-color: var(--px-ink); }
+.cfg-tab-ico {
+  flex: none; width: 18px; height: 18px; line-height: 17px; text-align: center;
+  font-style: normal; font-size: 10px; font-weight: 700;
+  color: var(--px-gold); background: var(--px-ink); border: 1px solid var(--px-ink);
+}
+.cfg-tab-tx { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cfg-tab-dot { display: none; flex: none; width: 7px; height: 7px; background: var(--px-orange); border: 1px solid var(--px-ink); }
+.cfg-tab.has-override .cfg-tab-dot { display: block; }
+.cfg-tab.is-active {
+  background: var(--px-blue); color: var(--px-white); border-color: var(--px-ink);
+  box-shadow: inset 0 0 0 2px var(--px-sky), 2px 2px 0 var(--px-ink);
+}
+.cfg-tab.is-active .cfg-tab-ico { color: var(--px-ink); background: var(--px-gold); }
+.cfg-tab.is-active .cfg-tab-dot { border-color: var(--px-ink); }
+
+.cfg-pane { flex: 1; min-width: 0; overflow-y: auto; padding: 9px 11px 16px; background: var(--px-paper); }
+
+/* 分区页头 */
+.cfg-page-head {
+  display: flex; align-items: center; gap: 9px; margin: 0 0 9px;
+  padding: 0 0 8px; border-bottom: 2px dashed var(--px-slate);
+}
+.cfg-page-ico {
+  flex: none; width: 34px; height: 34px; line-height: 33px; text-align: center;
+  font-size: 18px; font-weight: 700; color: var(--px-gold); background: var(--px-ink);
+  border: 2px solid var(--px-ink); box-shadow: 2px 2px 0 var(--px-wood);
+}
+.cfg-page-tt { flex: 1; min-width: 0; }
+.cfg-page-tt h2 {
+  margin: 0 0 1px; font-size: 16px; letter-spacing: 1px; color: var(--px-ink);
+  text-shadow: 2px 2px 0 var(--px-sand);
+}
+.cfg-page-sub { font-style: normal; font-size: 10px; color: var(--px-wood); }
+.cfg-page-tt p { margin: 2px 0 0; font-size: 10.5px; line-height: 1.5; color: var(--px-slate); }
+.cfg-mode {
+  flex: none; align-self: flex-start; padding: 2px 6px; font-size: 9.5px; white-space: nowrap;
+  border: 1px solid currentColor; background: var(--px-white);
+}
+.cfg-mode-instant { color: var(--px-forest); }
+.cfg-mode-refresh { color: var(--px-orange); }
+.cfg-mode-newgame { color: var(--px-red); }
+.cfg-mode-partial { color: var(--px-slate); }
+
+/* 卡片 */
+.cfg-card {
+  margin: 6px 0; background: var(--px-white); border: 2px solid var(--px-ink);
+  box-shadow: 2px 2px 0 rgba(27, 27, 41, .16);
+}
+.cfg-card.cfg-plain { margin: 6px 0; }
+.cfg-sum {
+  display: flex; align-items: center; gap: 6px; list-style: none;
+  padding: 5px 7px; cursor: pointer; font-size: 12px; font-weight: 700; line-height: 1.4;
+  color: var(--px-ink); background: var(--px-sand); user-select: none;
+}
+.cfg-sum::-webkit-details-marker { display: none; }
+.cfg-sum::before { content: "▸"; flex: none; width: 10px; font-size: 10px; color: var(--px-red); }
+details[open] > .cfg-sum::before { content: "▾"; }
+.cfg-card.cfg-ent > .cfg-sum { background: var(--px-white); padding: 4px 6px; }
+.cfg-card.cfg-ent[open] > .cfg-sum { background: var(--px-sand); }
+.cfg-card.cfg-ent > .cfg-sum::before { display: none; }
+.cfg-seal {
+  flex: none; width: 20px; height: 20px; line-height: 19px; text-align: center;
+  font-size: 10px; font-weight: 700; color: var(--px-gold); background: var(--px-ink);
+  border: 1px solid var(--px-ink);
+}
+.cfg-gk { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cfg-note {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 10px; font-weight: 400; color: var(--px-slate);
+}
+.cfg-gm { margin-left: auto; flex: none; font-size: 10px; font-weight: 400; color: var(--px-slate); white-space: nowrap; }
+.cfg-ek { flex: none; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cfg-ec-s {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 10px; font-weight: 400; color: var(--px-slate);
+}
+.cfg-card.has-override > .cfg-sum .cfg-gk::after,
+.cfg-card.has-override > .cfg-sum .cfg-ek::after { content: " ●"; color: var(--px-orange); }
+.cfg-kids { padding: 0 0 1px; }
+.cfg-card > .cfg-kids { border-top: 2px solid var(--px-ink); }
+.cfg-card.cfg-plain > .cfg-kids { border-top: 0; }
+
+/* 字段行 */
+.cfg-row {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 5px 6px 5px 9px; border-top: 1px dashed var(--px-sand);
+  background: var(--px-white); font-size: 11px; line-height: 1.35;
+}
+.cfg-card > .cfg-row:first-child,
+.cfg-plain > .cfg-row:first-child,
+.cfg-kids > .cfg-row:first-child,
+.cfg-kids > .cfg-plain:first-child > .cfg-row:first-child,
+.cfg-kids > .cfg-card:first-child { border-top: 0; }
+.cfg-row:hover { background: var(--px-paper); }
+.cfg-lab { flex: 1; min-width: 0; padding-top: 1px; }
+.cfg-name { font-size: 12px; font-weight: 700; color: var(--px-ink); }
+.cfg-pct {
+  display: inline-block; margin-left: 5px; padding: 0 4px; font-size: 9.5px; font-weight: 400;
+  color: var(--px-forest); background: var(--px-paper); border: 1px solid var(--px-forest);
+}
+.cfg-desc { display: block; margin-top: 2px; font-size: 9.5px; line-height: 1.45; color: var(--px-slate); }
+.cfg-ctl { flex: none; display: flex; align-items: center; gap: 4px; padding-top: 1px; }
+.cfg-in {
+  height: 24px; box-sizing: border-box; padding: 1px 5px;
+  font-family: inherit; font-size: 11px; color: var(--px-ink);
+  background: var(--px-white); border: 2px solid var(--px-ink); border-radius: 0;
+}
+.cfg-in:focus { outline: 2px solid var(--px-orange); outline-offset: 0; }
+.cfg-num { width: 96px; flex: none; text-align: right; }
+.cfg-txt { width: 220px; max-width: 40vw; flex: none; }
+.cfg-sel { flex: none; max-width: 170px; }
+.cfg-unit { flex: none; font-size: 10px; color: var(--px-slate); white-space: nowrap; }
+.cfg-tog {
+  flex: none; min-width: 46px; height: 24px; padding: 0 6px; font: inherit; font-size: 10.5px;
+  font-weight: 700; border: 2px solid var(--px-ink); border-radius: 0; cursor: pointer;
+  box-shadow: 1px 1px 0 var(--px-ink); color: var(--px-white);
+}
+.cfg-tog.is-on { background: var(--px-forest); }
+.cfg-tog.is-off { background: var(--px-slate); }
+.cfg-reset {
+  display: none; flex: none; align-items: center; justify-content: center;
+  width: 22px; height: 22px; padding: 0; font-size: 12px; line-height: 1;
+  color: var(--px-white); background: var(--px-red); border: 2px solid var(--px-ink);
+  box-shadow: 1px 1px 0 var(--px-ink); cursor: pointer;
+}
+.cfg-reset.show { display: inline-flex; }
+.cfg-reset:hover { background: var(--px-orange); color: var(--px-ink); }
+
+/* 改动态：金底 + 红框，和游戏里的选中/高亮同色 */
+.cfg-row.is-dirty { background: var(--px-gold); }
+.cfg-row.is-dirty .cfg-name { color: var(--px-ink); font-weight: 700; }
+.cfg-row.is-dirty .cfg-desc { color: var(--px-ink); opacity: .78; }
+.cfg-row.is-dirty .cfg-in { background: var(--px-paper); border-color: var(--px-red); }
+.cfg-chip.is-dirty { border-color: var(--px-red); background: var(--px-paper); }
+
+/* 标签组（建筑 / 相邻城池 / 三职……）：说明独占一行，标签换行排列在下方 */
+.cfg-row-tags { flex-wrap: wrap; }
+.cfg-row-tags .cfg-lab { flex: 1 1 100%; }
+.cfg-tags { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; max-width: none; min-width: 0; gap: 4px; }
+.cfg-chip { height: 22px; font-size: 10.5px; padding: 1px 4px; }
+.cfg-chip.cfg-txt { width: 96px; }
+.cfg-chip.cfg-sel { max-width: 104px; }
+
+/* 坐标点（地形 列 / 行） */
+.cfg-xy { display: inline-flex; align-items: center; gap: 2px; }
+.cfg-xy i { font-style: normal; font-size: 9.5px; color: var(--px-slate); }
+.cfg-xynum { width: 54px; text-align: center; }
+
+/* 搜索命中 */
+.cfg-hits .cfg-row {
+  margin: 4px 0; border: 1px solid var(--px-sand);
+  box-shadow: 1px 1px 0 rgba(27, 27, 41, .12);
+}
+.cfg-hit-head { padding: 2px 2px 7px; font-size: 10.5px; color: var(--px-slate); }
+.cfg-empty { padding: 16px 8px; text-align: center; font-size: 11px; color: var(--px-slate); }
+#configBtn { font-weight: 700; }
+#configBtn:hover { background: var(--px-blue); color: var(--px-white); }
+
+/* 手机强制横屏：逻辑视口约 844×390，面板高度按舞台百分比而非物理 vh */
+#stage.force-landscape .cfg-mask { padding: 4px 12px; }
+#stage.force-landscape .cfg-box { width: min(1000px, 100%); height: calc(100% - 6px); }
+#stage.force-landscape .cfg-head { padding: 5px 8px; }
+#stage.force-landscape .cfg-title { font-size: 12px; }
+#stage.force-landscape .cfg-tools { padding: 4px 7px; }
+#stage.force-landscape .cfg-nav { width: 104px; padding: 3px 3px 6px; }
+#stage.force-landscape .cfg-nav-grp { margin: 4px 2px 1px; font-size: 8.5px; }
+#stage.force-landscape .cfg-tab { padding: 2px 3px; font-size: 9.5px; margin: 1px 0; gap: 3px; }
+#stage.force-landscape .cfg-tab-ico { width: 14px; height: 14px; line-height: 13px; font-size: 8.5px; }
+#stage.force-landscape .cfg-pane { padding: 5px 7px 10px; }
+#stage.force-landscape .cfg-page-head { margin-bottom: 5px; padding-bottom: 4px; gap: 6px; }
+#stage.force-landscape .cfg-page-ico { width: 24px; height: 24px; line-height: 23px; font-size: 13px; }
+#stage.force-landscape .cfg-page-tt h2 { font-size: 12px; }
+#stage.force-landscape .cfg-page-tt p { font-size: 9px; line-height: 1.35; }
+#stage.force-landscape .cfg-row { padding: 3px 5px; gap: 5px; }
+#stage.force-landscape .cfg-name { font-size: 10.5px; }
+#stage.force-landscape .cfg-desc { font-size: 8.5px; margin-top: 0; line-height: 1.35; }
+#stage.force-landscape .cfg-in { height: 20px; font-size: 10px; }
+#stage.force-landscape .cfg-tog { height: 20px; min-width: 38px; font-size: 9px; }
+#stage.force-landscape .cfg-txt { width: 140px; }
+#stage.force-landscape .cfg-num { width: 74px; }
+#stage.force-landscape .cfg-xynum { width: 42px; }
+#stage.force-landscape .cfg-sum { padding: 3px 5px; font-size: 10.5px; }
+
+@media (max-width: 640px) {
+  .cfg-nav { width: 112px; }
+  .cfg-tab { font-size: 10.5px; }
+  .cfg-pane { padding: 7px 8px 12px; }
+  .cfg-num { width: 80px; }
+  .cfg-txt { width: 150px; }
+}
