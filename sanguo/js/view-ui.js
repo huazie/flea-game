@@ -18,8 +18,9 @@
   var MIL = global.Military;
   var TL = global.Talent;
   var DP = global.Diplomacy;
+  var SC = global.Scout;
   var CFG = global.GameConfig;
-  if (!GS || !CMD || !ECO || !PA || !PAnim || !GD || !MIL || !CFG || !TL || !DP) throw new Error('game-config/game-state/command/economy/pixel-art/pixel-anim/game-data/military/talent/diplomacy must load first');
+  if (!GS || !CMD || !ECO || !PA || !PAnim || !GD || !MIL || !CFG || !TL || !DP || !SC) throw new Error('game-config/game-state/command/economy/pixel-art/pixel-anim/game-data/military/talent/diplomacy/scout must load first');
 
   // 操作定义与波次文案来自统一配置中心（sprite 图标 + 内政可用 + 后续波次说明）
   var OPS = CFG.OPS;
@@ -29,6 +30,7 @@
   var activeOp = null;      // 当前展开参数面板的操作 type
   var attackTarget = null;  // 进攻面板当前选中的目标城 id
   var attackSrc = null;     // 敌关反向出兵：当前选中的己方出发节点 id
+  var scoutTarget = null;   // 侦察面板当前选中的目标节点 id（视图态，不入 GameState）
   var toastTimer = null;
 
   // 玩家势力 id 跟随 GS.isPlayer 标记（为 Wave 4 开局选势力铺路，不写死 wei）
@@ -106,7 +108,7 @@
         if (!isPlayer) reason = city.name + ' 只连通 ' + (city.connects || '相邻城') + '：先取得其中一城（且与我方道路相通）才能攻打';
       }
     }
-    if (op.type === 'diplomacy') isPlayer = true;   // 外交是势力级动作：无需选中城池也可展开
+    if (op.type === 'diplomacy' || op.type === 'scout') isPlayer = true;   // 外交与侦察是势力级动作：无需选中城池也可展开
     var enabled = op.enable && isPlayer;
     var b = document.createElement('button');
     b.type = 'button';
@@ -146,8 +148,8 @@
       (f.decreePoints < CMD.DECREE_MAX ? ' · 距恢复 ' + CMD.daysToRecover(f) + ' 日' : ' · 已满');
     hostEl.appendChild(p);
 
-    // 外交面板是势力级（无需选中城池即可展开）；其余面板仍要求选中己方城池（敌关反向出兵除外）
-    if (activeOp && (activeOp === 'diplomacy' ||
+    // 外交与侦察面板是势力级（无需选中城池即可展开）；其余面板仍要求选中己方城池（敌关反向出兵除外）
+    if (activeOp && (activeOp === 'diplomacy' || activeOp === 'scout' ||
       (city && (city.owner === playerId() || (activeOp === 'attack' && city.isPass))))) {
       var detail = document.createElement('div');
       detail.className = 'op-detail';
@@ -222,12 +224,21 @@
     return { cls: o.kind, head: head, tail: tail };
   }
 
+  /** 情报不足时的预判提示，与 Scout.intelOf 同源 */
+  function intelWarn(toId) {
+    var it = SC.intelOf(GS.getState(), playerId(), toId);
+    if (!it || it.live || it.quality === 'exact') return '';
+    return it.quality === 'stale'
+      ? '（军情陈旧，仅参考，可先侦察）'
+      : '（军情约略 ±' + Math.round(it.pct * 100) + '%，仅参考）';
+  }
+
   /** 预判条 HTML：from/to 挂在节点上，供兵数变化时原地刷新（不整块重绘，保住输入框焦点） */
   function outlookBar(fromId, toId, troops) {
     var t = outlookText(MIL.assaultOutlook(GS.getState(), fromId, toId, troops, playerId()));
     if (!t) return '';
     return '<div class="od-out ' + t.cls + '" data-out-from="' + fromId + '" data-out-to="' + toId + '">' +
-      '<b>' + t.head + '</b><i>' + t.tail + '</i></div>';
+      '<b>' + t.head + '</b><i>' + t.tail + intelWarn(toId) + '</i></div>';
   }
 
   /** 输入框/快捷档改兵数 → 只重算预判条文本 */
@@ -235,12 +246,13 @@
     if (!hostEl) return;
     var bar = hostEl.querySelector('.od-out'), inp = hostEl.querySelector('#odTroops');
     if (!bar || !inp) return;
+    var tid = bar.getAttribute('data-out-to');
     var t = outlookText(MIL.assaultOutlook(GS.getState(),
-      bar.getAttribute('data-out-from'), bar.getAttribute('data-out-to'),
+      bar.getAttribute('data-out-from'), tid,
       Math.floor(+inp.value || 0), playerId()));
     if (!t) return;
     bar.className = 'od-out ' + t.cls;
-    bar.innerHTML = '<b>' + t.head + '</b><i>' + t.tail + '</i>';
+    bar.innerHTML = '<b>' + t.head + '</b><i>' + t.tail + intelWarn(tid) + '</i>';
   }
 
   // 兵数选择片段：输入框 + 快捷档 + 提示。作为列表容器的绝对定位子元素，
@@ -575,15 +587,19 @@
         var days = MIL.routeDays(path);                     // 天数由寻路结果给出，不再按跳数估
         var mine = isPass ? (ps && ps.owner === playerId()) : (dyn && dyn.owner === playerId());
         var fac = mine ? 'own' : (isPass ? 'pass' : (dyn && dyn.owner ? dyn.owner : 'other'));
-        // Wave 5.2 围城标记：己方城被围 → 提示这是驰援解围的入口；敌城相持中 → 说明已有军在围
+        // 情报口径与信息卡同源：精确读实数，粗略/陈旧读区间，己方节点实时
+        var intel = SC.intelOf(GS.getState(), playerId(), n.id);
+        var troopTxt = mine ? (isPass ? '关隘 · 调兵进驻' : '调兵进驻')
+          : (intel && intel.quality === 'exact' ? '兵' + fmt(intel.troops)
+            : (intel ? '兵约 ' + fmt(intel.low) + '~' + fmt(intel.high) + (intel.quality === 'stale' ? ' · 陈旧' : '') : '兵?'));
+        // Wave 5.2 围城标记：己方城被围 → 提示这是驰援解围的入口；敌城相持中 → 说明已有军在围（陈旧情报不泄露）
         var siegeHint = '';
-        if (!isPass && dyn && dyn.siege) siegeHint = mine ? ' · 被围·可驰援' : ' · 相持中';
+        if (!isPass && dyn && dyn.siege && (mine || !intel || intel.quality !== 'stale')) siegeHint = mine ? ' · 被围·可驰援' : ' · 相持中';
         targets.push({
           id: n.id,
           name: n.name,
-          btn: n.name + '<i> ' + (isPass ? (mine ? '关隘 · 调兵进驻' : '关隘 · 占领')
-            : (mine ? '调兵进驻' : '兵' + (dyn ? dyn.troops : '?')))
-            + ' · ' + days + '日' + siegeHint + '</i>',
+          btn: n.name + '<i> ' + (isPass ? (mine ? '关隘 · 调兵进驻' : '关隘 · 占领 ' + troopTxt)
+            : troopTxt) + ' · ' + days + '日' + siegeHint + '</i>',
           days: days,
           mine: mine, isPass: isPass, fac: fac
         });
@@ -666,6 +682,7 @@
         '三家之主（' + lordNames() + '）各守其国，不列登用、不出任三职。</div></div>';
     }
     if (op === 'diplomacy') return dipSection(f);
+    if (op === 'scout') return scoutSection(f);
     return '';
   }
 
@@ -673,6 +690,49 @@
    * 外交面板（Wave 3 子批③ · §3.7）：逐家列关系值与态势标签，动作按钮一律经 CMD.issue('diplomacy')。
    * 状态、阈值、价目全读 CFG.DIPLOMACY 与 Diplomacy 的判定函数——面板不自行算第二套数（呈现与逻辑同源）。
    */
+  /** 侦察面板（两步交互）：点敌城时只列该城并默认选中，点己方城时列全部非己方目标 */
+  function scoutSection(f) {
+    var s = GS.getState(), D = SC.PARAMS;
+    var sel = currentSource();
+    var focus = sel && sel.owner !== playerId() ? SC.intelOf(s, f.id, sel.id) : null;
+    var list = focus ? [focus] : SC.targetsOf(s, f.id);
+    if (focus) scoutTarget = focus.id;
+    var ai = SC.advisorIntel(s, f.id), chance = SC.exactChance(s, f.id);
+    var freshN = 0, body = '';
+    list.forEach(function (t) {
+      var stale = t.quality === 'stale';
+      if (!stale) freshN++;
+      var tag = stale ? ('军情陈旧' + (t.age != null ? ' · ' + t.age + ' 日前' : ''))
+        : (t.quality === 'exact' ? '精确 · ' + t.age + ' 日前' : '约略 · ' + t.age + ' 日前');
+      var troops = t.quality === 'exact' ? '兵' + fmt(t.troops) : '兵约 ' + fmt(t.low) + '~' + fmt(t.high);
+      body += '<button class="od-btn' + (scoutTarget === t.id ? ' is-active' : '') + '" data-scout="' + t.id + '">' +
+        t.name + '<i> ' + (t.isPass ? '关隘 · ' : '') + troops + ' · ' + tag + '</i></button>';
+    });
+    var pick = '';
+    if (scoutTarget) {
+      var it = SC.intelOf(s, f.id, scoutTarget);
+      var off = '';
+      if (!it || it.live) off = '目标不可侦察';
+      else if (f.gold < D.goldCost) off = '金币不足（需 ' + fmt(D.goldCost) + '）';
+      else if (f.decreePoints < CMD.costOf('scout')) off = '政令点不足（需 ' + CMD.costOf('scout') + '）';
+      var willExact = ai && ai.intelligence >= D.exactInt;
+      pick = '<div class="od-pick">' +
+        '<div class="od-title">已选：<i>' + (it ? it.name : scoutTarget) + '</i></div>' +
+        '<div class="od-hint">当前' + (it.quality === 'stale' ? '军情陈旧' : (it.quality === 'exact' ? '军情精确' : '军情约略')) +
+        '；遣探马后' + (willExact ? '必得精确回报' : '得精确回报概率约 ' + Math.round(chance * 100) + '%') +
+        '，并揭示在途来攻。</div>' +
+        '<button class="od-btn' + (off ? ' is-off' : '') + '" data-scout-confirm="' + scoutTarget + '"' + (off ? ' disabled' : '') + '>' +
+        '侦察 · ' + fmt(D.goldCost) + ' 金 + ' + CMD.costOf('scout') + ' 政令' + (off ? '（' + off + '）' : '') + '</button></div>';
+    }
+    return '<div class="od-title">侦察 · 军情（金 ' + fmt(f.gold) + ' · 政令点 ' + CMD.costOf('scout') + '/次）</div>' +
+      '<div class="od-btns od-targets">' + body + pick + '</div>' +
+      '<div class="od-hint">军师 ' + (ai ? ai.name + '（智力 ' + ai.intelligence + '）' : '未任命（智力 0）') +
+      '，精确率 ' + (ai && ai.intelligence >= D.exactInt ? '必精确' : Math.round(chance * 100) + '%') +
+      '；新鲜 ' + D.freshDays + ' 日，粗略 ±' + Math.round(D.roughPct * 100) + '%、陈旧 ±' + Math.round(D.stalePct * 100) +
+      '%，精确回报另揭示在途来攻。新鲜 ' + freshN + ' / ' + list.length + ' 处。' +
+      (focus ? '当前仅列所点敌城。' : '') + '</div>';
+  }
+
   function dipSection(f) {
     var s = GS.getState(), D = DP.PARAMS, pid = f.id, rows = '';
     (s.factions || []).forEach(function (o) {
@@ -737,6 +797,7 @@
     if (op) {
       activeOp = (activeOp === op) ? null : op;
       if (op !== 'attack') { attackTarget = null; attackSrc = null; }  // 换操作面板时清目标；进攻面板保留便于反复出兵
+      if (op !== 'scout') scoutTarget = null;
       genSel = '';                                                     // 换面板时收起武将详情
       renderOpsPanel();
       return;
@@ -746,6 +807,24 @@
     if (target) {
       attackTarget = (attackTarget === target) ? null : target;
       renderOpsPanel();
+      return;
+    }
+    // 侦察面板：点敌城时侦察目标已锁定当前节点，点目标钮不切换；全表时点目标只选中，确认钮才发令
+    var sc = btn.getAttribute('data-scout');
+    if (sc) {
+      var scSel = currentSource();
+      if (scSel && scSel.owner !== playerId() && scSel.id === sc) return;
+      scoutTarget = (scoutTarget === sc) ? null : sc; renderOpsPanel(); return;
+    }
+    var scConf = btn.getAttribute('data-scout-confirm');
+    if (scConf) {
+      var sr = CMD.issue('scout', { targetId: scConf });
+      toast(sr.msg || (sr.ok ? '侦察回报已至' : '侦察未生效'));
+      if (sr.ok) {
+        scoutTarget = null;
+        global.Prototype.renderTopbar();
+        renderOpsPanel();
+      }
       return;
     }
     // 招揽面板翻页（任命 / 登用）：视图态，不触发任何指令
@@ -847,7 +926,7 @@
     GS.on('faction:changed', renderOpsPanel);
     // 点选城池后刷新操作面板（含政令点）；换城清进攻目标与反向出发节点
     if (global.Prototype) {
-      global.Prototype.setSelectHook(function () { activeOp = null; attackTarget = null; attackSrc = null; genSel = ''; renderOpsPanel(); });
+      global.Prototype.setSelectHook(function () { activeOp = null; attackTarget = null; attackSrc = null; scoutTarget = null; genSel = ''; renderOpsPanel(); });
     }
     // Wave 4：主菜单 / 结算界面（结算按钮在 #resultMask，与菜单共用同一委托）
     GS.on('game:over', showResult);
@@ -1110,7 +1189,7 @@
     if (!st) return;
     st.clock.paused = true;
     var sv = global.Prototype.saveNow('返回主菜单');
-    activeOp = null; attackTarget = null; attackSrc = null;
+    activeOp = null; attackTarget = null; attackSrc = null; scoutTarget = null;
     closeMenu();
     openMenu();
     // 提示按落盘结果说：写入失败时不能说「已保存」，否则菜单里的旧日数看起来像进度回退

@@ -262,6 +262,16 @@ ok('帮助图例 sprite 键全部有帧（flag 走动画分支）', missing.leng
 var cssSrc = fs.readFileSync(require('path').join(__dirname, '..', 'css', 'prototype.css'), 'utf8');
 ok('.rs-flag 有确定盒尺寸且像素硬边', /\.rs-flag canvas\s*\{[^}]*width:\s*32px[^}]*image-rendering:\s*pixelated/.test(cssSrc));
 
+// ---------------------------------------------------------------- 8. 信息卡点空白关闭（2026-12-27 #45）
+section('8. 信息卡点空白处默认关闭（点空白轻点收卡）');
+ok('空白轻点清选区并回占位提示', /else if \(view\.selected\) \{[^\n]*\n\s*view\.selected = null;\s*renderCard\(\);/.test(protoSrc));
+ok('清选区联动 selectHooks 收起派生面板', /selectHooks\.forEach\(function \(fn\) \{ fn\(null\); \}\)/.test(protoSrc));
+ok('仅在非拖动轻点时触发（drag.moved 守卫在前）', /if \(drag && !drag\.moved\) \{[\s\S]{0,900}fn\(null\);/.test(protoSrc));
+ok('无选区时空点不做多余渲染', /else if \(view\.selected\)/.test(protoSrc));
+ok('命中节点仍走开卡分支（node 分支在前）', /if \(node\) \{\s*view\.selected = node; renderCard\(\);/.test(protoSrc));
+ok('空白轻点收起整个悬浮面板（与右上角 × 同口径）', /fn\(null\);[\s\S]{0,200}cardWrap\.classList\.remove\('open'\)/.test(protoSrc));
+ok('initFloat 开卡只响应非空选区（null 不再把面板钉住）', /setSelectHook\(function\(n\)\{if\(n\)open\(\);\}\)/.test(helpSrc));
+
 // ---------------------------------------------------------------- 汇总
 console.log('\n----------------------------------------');
 console.log('Wave 4 校验：' + pass + ' PASS / ' + fail + ' FAIL');

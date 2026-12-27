@@ -122,7 +122,7 @@ var loyalBad = wild.filter(function (g) { return g.loyalty > R.freeLoyalty + 5; 
 eq('在野将忠诚 ≤ 投靠意愿基线（' + (R.freeLoyalty + 5) + '）', loyalBad.map(function (g) { return g.id; }).join(','), '');
 var serveLoyal = G.filter(function (g) { return g.faction !== 'other' && g.loyalty < 50; });
 eq('在任将忠诚普遍高于在野（挖角更难的前提）', serveLoyal.length, 0);
-eq('配置分区数含 TALENT/DIPLOMACY 共 23', Object.keys(CFG).length, 23);
+eq('配置分区数含 TALENT/DIPLOMACY/SCOUT 共 24', Object.keys(CFG).length, 24);
 ok('TALENT 分区完整（stats/posts/recruit/goldTiers/skills）',
   !!P.stats && P.posts.length === 3 && !!R && Array.isArray(P.goldTiers) && Object.keys(P.skills).length === 15);
 eq('三职与标签齐备', P.posts.map(function (k) { return P.postLabels[k]; }).join('/'), '太守/军师/指挥');
@@ -637,7 +637,7 @@ ok('点行看详情、按确认才发令（指令仍走 Command 单点）',
   /genPlan\(conf, gcity\.id\)/.test(uiSrc) && /CMD\.issue\(plan\.act, plan\.params\)/.test(uiSrc));
 ok('选中行是视图态、换面板与换城即清（不入 GameState）',
   /var genSel = '';/.test(uiSrc) && /tab\) \{ talentTab = tab; genSel = '';/.test(uiSrc) &&
-  /attackSrc = null; genSel = ''; renderOpsPanel\(\);/.test(uiSrc) && !/genSel/.test(readSrc('js/game-state.js')));
+  /attackSrc = null; scoutTarget = null; genSel = ''; renderOpsPanel\(\);/.test(uiSrc) && !/genSel/.test(readSrc('js/game-state.js')));
 ok('一步直发的旧入参键已删净（无 data-general、data-post 残留）', !/data-(general|post)=/.test(uiSrc));
 var cssSrc = readSrc('css/prototype.css');
 ok('像素头像与在任徽标样式齐备', /\.gen-face/.test(cssSrc) && /\.st-post/.test(cssSrc) && /\.evt-adv/.test(cssSrc));

@@ -67,6 +67,8 @@
     GS.on('city:changed', renderCard);
     // 每日推进后刷新「设防 / 旬事件剩余天数」等信息卡状态（结算链末尾的 clock:tick 状态已稳定）
     GS.on('clock:tick', renderCard);
+    // 侦察回报刷新信息卡的情报档位与在途来攻
+    GS.on('intel:changed', renderCard);
     // HUD 资源/势力即时刷新：AI 攻城易主、内政操作（税收/征兵等）都走这两个事件
     GS.on('city:changed', renderTopbar);
     GS.on('faction:changed', renderTopbar);
@@ -141,6 +143,7 @@
       playerFactionId = def || 'wei';
     }
     GS_STATE = GS.createInitialState(playerFactionId);
+    if (global.Scout) global.Scout.initialIntel(GS_STATE);
     wire();
     view.selected = null; view.hover = null;
     resetBattleView();                           // 新局不继承上一局的激战场与旧旗色
@@ -167,6 +170,7 @@
    */
   function applyLoadedState() {
     GS_STATE = GS.getState();
+    if (global.Scout) global.Scout.initialIntel(GS_STATE);
     view.selected = null; view.hover = null;
     resetBattleView();                           // 存档里的归属决定旗色，特效不留旧局残影
     if (cardWrap) cardWrap.classList.remove('open');   // 旧选区随状态实例作废，收起信息卡避免残留
@@ -538,6 +542,12 @@
     if (p.a !== pf.id && p.b !== pf.id) return;
     autoSave('外交变故');
   });
+  // 侦察回报即时存档（玩家侦察结果不因未到定时存档而丢失）
+  GS.on('intel:changed', function (p) {
+    var pf = GS.playerFaction();
+    if (!p || !pf || p.factionId !== pf.id) return;
+    autoSave('侦察回报');
+  });
 
   function onPauseToggle() {
     GS_STATE.clock.paused = !GS_STATE.clock.paused;
@@ -739,6 +749,11 @@
         view.selected = node; renderCard();
         selectHooks.forEach(function (fn) { fn(node); });
         placeCard(q.x, q.y);                    // 卡片贴合点击位置（卡片在舞台系内，用逻辑坐标）
+      } else if (view.selected) {               // 点空白处（非拖动）：默认关闭展示页——清选区并收起整个悬浮面板
+        view.selected = null;
+        renderCard();
+        selectHooks.forEach(function (fn) { fn(null); });   // 联动收起出兵/侦察/招揽等派生面板
+        if (cardWrap) cardWrap.classList.remove('open');    // 面板整体隐藏，与右上角 × 同一口径
       }
     }
     drag = null;
@@ -860,45 +875,65 @@
     var html = '<div class="ic-type">' + (isPass ? '关隘' : '城池 · ' + n.province) + '</div>';
 
     if (!isPass) {
-      // 城池动态数值从 GS 取，静态辖区/相邻从 GameData 取
+      // 城池动态数值统一经 Scout.intelOf 取：己方实时精确，非己方按情报时效/精度展示
       var day = GS_STATE.clock.day;
-      var dft = dyn.defend;
+      var pid = (GS.playerFaction() || {}).id;
+      var intel = global.Scout ? global.Scout.intelOf(GS_STATE, pid, dyn.id) : null;
+      var detailed = !intel || intel.live || intel.quality !== 'stale';
+      var troopTxt = !intel || intel.live || intel.quality === 'exact' ? fmt(dyn.troops)
+        : fmt(intel.low) + '~' + fmt(intel.high);
       var chips = [];
-      if (dft && day <= dft.until) {
-        chips.push('<span class="ic-tag st-def">设防 +' + Math.round(dft.bonus * 100) + '% · 至第 ' + dft.until + ' 日</span>');
+      if (intel && !intel.live) {
+        chips.push('<span class="ic-tag st-intel q-' + intel.quality + '">' +
+          (intel.quality === 'exact' ? '军情精确 · 第 ' + intel.day + ' 日'
+            : (intel.quality === 'rough' ? '军情约略 · ' + intel.age + ' 日前'
+              : '军情陈旧 · ' + (intel.age != null ? intel.age + ' 日前 · ' : '') + '需侦察')) + '</span>');
       }
-      // Wave 5.2 围城：被围状态直接从 dyn.siege + phase='siege' 的围军派生（不另设视图字段）
-      if (dyn.siege) {
-        var siegeAtk = {}, siegeTroops = 0;
-        GS_STATE.armies.forEach(function (u) {
-          if (u.phase !== 'siege' || u.to !== dyn.id) return;
-          siegeAtk[u.owner] = 1; siegeTroops += u.troops;
-        });
-        var atkNames = Object.keys(siegeAtk).map(facName).join('、');
-        chips.push('<span class="ic-tag st-siege">被围 第 ' + (day - dyn.siege.since) + '/' +
-          CFG.SIEGE.maxDays + ' 日 · ' + atkNames + ' ' + fmt(siegeTroops) + ' 围城</span>');
-        // 民心是围城的第三条时间线（生变/开降阈值都在 CFG.SIEGE），标签直接从 dyn.morale 派生
-        var SPG = CFG.SIEGE, mor = Math.round(dyn.morale || 0);
-        chips.push('<span class="ic-tag st-morale">民心 ' + mor + (dyn.siege.riot ? ' · 已生变'
-          : mor <= SPG.surrenderMorale ? ' · 将开降' : mor <= SPG.riotMorale ? ' · 将生变' : '') + '</span>');
-        if (Object.keys(siegeAtk).length > 1) {
-          chips.push('<span class="ic-tag st-rival">' + Object.keys(siegeAtk).length +
-            ' 家争此城 · 围军互耗日损 +' + Math.round(SPG.rivalLossPct * 100) + '%/家</span>');
+      if (detailed) {
+        var dft = dyn.defend;
+        if (dft && day <= dft.until) {
+          chips.push('<span class="ic-tag st-def">设防 +' + Math.round(dft.bonus * 100) + '% · 至第 ' + dft.until + ' 日</span>');
+        }
+        // Wave 5.2 围城：被围状态直接从 dyn.siege + phase='siege' 的围军派生（不另设视图字段）
+        if (dyn.siege) {
+          var siegeAtk = {}, siegeTroops = 0;
+          GS_STATE.armies.forEach(function (u) {
+            if (u.phase !== 'siege' || u.to !== dyn.id) return;
+            siegeAtk[u.owner] = 1; siegeTroops += u.troops;
+          });
+          var atkNames = Object.keys(siegeAtk).map(facName).join('、');
+          chips.push('<span class="ic-tag st-siege">被围 第 ' + (day - dyn.siege.since) + '/' +
+            CFG.SIEGE.maxDays + ' 日 · ' + atkNames + ' ' + fmt(siegeTroops) + ' 围城</span>');
+          // 民心是围城的第三条时间线（生变/开降阈值都在 CFG.SIEGE），标签直接从 dyn.morale 派生
+          var SPG = CFG.SIEGE, mor = Math.round(dyn.morale || 0);
+          chips.push('<span class="ic-tag st-morale">民心 ' + mor + (dyn.siege.riot ? ' · 已生变'
+            : mor <= SPG.surrenderMorale ? ' · 将开降' : mor <= SPG.riotMorale ? ' · 将生变' : '') + '</span>');
+          if (Object.keys(siegeAtk).length > 1) {
+            chips.push('<span class="ic-tag st-rival">' + Object.keys(siegeAtk).length +
+              ' 家争此城 · 围军互耗日损 +' + Math.round(SPG.rivalLossPct * 100) + '%/家</span>');
+          }
+        }
+        if (global.Events) {
+          global.Events.activeMods(dyn, day).forEach(function (m) {
+            chips.push('<span class="ic-tag st-mod">' + (m.kind === 'gold' ? '金钱' : '粮草') + ' ' +
+              (m.factor >= 1 ? '+' : '') + Math.round((m.factor - 1) * 100) + '% · 至第 ' + m.until + ' 日</span>');
+          });
+        }
+        // 在途来攻（侦察独家情报，仅新鲜回报可见）
+        if (intel && !intel.live && intel.incoming && intel.incoming.length) {
+          chips.push('<span class="ic-tag st-intel-inc">在途来攻 ' + intel.incoming.map(function (u) {
+            return facName(u.owner) + ' ' + fmt(u.troops) + '（' + u.days + ' 日后到）';
+          }).join('、') + '</span>');
         }
       }
-      if (global.Events) {
-        global.Events.activeMods(dyn, day).forEach(function (m) {
-          chips.push('<span class="ic-tag st-mod">' + (m.kind === 'gold' ? '金钱' : '粮草') + ' ' +
-            (m.factor >= 1 ? '+' : '') + Math.round((m.factor - 1) * 100) + '% · 至第 ' + m.until + ' 日</span>');
-        });
-      }
-      // Wave 3 子批②：在任三职一览（文案与人才面板同源 CFG.TALENT；未任命显示破折号，敌城同样可看）
-      var PT = CFG.TALENT.posts.map(function (post) {
+      // Wave 3 子批②：在任三职一览（文案与人才面板同源 CFG.TALENT；敌城按情报时效决定是否展示）
+      var PT = detailed ? CFG.TALENT.posts.map(function (post) {
         var g = global.Talent && global.Talent.postGeneral ? global.Talent.postGeneral(GS_STATE, dyn, post) : null;
         return '<span class="ic-tag' + (g ? ' st-post' : '') + '">' + CFG.TALENT.postLabels[post] + ' ' + (g ? g.name : '—') + '</span>';
-      }).join('');
+      }).join('') : '<span class="ic-tag alt">军情陈旧 · 待侦察</span>';
       html += '<div class="ic-stats">' +
-        stat('兵力', fmt(dyn.troops)) + stat('粮草', fmt(dyn.food)) + stat('金钱', fmt(GS.factionById(owner).gold)) + '</div>' +
+        stat('兵力', troopTxt) + stat('粮草', detailed ? fmt(dyn.food) : '?') +
+        stat('金钱', detailed ? fmt(GS.factionById(owner).gold) : '?') + '</div>' +
         (chips.length ? '<div class="ic-sub">状态</div><div class="ic-tags">' + chips.join('') + '</div>' : '') +
         '<div class="ic-sub">建筑</div><div class="ic-tags">' + dyn.buildings.map(function (b) { return '<span class="ic-tag">' + (b.type || b) + '</span>'; }).join('') + '</div>' +
         '<div class="ic-sub">在任</div><div class="ic-tags">' + PT + '</div>' +
@@ -916,8 +951,17 @@
           (c ? c.name : id) + ' · ' + (ow ? PA.FACTIONS[ow].name : '中立') + '</span>';
       }).join('');
       var mine = !!(dyn && dyn.owner === GS.playerFaction().id);
-      html += '<div class="ic-stats">' +
-        stat('驻军', dyn ? fmt(dyn.troops) : '?') + '</div>' +
+      var pit = global.Scout ? global.Scout.intelOf(GS_STATE, GS.playerFaction().id, dyn.id) : null;
+      var pTroops = pit && !pit.live && pit.quality !== 'exact'
+        ? fmt(pit.low) + '~' + fmt(pit.high) + (pit.quality === 'stale' ? ' · 陈旧' : '')
+        : (dyn ? fmt(dyn.troops) : '?');
+      var pTag = pit && !pit.live
+        ? '<div class="ic-tags"><span class="ic-tag st-intel q-' + pit.quality + '">' +
+          (pit.quality === 'exact' ? '军情精确 · 第 ' + pit.day + ' 日'
+            : (pit.quality === 'rough' ? '军情约略 · ' + pit.age + ' 日前'
+              : '军情陈旧 · ' + (pit.age != null ? pit.age + ' 日前 · ' : '') + '需侦察')) + '</span></div>'
+        : '';
+      html += '<div class="ic-stats">' + stat('驻军', pTroops) + '</div>' + pTag +
         '<div class="ic-sub">连通（未占领不可通行）</div><div class="ic-tags">' + linkTags + '</div>' +
         '<div class="ic-sub">说明</div><div class="ic-note">' + n.note + '</div>' +
         '<div class="ic-note">' + (mine

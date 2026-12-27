@@ -45,7 +45,7 @@ section('1. DIPLOMACY 分区（CFG.DIPLOMACY）');
   'truceDays', 'focusDays', 'captureDrop', 'poachDrop', 'cost', 'gain', 'aiWeight', 'focusBoost'].forEach(function (k) {
     ok('  含键 ' + k, D[k] !== undefined);
   });
-eq('配置分区数含 DIPLOMACY 共 23', Object.keys(CFG).length, 23);
+eq('配置分区数含 DIPLOMACY/SCOUT 共 24', Object.keys(CFG).length, 24);
 eq('开局态势覆盖全部势力对', Object.keys(D.init).length, CFG.FACTIONS.length * (CFG.FACTIONS.length - 1) / 2);
 ok('三对初始值全在阈值区间内', Object.keys(D.init).every(function (k) { return D.init[k] > D.min && D.init[k] < D.max; }));
 ok('初始值全部高于挖角敌对线（子批①② 基线零漂移）',
@@ -362,8 +362,8 @@ eq('连续 60 日结算后关系矩阵逐位不变', JSON.stringify(GS.getState(
 // ---------------------------------------------------------------- 15. 面板与构建接线
 section('15. 外交面板 / 构建与帮助接线');
 var uiSrc = readSrc('js/view-ui.js');
-ok('面板加载 diplomacy 模块并纳入依赖守卫', /global\.Diplomacy/.test(uiSrc) && /!DP\)/.test(uiSrc));
-ok('外交按钮为势力级（不依赖选中城池）', /if \(op\.type === 'diplomacy'\) isPlayer = true/.test(uiSrc));
+ok('面板加载 diplomacy/scout 模块并纳入依赖守卫', /global\.Diplomacy/.test(uiSrc) && /!DP\b/.test(uiSrc) && /!SC\b/.test(uiSrc));
+ok('外交与侦察按钮为势力级（不依赖选中城池）', /if \(op\.type === 'diplomacy' \|\| op\.type === 'scout'\) isPlayer = true/.test(uiSrc));
 ok('面板渲染门放行外交', /activeOp === 'diplomacy' \|\|/.test(uiSrc));
 ok('面板分支接 dipSection', /if \(op === 'diplomacy'\) return dipSection\(f\)/.test(uiSrc));
 ok('面板动作用 data-dip 与 data-dip-target', /data-dip="' \+ a \+ '" data-dip-target="/.test(uiSrc));
@@ -376,11 +376,11 @@ var cssSrc = readSrc('css/prototype.css');
 ok('外交面板样式齐备且旗帜硬边', /\.dip-row[\s\S]{0,400}\.dip-flag canvas\s*\{[^}]*image-rendering:\s*pixelated/.test(cssSrc));
 ok('三态标签分色（交兵红/同盟林/停战金）', /\.dip-tag\.is-war[\s\S]{0,140}\.dip-tag\.is-ally[\s\S]{0,140}\.dip-tag\.is-truce/.test(cssSrc));
 var buildSrc = readSrc('tools/build-index.js');
-ok('build-index 登记并内联 diplomacy 模块', /read\('js\/systems\/diplomacy\.js'\)/.test(buildSrc) && /jsTalent \+ '\\n' \+ jsDiplomacy \+ '\\n' \+ jsClock/.test(buildSrc));
+ok('build-index 登记并内联 diplomacy/scout 模块', /read\('js\/systems\/diplomacy\.js'\)/.test(buildSrc) && /jsDiplomacy \+ '\\n' \+ jsScout \+ '\\n' \+ jsClock/.test(buildSrc));
 ok('内联顺序注释含 talent 与 diplomacy', /systems\/talent[\s\S]{0,80}systems\/diplomacy/.test(buildSrc));
 ok('帮助含外交章节且数值派生自配置', /外交 · 邦交态势/.test(buildSrc) && /DIP\.warBelow/.test(buildSrc) && /DIP\.aiWeight/.test(buildSrc));
 ok('操作栏帮助把外交列为已开放', /<b>外交<\/b> ✅/.test(buildSrc));
-ok('待开放仅剩侦察与科技', /侦察 \/ 科技将在后续版本开放/.test(buildSrc) && !/外交 \/ 科技/.test(buildSrc));
+ok('待开放仅剩科技', /科技将在后续版本开放/.test(buildSrc) && !/侦察 \/ 科技/.test(buildSrc) && !/外交 \/ 科技/.test(buildSrc));
 var html = '';
 try { html = readSrc('index.html'); } catch (e) { html = ''; }
 ok('产物已重建并内联 Diplomacy 模块', html.indexOf('global.Diplomacy = {') >= 0);

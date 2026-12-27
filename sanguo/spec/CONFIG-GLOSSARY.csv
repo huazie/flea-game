@@ -1663,7 +1663,7 @@
 1662,系统,操作栏,OPS,即时生效,侦察,指令编号,OPS.6.type,OPS.$.type,scout,操作栏指令的内部类型，请谨慎修改。
 1663,系统,操作栏,OPS,即时生效,侦察,图标,OPS.6.sprite,OPS.$.sprite,scout,操作栏使用的像素图标名。
 1664,系统,操作栏,OPS,即时生效,侦察,显示名称,OPS.6.label,OPS.$.label,侦察,操作栏按钮上的文字。
-1665,系统,操作栏,OPS,即时生效,侦察,提示文案,OPS.6.hint,OPS.$.hint,侦察指令后续开放,按钮置灰时展示的说明。
+1665,系统,操作栏,OPS,即时生效,侦察,是否开放,OPS.6.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
 1666,系统,操作栏,OPS,即时生效,外交,指令编号,OPS.7.type,OPS.$.type,diplomacy,操作栏指令的内部类型，请谨慎修改。
 1667,系统,操作栏,OPS,即时生效,外交,图标,OPS.7.sprite,OPS.$.sprite,diplomacy,操作栏使用的像素图标名。
 1668,系统,操作栏,OPS,即时生效,外交,显示名称,OPS.7.label,OPS.$.label,外交,操作栏按钮上的文字。
@@ -1675,3 +1675,12 @@
 1674,系统,存档,STORAGE,部分需刷新,—,存档键名,STORAGE.key,STORAGE.key,sanguo-save,浏览器本地存储使用的键名，改动后旧存档将读不到。
 1675,系统,存档,STORAGE,部分需刷新,—,自动存档间隔,STORAGE.saveEveryDays,STORAGE.saveEveryDays,30,每过多少游戏日自动存一次档。
 1676,系统,存档,STORAGE,部分需刷新,—,日志保留条数,STORAGE.saveLogCap,STORAGE.saveLogCap,12,存档中保留的战报日志条数。
+1677,其他,侦察,SCOUT,即时生效,—,侦察耗金,SCOUT.goldCost,SCOUT.goldCost,300,每次遣探马侦察一座敌城或关隘所耗金币。
+1678,其他,侦察,SCOUT,即时生效,—,情报新鲜天数,SCOUT.freshDays,SCOUT.freshDays,5,侦察回报在此天数内视为新鲜，超过则按陈旧区间展示。
+1679,其他,侦察,SCOUT,即时生效,—,粗略区间,SCOUT.roughPct,SCOUT.roughPct,0.15,侦察未得精确回报时，兵力显示的正负浮动比例（0.15 = ±15%）。
+1680,其他,侦察,SCOUT,即时生效,—,陈旧区间,SCOUT.stalePct,SCOUT.stalePct,0.35,情报陈旧或缺失时，兵力显示的正负浮动比例（0.35 = ±35%）。
+1681,其他,侦察,SCOUT,即时生效,—,精确基础概率,SCOUT.baseExact,SCOUT.baseExact,0.25,无军师智力加成时，侦察获得精确回报的基础概率（0.25 = 25%）。
+1682,其他,侦察,SCOUT,即时生效,—,智力精确加成,SCOUT.intBonus,SCOUT.intBonus,0.55,在任最高智力每 100 点带来的精确回报概率增量（0.55 = 55%）。
+1683,其他,侦察,SCOUT,即时生效,—,精确率下限,SCOUT.exactMin,SCOUT.exactMin,0.3,精确回报概率的最低夹取值。
+1684,其他,侦察,SCOUT,即时生效,—,精确率上限,SCOUT.exactMax,SCOUT.exactMax,0.95,精确回报概率的最高夹取值。
+1685,其他,侦察,SCOUT,即时生效,—,必精确智力,SCOUT.exactInt,SCOUT.exactInt,90,在任最高智力达到此值时，侦察必得精确回报。
