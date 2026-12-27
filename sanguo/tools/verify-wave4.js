@@ -230,6 +230,7 @@ V.dayLimit = oldLimit;
 section('6. 开局即流动 / AI 行动面（2026-12-14 体感修订）');
 var fs = require('fs');
 var protoSrc = fs.readFileSync(require('path').join(__dirname, '..', 'js', 'prototype.js'), 'utf8');
+var aiSrc = fs.readFileSync(require('path').join(__dirname, '..', 'js', 'systems', 'ai.js'), 'utf8');
 eq('开局不暂停：STARTING.paused', CFG.STARTING.paused, false);
 eq('开局速度 1×', CFG.STARTING.speed, 1);
 ok('AI 首次行动落在第 1~4 日', CFG.AI.initCooldownMin >= 1 &&
@@ -237,8 +238,11 @@ ok('AI 首次行动落在第 1~4 日', CFG.AI.initCooldownMin >= 1 &&
   'cooldown=' + CFG.AI.initCooldownMin + '+rand(' + CFG.AI.initCooldownSpan + ')');
 ok('帧 dt 限幅 ≥ 250ms（低帧率不拖慢时间）', CFG.CLOCK.frameDtCap >= 250, 'frameDtCap=' + CFG.CLOCK.frameDtCap);
 ok('AI 无硬编码势力名单（选谁玩家其余两家自动行动）', CFG.AI.factions === undefined);
-ok('aiTick 遍历 GS_STATE.factions', /function\s+aiTick[\s\S]{0,320}GS_STATE\.factions\.forEach/.test(protoSrc));
-ok('aiTick 按 isPlayer 跳过玩家', /function\s+aiTick[\s\S]{0,320}if\s*\(\s*self\.isPlayer\s*\)\s*return/.test(protoSrc));
+ok('AI.tick 遍历 state.factions（Wave 6 起 aiTick 抽入 systems/ai.js）',
+  /function\s+tick\(state\)[\s\S]{0,400}state\.factions\.forEach/.test(aiSrc));
+ok('AI.tick 按 isPlayer 跳过玩家', /function\s+tick\(state\)[\s\S]{0,400}if\s*\(\s*self\.isPlayer\s*\)\s*return/.test(aiSrc));
+ok('prototype 只留 aiTickHook 转调（AI 决策不再住 prototype）',
+  /function\s+aiTickHook\(\)\s*\{\s*AI\.tick\(GS_STATE\)/.test(protoSrc));
 eq('prototype.js 不再引用 ai.factions', /ai\.factions/.test(protoSrc), false);
 
 // ---------------------------------------------------------------- 7. 势力旗与图例挂载（防空白方框回退）
