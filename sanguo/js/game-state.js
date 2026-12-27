@@ -152,6 +152,8 @@
       armies: [],                             // 迁移自 state.marchUnits（增加 path/generalId）
       events: { pending: [], history: [] },
       fog: { enabled: false, visible: {} },
+      // §3.16 侦察情报：null 表示尚未初始化，由 Scout.initialIntel 在新局/旧档首次接管时写入当日基线
+      intel: null,
       milestones: MILESTONE_DEFS.map(function (m) { return { id: m.id, text: m.text, done: false }; }),
       log: [],
       status: 'playing'
@@ -198,6 +200,7 @@
       if (!g.cooldownUntil) g.cooldownUntil = 0;
     });
     if (!state.fog) state.fog = { enabled: false, visible: {} };
+    if (state.intel === undefined) state.intel = null;
     // Wave 3 子批③ 新增字段补默认：旧档（同为 v5）无关系矩阵与停战表，按配置开局基线补齐，
     // 保证「外交接入前存的档」与「接入后新开的局」三家态势一致，不会凭空把邻邦判成敌对
     state.factions.forEach(function (f) {

@@ -36,6 +36,7 @@
     ECONOMY:    { icon: '民', title: '内政', sub: '税收开发建造征兵', desc: '税率范围、开发收益、建筑花费与征兵消耗。' },
     MILITARY:   { icon: '兵', title: '军事', sub: '出兵与战斗', desc: '行军速度、战力公式、伤亡返还与三档防守指令。' },
     SIEGE:      { icon: '围', title: '围城相持', sub: '久围与民变', desc: '速克与退兵阈值、围城损耗、民变与开城投降条件。' },
+    SCOUT:      { icon: '探', title: '侦察', sub: '军情时效', desc: '探马耗金、情报新鲜天数、精确与粗略区间及军师智力加成。' },
     EVENTS:     { icon: '变', title: '旬事件', sub: '天灾人祸', desc: '每旬判定概率、待处理上限与各事件的选项效果。' },
     DECREE:     { icon: '令', title: '政令', sub: '点数与消耗', desc: '政令点上限、恢复间隔与各条指令的消耗。' },
     CLOCK:      { icon: '时', title: '时钟', sub: '一日的长度', desc: '一个游戏日在现实中占用的时长。' },
@@ -66,7 +67,7 @@
     { title: '势力', keys: ['FACTIONS', 'STARTING', 'MILESTONES', 'VICTORY'] },
     { title: '人才', keys: ['GENERALS', 'TALENT', 'DIPLOMACY'] },
     { title: '内政', keys: ['ECONOMY', 'PRODUCTION', 'DECREE'] },
-    { title: '军事', keys: ['MILITARY', 'SIEGE'] },
+    { title: '军事', keys: ['MILITARY', 'SIEGE', 'SCOUT'] },
     { title: '天下', keys: ['EVENTS', 'AI', 'CLOCK'] },
     { title: '系统', keys: ['FX', 'OPS', 'STORAGE', 'WAVE_TEXT'] }
   ];
@@ -364,6 +365,17 @@
   D('SIEGE.riotWallLossPct', '民变城墙损毁', '民变时额外损坏的城墙比例（0.10 = 10%）。', { ratio: true });
   D('SIEGE.surrenderMorale', '开城投降线', '民心降到或低于此值且围军仍占优，城中开城投降。');
   D('SIEGE.rivalLossPct', '争城额外折损', '每多一路异势力围军，本路每日额外折损的比例（0.03 = 3%）。', { ratio: true });
+
+  // --- SCOUT ---
+  D('SCOUT.goldCost', '侦察耗金', '每次遣探马侦察一座敌城或关隘所耗金币。', { unit: '金' });
+  D('SCOUT.freshDays', '情报新鲜天数', '侦察回报在此天数内视为新鲜，超过则按陈旧区间展示。', { unit: '日' });
+  D('SCOUT.roughPct', '粗略区间', '侦察未得精确回报时，兵力显示的正负浮动比例（0.15 = ±15%）。', { ratio: true });
+  D('SCOUT.stalePct', '陈旧区间', '情报陈旧或缺失时，兵力显示的正负浮动比例（0.35 = ±35%）。', { ratio: true });
+  D('SCOUT.baseExact', '精确基础概率', '无军师智力加成时，侦察获得精确回报的基础概率（0.25 = 25%）。', { ratio: true });
+  D('SCOUT.intBonus', '智力精确加成', '在任最高智力每 100 点带来的精确回报概率增量（0.55 = 55%）。', { ratio: true });
+  D('SCOUT.exactMin', '精确率下限', '精确回报概率的最低夹取值。', { ratio: true });
+  D('SCOUT.exactMax', '精确率上限', '精确回报概率的最高夹取值。', { ratio: true });
+  D('SCOUT.exactInt', '必精确智力', '在任最高智力达到此值时，侦察必得精确回报。', { unit: '点' });
 
   // --- EVENTS ---
   D('EVENTS.xunDays', '一旬天数', '多少游戏日为一旬，每旬首日判定事件。', { unit: '日' });

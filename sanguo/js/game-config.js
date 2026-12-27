@@ -541,6 +541,19 @@
     totalCities: CITY_DEFS.length       // 全图城池数（占领全部即一统）
   };
 
+  // ---------- SCOUT（侦察指令，情报时效与精度，§3.16）----------
+  var SCOUT = {
+    goldCost: 300,          // 单次侦察耗金
+    freshDays: 5,           // 情报新鲜天数，超过即按陈旧区间展示
+    roughPct: 0.15,         // 侦察粗略时兵力区间 ±15%
+    stalePct: 0.35,         // 陈旧或无情报时兵力区间 ±35%
+    baseExact: 0.25,        // 精确回报基础概率
+    intBonus: 0.55,         // 军师/在任将智力对精确率的加成系数
+    exactMin: 0.30,         // 精确率下限
+    exactMax: 0.95,         // 精确率上限
+    exactInt: 90            // 在任最高智力达到此值必得精确回报
+  };
+
   // ---------- OPS（操作栏 9 图标）----------
   var OPS = [
     { type: 'tax',        sprite: 'tax',        label: '税收', enable: true },
@@ -549,11 +562,11 @@
     { type: 'recruit',   sprite: 'recruit',   label: '征兵', enable: true },
     { type: 'attack',   sprite: 'attack',    label: '出兵', enable: true },
     { type: 'defend',   sprite: 'defend',    label: '防守', enable: true },
-    { type: 'scout',    sprite: 'scout',    label: '侦察', hint: '侦察指令后续开放' },
+    { type: 'scout',    sprite: 'scout',    label: '侦察', enable: true },
     { type: 'diplomacy',sprite: 'diplomacy', label: '外交', enable: true },
     { type: 'talent',   sprite: 'talent',    label: '招揽', enable: true }
   ];
-  // 未开放操作按「波次 → 原因」文案置灰；外交（Wave 3 子批③）与防守（Wave 5）已开放，侦察走 OPS.hint
+  // 9 个图标全部开放；未开放波次文案表保留为空
   var WAVE_TEXT = {};
 
   global.GameConfig = {
@@ -578,6 +591,7 @@
     FX: FX,
     STORAGE: STORAGE,
     VICTORY: VICTORY,
+    SCOUT: SCOUT,
     OPS: OPS,
     WAVE_TEXT: WAVE_TEXT
   };

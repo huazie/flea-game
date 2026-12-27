@@ -312,6 +312,11 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 .ic-tag.st-rival { background: var(--px-orange); color: var(--px-ink); }
 /* Wave 3 子批②：在任文武（太守/军师/指挥），有任命才着色，未任命保持灰底以示该城无武将加成 */
 .ic-tag.st-post { background: var(--px-sky); color: var(--px-ink); }
+/* §3.16 侦察情报：精确（青）/ 约略（金）/ 陈旧（灰）与独家在途来攻（红） */
+.ic-tag.st-intel { background: var(--px-sky); color: var(--px-ink); }
+.ic-tag.st-intel.q-rough { background: var(--px-gold); color: var(--px-ink); }
+.ic-tag.st-intel.q-stale { background: var(--px-slate); color: var(--px-paper); }
+.ic-tag.st-intel-inc { background: var(--px-red); color: var(--px-paper); }
 .ic-note { font-size: 11px; color: var(--px-ink); line-height: 1.7; margin-top: 6px; }
 
 /* ---------------------------------------------------------------------------

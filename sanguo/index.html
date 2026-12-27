@@ -415,6 +415,11 @@ html { scrollbar-width: auto; scrollbar-color: var(--px-gold) var(--px-sand); }
 .ic-tag.st-rival { background: var(--px-orange); color: var(--px-ink); }
 /* Wave 3 子批②：在任文武（太守/军师/指挥），有任命才着色，未任命保持灰底以示该城无武将加成 */
 .ic-tag.st-post { background: var(--px-sky); color: var(--px-ink); }
+/* §3.16 侦察情报：精确（青）/ 约略（金）/ 陈旧（灰）与独家在途来攻（红） */
+.ic-tag.st-intel { background: var(--px-sky); color: var(--px-ink); }
+.ic-tag.st-intel.q-rough { background: var(--px-gold); color: var(--px-ink); }
+.ic-tag.st-intel.q-stale { background: var(--px-slate); color: var(--px-paper); }
+.ic-tag.st-intel-inc { background: var(--px-red); color: var(--px-paper); }
 .ic-note { font-size: 11px; color: var(--px-ink); line-height: 1.7; margin-top: 6px; }
 
 /* ---------------------------------------------------------------------------
@@ -1377,11 +1382,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           <div class="help-op"><i class="help-sprite" data-sprite="recruit"></i><span><b>征兵</b> ✅ 花钱粮招兵</span></div>
           <div class="help-op"><i class="help-sprite" data-sprite="attack"></i><span><b>出兵</b> ✅ 调兵 / 攻城 / 占关</span></div>
           <div class="help-op"><i class="help-sprite" data-sprite="defend"></i><span><b>防守</b> ✅ 3 档设防，限时提守军战力</span></div>
-          <div class="help-op"><i class="help-sprite" data-sprite="scout"></i><span><b>侦察</b> ⛔ 后续开放</span></div>
+          <div class="help-op"><i class="help-sprite" data-sprite="scout"></i><span><b>侦察</b> ✅ 探敌城军情与在途来攻（点敌城只列该城，点己方城列全部敌城）</span></div>
           <div class="help-op"><i class="help-sprite" data-sprite="diplomacy"></i><span><b>外交</b> ✅ 宣战 / 停战 / 赠礼 / 结盟 / 请兵（势力级，不必选中城池）</span></div>
           <div class="help-op"><i class="help-sprite" data-sprite="talent"></i><span><b>招揽</b> ✅ 登用武将 / 任命 太守 / 军师 / 指挥</span></div>
         </div>
-        <div class="help-line help-tip">外交是势力级动作，随时可点；其余操作选中己方城池才亮起。点亮的图标点开会展开参数面板，灰色的点一下会告诉你原因。</div>
+        <div class="help-line help-tip">外交与侦察是势力级动作，不依赖选中城池即可亮起；侦察点敌城只列该城，点己方城可挑全部敌城。其余操作选中己方城池才亮起。点亮的图标点开会展开参数面板，灰色的点一下会告诉你原因。</div>
       </div>
       <div class="help-sec">
         <h3>内政 · 点选己方城池</h3>
@@ -1404,7 +1409,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           <div class="help-line"><b>围城表现</b> — 被围城池在地图上挂攻方主色的合围环与城侧营寨，右侧进度牌写「围 n/6」+ 围军合计 + 守军剩余条；信息卡同步「被围 第 n/N 日 · 攻方兵力」与民心标签（将生变 / 将开降），出兵面板按你填的兵数即时预判「可速克 / 围城相持 / 难以得手」。己方城被围时 AI 按同一套公式估援：算得出能压退才派够用的兵，压不退就就地设防拖住相持</div>
           <div class="help-line"><b>激战表现</b> — 抵达开打当场在目标节点铺约 1.6 秒激战场：城头冲击帧、左右攻守对峙牌、上浮战果条（易主 / 夺关 / 开降 / 击退 / 民变 / 进驻 + 双方兵力），占领瞬间再叠一圈新主色的易主脉冲并即时改旗色；打不下来时残部沿原路退回出发节点（约 2.6 秒的撤回虚线与残兵牌），玩家与 AI 的仗都同一套表现</div>
           <div class="help-line"><b>来攻预警</b> — 敌军将在 1 日内抵达且目标不是你的地盘时，该城/关右上角挂一枚攻方主色的「来攻」角标，同目标多路合并计数；同屏最多 6 处激战场，战报队列 4 条，超出折叠成「另有 N 处」</div>
-          <div class="help-line"><b>待开放</b> — 侦察 / 科技将在后续版本开放（外交已在 Wave 3 子批③ 落地）</div>
+          <div class="help-line"><b>侦察</b> — 点敌城/关时目标列表只列该城并默认选中，点己方城则列出全部非己方城池与关隘供挑选；花 300 金 + 1 政令探一座；新鲜 5 日内得精确或 ±15% 约略回报，超时转 ±35% 陈旧并隐藏设防与民心；军师智力 ≥ 90 必精确，精确回报另揭示在途来攻</div>
+          <div class="help-line"><b>待开放</b> — 科技将在后续版本开放</div>
         </div>
       </div>
       <div class="help-sec">
@@ -1512,7 +1518,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         </div>
       </div>
       <p class="help-note">18×12 瓦片大陆 · 18 城 + 4 关隘 · 魏据北方中原、蜀守益州、吴有荆扬江东；每城 3 格辖区以连片色块呈现（透明度表示距城远近）。<br>
-        本作演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；<b>主菜单选势力开局、内政（税收/开发/建造/征兵）、出兵（调兵/攻城/占关）、防守设防、每 10 日一旬的旬事件、霸业里程碑、武将登用与任命、外交邦交、自动存档与胜负判定已开放</b>，侦察/科技将在后续版本开放。单文件自包含，无外部依赖。</p>
+        本作演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；<b>主菜单选势力开局、内政（税收/开发/建造/征兵）、出兵（调兵/攻城/占关）、防守设防、每 10 日一旬的旬事件、霸业里程碑、武将登用与任命、外交邦交、侦察军情、自动存档与胜负判定已开放</b>，科技将在后续版本开放。单文件自包含，无外部依赖。</p>
     </div>
   </div>
 
@@ -2068,6 +2074,19 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     totalCities: CITY_DEFS.length       // 全图城池数（占领全部即一统）
   };
 
+  // ---------- SCOUT（侦察指令，情报时效与精度，§3.16）----------
+  var SCOUT = {
+    goldCost: 300,          // 单次侦察耗金
+    freshDays: 5,           // 情报新鲜天数，超过即按陈旧区间展示
+    roughPct: 0.15,         // 侦察粗略时兵力区间 ±15%
+    stalePct: 0.35,         // 陈旧或无情报时兵力区间 ±35%
+    baseExact: 0.25,        // 精确回报基础概率
+    intBonus: 0.55,         // 军师/在任将智力对精确率的加成系数
+    exactMin: 0.30,         // 精确率下限
+    exactMax: 0.95,         // 精确率上限
+    exactInt: 90            // 在任最高智力达到此值必得精确回报
+  };
+
   // ---------- OPS（操作栏 9 图标）----------
   var OPS = [
     { type: 'tax',        sprite: 'tax',        label: '税收', enable: true },
@@ -2076,11 +2095,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     { type: 'recruit',   sprite: 'recruit',   label: '征兵', enable: true },
     { type: 'attack',   sprite: 'attack',    label: '出兵', enable: true },
     { type: 'defend',   sprite: 'defend',    label: '防守', enable: true },
-    { type: 'scout',    sprite: 'scout',    label: '侦察', hint: '侦察指令后续开放' },
+    { type: 'scout',    sprite: 'scout',    label: '侦察', enable: true },
     { type: 'diplomacy',sprite: 'diplomacy', label: '外交', enable: true },
     { type: 'talent',   sprite: 'talent',    label: '招揽', enable: true }
   ];
-  // 未开放操作按「波次 → 原因」文案置灰；外交（Wave 3 子批③）与防守（Wave 5）已开放，侦察走 OPS.hint
+  // 9 个图标全部开放；未开放波次文案表保留为空
   var WAVE_TEXT = {};
 
   global.GameConfig = {
@@ -2105,6 +2124,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     FX: FX,
     STORAGE: STORAGE,
     VICTORY: VICTORY,
+    SCOUT: SCOUT,
     OPS: OPS,
     WAVE_TEXT: WAVE_TEXT
   };
@@ -3127,6 +3147,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       armies: [],                             // 迁移自 state.marchUnits（增加 path/generalId）
       events: { pending: [], history: [] },
       fog: { enabled: false, visible: {} },
+      // §3.16 侦察情报：null 表示尚未初始化，由 Scout.initialIntel 在新局/旧档首次接管时写入当日基线
+      intel: null,
       milestones: MILESTONE_DEFS.map(function (m) { return { id: m.id, text: m.text, done: false }; }),
       log: [],
       status: 'playing'
@@ -3173,6 +3195,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       if (!g.cooldownUntil) g.cooldownUntil = 0;
     });
     if (!state.fog) state.fog = { enabled: false, visible: {} };
+    if (state.intel === undefined) state.intel = null;
     // Wave 3 子批③ 新增字段补默认：旧档（同为 v5）无关系矩阵与停战表，按配置开局基线补齐，
     // 保证「外交接入前存的档」与「接入后新开的局」三家态势一致，不会凭空把邻邦判成敌对
     state.factions.forEach(function (f) {
@@ -5687,6 +5710,248 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 })(typeof window !== 'undefined' ? window : global);
 
 /**
+ * 三国策略游戏 · 侦察系统（情报时效与精度，DEVELOPMENT-PLAN §3.16）
+ * 依赖：game-config.js（SCOUT 分区 / DECREE.costs.scout）、game-data.js、game-state.js、command.js、talent.js
+ * 职责：非己方节点的动态军情快照（写入 state.intel）+ 情报读口 intelOf + 侦察指令处理器。
+ * 口径：
+ *   - 己方节点永远实时精确，不走快照；非己方节点按快照新鲜度派生「精确 / 粗略 / 陈旧」三档；
+ *   - 情报过期由读取时按 day - snap.day 派生，不新增每日结算步骤；
+ *   - 快照写深拷贝，不随真实状态变化；陈旧区间的中心取最近已知值（或静态初始兵力），绝不泄露实时值；
+ *   - 一切改状态经 Command.issue 进入，本模块只写快照与日志、emit intel:changed，不扣政令点。
+ * 本文件无 DOM 依赖，可在 Node 中 require 做逻辑校验。
+ */
+(function (global) {
+  'use strict';
+
+  var CFG = global.GameConfig;
+  var GD = global.GameData;
+  var GS = global.GameState;
+  var CMD = global.Command;
+  if (!CFG || !GD || !GS || !CMD) throw new Error('game-config.js / game-data.js / game-state.js / command.js must load first');
+
+  var D = CFG.SCOUT;
+  var rng = Math.random;
+
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function pushLog(state, text) {
+    state.log.push(text);
+    if (state.log.length > 12) state.log.shift();
+  }
+  function factionName(id) {
+    var meta = (CFG.FACTIONS || []).filter(function (f) { return f.id === id; })[0];
+    return meta ? meta.name : (id || '未知');
+  }
+  function findIn(list, id) {
+    for (var i = 0; i < (list || []).length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function generalName(state, gid) {
+    var g = findIn(state.generals, gid);
+    return g ? g.name : null;
+  }
+  function postNames(state, city) {
+    return (CFG.TALENT.posts || []).map(function (post) {
+      return generalName(state, city[post + 'Id']);
+    });
+  }
+
+  /** 按传入 state 取节点动态，不回落 GS 单例，保证推演副本可测 */
+  function nodeOf(state, id) {
+    var c = findIn(state.cities, id);
+    if (c) {
+      var def = GD.cityById(id);
+      var f = findIn(state.factions, c.owner);
+      return {
+        id: id, name: def ? def.name : id, isPass: false, owner: c.owner,
+        troops: c.troops, food: c.food, gold: f ? f.gold : 0,
+        defend: c.defend ? { until: c.defend.until, bonus: c.defend.bonus, sentries: c.defend.sentries } : null,
+        morale: c.morale, posts: postNames(state, c),
+        siege: c.siege ? { since: c.siege.since, riot: !!c.siege.riot } : null,
+        baseTroops: def ? def.troops : c.troops
+      };
+    }
+    var p = findIn(state.passes, id);
+    if (p) {
+      var pd = GD.passById(id);
+      return {
+        id: id, name: pd ? pd.name : id, isPass: true, owner: p.owner,
+        troops: p.troops, food: 0, gold: 0, defend: null, morale: null, posts: [], siege: null,
+        baseTroops: CFG.STARTING.passGarrison
+      };
+    }
+    return null;
+  }
+
+  /** 在途来攻：只算 phase='march' 的行军（phase='siege' 已抵城下，不算在途），侦察独家情报 */
+  function incomingOf(state, targetId) {
+    return (state.armies || []).filter(function (u) {
+      return u.to === targetId && u.phase !== 'siege';
+    }).map(function (u) {
+      return {
+        owner: u.owner, troops: u.troops, eta: u.eta,
+        days: Math.max(0, (u.eta || state.clock.day) - state.clock.day)
+      };
+    });
+  }
+
+  /** 生成一份深拷贝快照，绝不引用实时对象 */
+  function snapshotOf(state, factionId, node, quality) {
+    return {
+      day: state.clock.day,
+      quality: quality,
+      troops: node.troops, food: node.food, gold: node.gold,
+      defend: node.defend ? { until: node.defend.until, bonus: node.defend.bonus, sentries: node.defend.sentries } : null,
+      morale: node.morale,
+      posts: (node.posts || []).slice(),
+      siege: node.siege ? { since: node.siege.since, riot: !!node.siege.riot } : null,
+      incoming: incomingOf(state, node.id)
+    };
+  }
+
+  /**
+   * 开局 / 旧档首次接管时写入每势力对非己方节点的当日精确情报基线。
+   * 已有 state.intel（非 null）即跳过，避免读档反复刷新情报、绕过侦察需求。
+   */
+  function initialIntel(state) {
+    if (state.intel != null) return state.intel;
+    var out = {};
+    (state.factions || []).forEach(function (f) {
+      out[f.id] = {};
+      (state.cities || []).concat(state.passes || []).forEach(function (dyn) {
+        if (dyn.owner === f.id) return;
+        var node = nodeOf(state, dyn.id);
+        if (node) out[f.id][dyn.id] = snapshotOf(state, f.id, node, 'exact');
+      });
+    });
+    state.intel = out;
+    return out;
+  }
+
+  /** 该势力在任军师（缺省取全势力在任将）的最高智力，供侦察精度与面板显示 */
+  function advisorIntel(state, factionId) {
+    var TL = global.Talent;
+    var best = null, bestCity = null, bestPost = null;
+    var posts = ['advisor', 'commander', 'governor'];
+    var labels = CFG.TALENT.postLabels || {};
+    (state.cities || []).forEach(function (c) {
+      if (c.owner !== factionId) return;
+      posts.forEach(function (post) {
+        var g = TL ? TL.postGeneral(state, c, post) : general(state, c[post + 'Id']);
+        if (g && (!best || (g.intelligence || 0) > (best.intelligence || 0))) {
+          best = g; bestCity = c; bestPost = labels[post] || post;
+        }
+      });
+    });
+    return best ? {
+      id: best.id, name: best.name, intelligence: best.intelligence || 0,
+      post: bestPost, cityName: bestCity ? (GD.cityById(bestCity.id) || {}).name : ''
+    } : null;
+  }
+  function general(state, gid) { return findIn(state.generals, gid); }
+
+  /** 精确回报概率：高智力军师有确定性收益，其余按概率掷点 */
+  function exactChance(state, factionId) {
+    var ai = advisorIntel(state, factionId);
+    var int = ai ? ai.intelligence : 0;
+    if (int >= D.exactInt) return 1;
+    return clamp(D.baseExact + int / 100 * D.intBonus, D.exactMin, D.exactMax);
+  }
+
+  /**
+   * 情报唯一读口。己方节点实时精确；非己方节点按新鲜度派生三档：
+   *   exact（新鲜且精确）/ rough（新鲜但粗略）/ stale（无快照或超 freshDays）
+   * 返回对象始终带静态字段 id/name/isPass/owner 与 quality、age、day、troops、pct、low/high；
+   * 明细分（food/gold/defend/morale/posts/siege/incoming）仅 exact/rough 提供，stale 一律 null。
+   */
+  function intelOf(state, factionId, targetId) {
+    var node = nodeOf(state, targetId);
+    if (!node) return null;
+    var live = node.owner === factionId;
+    var map = state.intel && state.intel[factionId];
+    var snap = !live && map ? map[targetId] : null;
+    var day = state.clock.day;
+    var age = snap ? Math.max(0, day - snap.day) : null;
+    var fresh = !!snap && age <= D.freshDays;
+    var quality = live ? 'exact' : (fresh ? snap.quality : 'stale');
+    var pct = quality === 'exact' ? 0 : (quality === 'rough' ? D.roughPct : D.stalePct);
+    var center = live ? node.troops
+      : (fresh ? snap.troops : (snap ? snap.troops : node.baseTroops));
+    var low = Math.max(0, Math.round(center * (1 - pct)));
+    var high = Math.round(center * (1 + pct));
+    var detail = live
+      ? { food: node.food, gold: node.gold, defend: node.defend, morale: node.morale,
+          posts: node.posts, siege: node.siege, incoming: incomingOf(state, targetId) }
+      : (fresh
+        ? { food: snap.food, gold: snap.gold, defend: snap.defend, morale: snap.morale,
+            posts: (snap.posts || []).slice(), siege: snap.siege,
+            incoming: (snap.incoming || []).slice() }
+        : { food: null, gold: null, defend: null, morale: null, posts: null, siege: null, incoming: null });
+    return {
+      id: node.id, name: node.name, isPass: node.isPass, owner: node.owner,
+      live: live, quality: quality, exact: quality === 'exact',
+      age: live ? 0 : age, day: live ? day : (snap ? snap.day : null),
+      troops: live ? node.troops : center, pct: pct, low: low, high: high,
+      food: detail.food, gold: detail.gold, defend: detail.defend, morale: detail.morale,
+      posts: detail.posts, siege: detail.siege, incoming: detail.incoming
+    };
+  }
+
+  /** 某势力可侦察目标清单（非己方城池/关隘），带情报状态，供面板与 AI 复用 */
+  function targetsOf(state, factionId) {
+    return (state.cities || []).concat(state.passes || []).map(function (dyn) {
+      return intelOf(state, factionId, dyn.id);
+    }).filter(function (it) {
+      return it && !it.live;
+    });
+  }
+
+  /** 侦察指令处理器（Command.issue('scout', { targetId })） */
+  function issue(state, params, self) {
+    var tid = params && params.targetId;
+    var node = nodeOf(state, tid);
+    if (!node) return { ok: false, msg: '侦察目标不存在' };
+    if (node.owner === self.id) return { ok: false, msg: '己方军情实时可见，无需侦察' };
+    var cost = D.goldCost;
+    if (self.gold < cost) {
+      return { ok: false, msg: '金币不足（侦察需 ' + fmt(cost) + '，现有 ' + fmt(self.gold) + '）' };
+    }
+    var ai = advisorIntel(state, self.id);
+    var p = exactChance(state, self.id);
+    var quality = (ai && ai.intelligence >= D.exactInt) || rng() < p ? 'exact' : 'rough';
+    self.gold -= cost;
+    if (!state.intel) state.intel = {};
+    if (!state.intel[self.id]) state.intel[self.id] = {};
+    var snap = snapshotOf(state, self.id, node, quality);
+    state.intel[self.id][tid] = snap;
+    pushLog(state, '第 ' + state.clock.day + ' 日 · ' + factionName(self.id) + ' 遣探马侦察 ' + node.name +
+      '（−' + fmt(cost) + ' 金，军情' + (quality === 'exact' ? '精确' : '约略') + '）');
+    GS.emit('intel:changed', { factionId: self.id, targetId: tid, quality: quality, day: snap.day });
+    return {
+      ok: true, quality: quality, chance: p, advisor: ai, cost: cost, snap: snap,
+      msg: '探马回报 ' + node.name + '：军情' + (quality === 'exact' ? '精确' : '约略') + '（−' + fmt(cost) + ' 金）'
+    };
+  }
+
+  CMD.register('scout', issue);
+
+  global.Scout = {
+    PARAMS: D,
+    nodeOf: nodeOf,
+    incomingOf: incomingOf,
+    snapshotOf: snapshotOf,
+    initialIntel: initialIntel,
+    advisorIntel: advisorIntel,
+    exactChance: exactChance,
+    intelOf: intelOf,
+    targetsOf: targetsOf,
+    issue: issue,
+    setRng: function (fn) { rng = typeof fn === 'function' ? fn : Math.random; }
+  };
+})(typeof window !== 'undefined' ? window : global);
+
+/**
  * 三国策略游戏 · 时钟与日结算编排（Wave 0 从 prototype.js 抽出）
  * 依赖：game-config.js（时钟参数）、game-state.js（GS.getState / emit）
  * 职责：帧循环、dt 后台限幅、accumulator 累加、暂停/倍速、settleDay 固定顺序编排。
@@ -6678,6 +6943,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     GS.on('city:changed', renderCard);
     // 每日推进后刷新「设防 / 旬事件剩余天数」等信息卡状态（结算链末尾的 clock:tick 状态已稳定）
     GS.on('clock:tick', renderCard);
+    // 侦察回报刷新信息卡的情报档位与在途来攻
+    GS.on('intel:changed', renderCard);
     // HUD 资源/势力即时刷新：AI 攻城易主、内政操作（税收/征兵等）都走这两个事件
     GS.on('city:changed', renderTopbar);
     GS.on('faction:changed', renderTopbar);
@@ -6752,6 +7019,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       playerFactionId = def || 'wei';
     }
     GS_STATE = GS.createInitialState(playerFactionId);
+    if (global.Scout) global.Scout.initialIntel(GS_STATE);
     wire();
     view.selected = null; view.hover = null;
     resetBattleView();                           // 新局不继承上一局的激战场与旧旗色
@@ -6778,6 +7046,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
    */
   function applyLoadedState() {
     GS_STATE = GS.getState();
+    if (global.Scout) global.Scout.initialIntel(GS_STATE);
     view.selected = null; view.hover = null;
     resetBattleView();                           // 存档里的归属决定旗色，特效不留旧局残影
     if (cardWrap) cardWrap.classList.remove('open');   // 旧选区随状态实例作废，收起信息卡避免残留
@@ -7149,6 +7418,12 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (p.a !== pf.id && p.b !== pf.id) return;
     autoSave('外交变故');
   });
+  // 侦察回报即时存档（玩家侦察结果不因未到定时存档而丢失）
+  GS.on('intel:changed', function (p) {
+    var pf = GS.playerFaction();
+    if (!p || !pf || p.factionId !== pf.id) return;
+    autoSave('侦察回报');
+  });
 
   function onPauseToggle() {
     GS_STATE.clock.paused = !GS_STATE.clock.paused;
@@ -7350,6 +7625,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         view.selected = node; renderCard();
         selectHooks.forEach(function (fn) { fn(node); });
         placeCard(q.x, q.y);                    // 卡片贴合点击位置（卡片在舞台系内，用逻辑坐标）
+      } else if (view.selected) {               // 点空白处（非拖动）：默认关闭展示页——清选区并收起整个悬浮面板
+        view.selected = null;
+        renderCard();
+        selectHooks.forEach(function (fn) { fn(null); });   // 联动收起出兵/侦察/招揽等派生面板
+        if (cardWrap) cardWrap.classList.remove('open');    // 面板整体隐藏，与右上角 × 同一口径
       }
     }
     drag = null;
@@ -7471,45 +7751,65 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     var html = '<div class="ic-type">' + (isPass ? '关隘' : '城池 · ' + n.province) + '</div>';
 
     if (!isPass) {
-      // 城池动态数值从 GS 取，静态辖区/相邻从 GameData 取
+      // 城池动态数值统一经 Scout.intelOf 取：己方实时精确，非己方按情报时效/精度展示
       var day = GS_STATE.clock.day;
-      var dft = dyn.defend;
+      var pid = (GS.playerFaction() || {}).id;
+      var intel = global.Scout ? global.Scout.intelOf(GS_STATE, pid, dyn.id) : null;
+      var detailed = !intel || intel.live || intel.quality !== 'stale';
+      var troopTxt = !intel || intel.live || intel.quality === 'exact' ? fmt(dyn.troops)
+        : fmt(intel.low) + '~' + fmt(intel.high);
       var chips = [];
-      if (dft && day <= dft.until) {
-        chips.push('<span class="ic-tag st-def">设防 +' + Math.round(dft.bonus * 100) + '% · 至第 ' + dft.until + ' 日</span>');
+      if (intel && !intel.live) {
+        chips.push('<span class="ic-tag st-intel q-' + intel.quality + '">' +
+          (intel.quality === 'exact' ? '军情精确 · 第 ' + intel.day + ' 日'
+            : (intel.quality === 'rough' ? '军情约略 · ' + intel.age + ' 日前'
+              : '军情陈旧 · ' + (intel.age != null ? intel.age + ' 日前 · ' : '') + '需侦察')) + '</span>');
       }
-      // Wave 5.2 围城：被围状态直接从 dyn.siege + phase='siege' 的围军派生（不另设视图字段）
-      if (dyn.siege) {
-        var siegeAtk = {}, siegeTroops = 0;
-        GS_STATE.armies.forEach(function (u) {
-          if (u.phase !== 'siege' || u.to !== dyn.id) return;
-          siegeAtk[u.owner] = 1; siegeTroops += u.troops;
-        });
-        var atkNames = Object.keys(siegeAtk).map(facName).join('、');
-        chips.push('<span class="ic-tag st-siege">被围 第 ' + (day - dyn.siege.since) + '/' +
-          CFG.SIEGE.maxDays + ' 日 · ' + atkNames + ' ' + fmt(siegeTroops) + ' 围城</span>');
-        // 民心是围城的第三条时间线（生变/开降阈值都在 CFG.SIEGE），标签直接从 dyn.morale 派生
-        var SPG = CFG.SIEGE, mor = Math.round(dyn.morale || 0);
-        chips.push('<span class="ic-tag st-morale">民心 ' + mor + (dyn.siege.riot ? ' · 已生变'
-          : mor <= SPG.surrenderMorale ? ' · 将开降' : mor <= SPG.riotMorale ? ' · 将生变' : '') + '</span>');
-        if (Object.keys(siegeAtk).length > 1) {
-          chips.push('<span class="ic-tag st-rival">' + Object.keys(siegeAtk).length +
-            ' 家争此城 · 围军互耗日损 +' + Math.round(SPG.rivalLossPct * 100) + '%/家</span>');
+      if (detailed) {
+        var dft = dyn.defend;
+        if (dft && day <= dft.until) {
+          chips.push('<span class="ic-tag st-def">设防 +' + Math.round(dft.bonus * 100) + '% · 至第 ' + dft.until + ' 日</span>');
+        }
+        // Wave 5.2 围城：被围状态直接从 dyn.siege + phase='siege' 的围军派生（不另设视图字段）
+        if (dyn.siege) {
+          var siegeAtk = {}, siegeTroops = 0;
+          GS_STATE.armies.forEach(function (u) {
+            if (u.phase !== 'siege' || u.to !== dyn.id) return;
+            siegeAtk[u.owner] = 1; siegeTroops += u.troops;
+          });
+          var atkNames = Object.keys(siegeAtk).map(facName).join('、');
+          chips.push('<span class="ic-tag st-siege">被围 第 ' + (day - dyn.siege.since) + '/' +
+            CFG.SIEGE.maxDays + ' 日 · ' + atkNames + ' ' + fmt(siegeTroops) + ' 围城</span>');
+          // 民心是围城的第三条时间线（生变/开降阈值都在 CFG.SIEGE），标签直接从 dyn.morale 派生
+          var SPG = CFG.SIEGE, mor = Math.round(dyn.morale || 0);
+          chips.push('<span class="ic-tag st-morale">民心 ' + mor + (dyn.siege.riot ? ' · 已生变'
+            : mor <= SPG.surrenderMorale ? ' · 将开降' : mor <= SPG.riotMorale ? ' · 将生变' : '') + '</span>');
+          if (Object.keys(siegeAtk).length > 1) {
+            chips.push('<span class="ic-tag st-rival">' + Object.keys(siegeAtk).length +
+              ' 家争此城 · 围军互耗日损 +' + Math.round(SPG.rivalLossPct * 100) + '%/家</span>');
+          }
+        }
+        if (global.Events) {
+          global.Events.activeMods(dyn, day).forEach(function (m) {
+            chips.push('<span class="ic-tag st-mod">' + (m.kind === 'gold' ? '金钱' : '粮草') + ' ' +
+              (m.factor >= 1 ? '+' : '') + Math.round((m.factor - 1) * 100) + '% · 至第 ' + m.until + ' 日</span>');
+          });
+        }
+        // 在途来攻（侦察独家情报，仅新鲜回报可见）
+        if (intel && !intel.live && intel.incoming && intel.incoming.length) {
+          chips.push('<span class="ic-tag st-intel-inc">在途来攻 ' + intel.incoming.map(function (u) {
+            return facName(u.owner) + ' ' + fmt(u.troops) + '（' + u.days + ' 日后到）';
+          }).join('、') + '</span>');
         }
       }
-      if (global.Events) {
-        global.Events.activeMods(dyn, day).forEach(function (m) {
-          chips.push('<span class="ic-tag st-mod">' + (m.kind === 'gold' ? '金钱' : '粮草') + ' ' +
-            (m.factor >= 1 ? '+' : '') + Math.round((m.factor - 1) * 100) + '% · 至第 ' + m.until + ' 日</span>');
-        });
-      }
-      // Wave 3 子批②：在任三职一览（文案与人才面板同源 CFG.TALENT；未任命显示破折号，敌城同样可看）
-      var PT = CFG.TALENT.posts.map(function (post) {
+      // Wave 3 子批②：在任三职一览（文案与人才面板同源 CFG.TALENT；敌城按情报时效决定是否展示）
+      var PT = detailed ? CFG.TALENT.posts.map(function (post) {
         var g = global.Talent && global.Talent.postGeneral ? global.Talent.postGeneral(GS_STATE, dyn, post) : null;
         return '<span class="ic-tag' + (g ? ' st-post' : '') + '">' + CFG.TALENT.postLabels[post] + ' ' + (g ? g.name : '—') + '</span>';
-      }).join('');
+      }).join('') : '<span class="ic-tag alt">军情陈旧 · 待侦察</span>';
       html += '<div class="ic-stats">' +
-        stat('兵力', fmt(dyn.troops)) + stat('粮草', fmt(dyn.food)) + stat('金钱', fmt(GS.factionById(owner).gold)) + '</div>' +
+        stat('兵力', troopTxt) + stat('粮草', detailed ? fmt(dyn.food) : '?') +
+        stat('金钱', detailed ? fmt(GS.factionById(owner).gold) : '?') + '</div>' +
         (chips.length ? '<div class="ic-sub">状态</div><div class="ic-tags">' + chips.join('') + '</div>' : '') +
         '<div class="ic-sub">建筑</div><div class="ic-tags">' + dyn.buildings.map(function (b) { return '<span class="ic-tag">' + (b.type || b) + '</span>'; }).join('') + '</div>' +
         '<div class="ic-sub">在任</div><div class="ic-tags">' + PT + '</div>' +
@@ -7527,8 +7827,17 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           (c ? c.name : id) + ' · ' + (ow ? PA.FACTIONS[ow].name : '中立') + '</span>';
       }).join('');
       var mine = !!(dyn && dyn.owner === GS.playerFaction().id);
-      html += '<div class="ic-stats">' +
-        stat('驻军', dyn ? fmt(dyn.troops) : '?') + '</div>' +
+      var pit = global.Scout ? global.Scout.intelOf(GS_STATE, GS.playerFaction().id, dyn.id) : null;
+      var pTroops = pit && !pit.live && pit.quality !== 'exact'
+        ? fmt(pit.low) + '~' + fmt(pit.high) + (pit.quality === 'stale' ? ' · 陈旧' : '')
+        : (dyn ? fmt(dyn.troops) : '?');
+      var pTag = pit && !pit.live
+        ? '<div class="ic-tags"><span class="ic-tag st-intel q-' + pit.quality + '">' +
+          (pit.quality === 'exact' ? '军情精确 · 第 ' + pit.day + ' 日'
+            : (pit.quality === 'rough' ? '军情约略 · ' + pit.age + ' 日前'
+              : '军情陈旧 · ' + (pit.age != null ? pit.age + ' 日前 · ' : '') + '需侦察')) + '</span></div>'
+        : '';
+      html += '<div class="ic-stats">' + stat('驻军', pTroops) + '</div>' + pTag +
         '<div class="ic-sub">连通（未占领不可通行）</div><div class="ic-tags">' + linkTags + '</div>' +
         '<div class="ic-sub">说明</div><div class="ic-note">' + n.note + '</div>' +
         '<div class="ic-note">' + (mine
@@ -7611,8 +7920,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   var MIL = global.Military;
   var TL = global.Talent;
   var DP = global.Diplomacy;
+  var SC = global.Scout;
   var CFG = global.GameConfig;
-  if (!GS || !CMD || !ECO || !PA || !PAnim || !GD || !MIL || !CFG || !TL || !DP) throw new Error('game-config/game-state/command/economy/pixel-art/pixel-anim/game-data/military/talent/diplomacy must load first');
+  if (!GS || !CMD || !ECO || !PA || !PAnim || !GD || !MIL || !CFG || !TL || !DP || !SC) throw new Error('game-config/game-state/command/economy/pixel-art/pixel-anim/game-data/military/talent/diplomacy/scout must load first');
 
   // 操作定义与波次文案来自统一配置中心（sprite 图标 + 内政可用 + 后续波次说明）
   var OPS = CFG.OPS;
@@ -7622,6 +7932,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   var activeOp = null;      // 当前展开参数面板的操作 type
   var attackTarget = null;  // 进攻面板当前选中的目标城 id
   var attackSrc = null;     // 敌关反向出兵：当前选中的己方出发节点 id
+  var scoutTarget = null;   // 侦察面板当前选中的目标节点 id（视图态，不入 GameState）
   var toastTimer = null;
 
   // 玩家势力 id 跟随 GS.isPlayer 标记（为 Wave 4 开局选势力铺路，不写死 wei）
@@ -7699,7 +8010,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         if (!isPlayer) reason = city.name + ' 只连通 ' + (city.connects || '相邻城') + '：先取得其中一城（且与我方道路相通）才能攻打';
       }
     }
-    if (op.type === 'diplomacy') isPlayer = true;   // 外交是势力级动作：无需选中城池也可展开
+    if (op.type === 'diplomacy' || op.type === 'scout') isPlayer = true;   // 外交与侦察是势力级动作：无需选中城池也可展开
     var enabled = op.enable && isPlayer;
     var b = document.createElement('button');
     b.type = 'button';
@@ -7739,8 +8050,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       (f.decreePoints < CMD.DECREE_MAX ? ' · 距恢复 ' + CMD.daysToRecover(f) + ' 日' : ' · 已满');
     hostEl.appendChild(p);
 
-    // 外交面板是势力级（无需选中城池即可展开）；其余面板仍要求选中己方城池（敌关反向出兵除外）
-    if (activeOp && (activeOp === 'diplomacy' ||
+    // 外交与侦察面板是势力级（无需选中城池即可展开）；其余面板仍要求选中己方城池（敌关反向出兵除外）
+    if (activeOp && (activeOp === 'diplomacy' || activeOp === 'scout' ||
       (city && (city.owner === playerId() || (activeOp === 'attack' && city.isPass))))) {
       var detail = document.createElement('div');
       detail.className = 'op-detail';
@@ -7815,12 +8126,21 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     return { cls: o.kind, head: head, tail: tail };
   }
 
+  /** 情报不足时的预判提示，与 Scout.intelOf 同源 */
+  function intelWarn(toId) {
+    var it = SC.intelOf(GS.getState(), playerId(), toId);
+    if (!it || it.live || it.quality === 'exact') return '';
+    return it.quality === 'stale'
+      ? '（军情陈旧，仅参考，可先侦察）'
+      : '（军情约略 ±' + Math.round(it.pct * 100) + '%，仅参考）';
+  }
+
   /** 预判条 HTML：from/to 挂在节点上，供兵数变化时原地刷新（不整块重绘，保住输入框焦点） */
   function outlookBar(fromId, toId, troops) {
     var t = outlookText(MIL.assaultOutlook(GS.getState(), fromId, toId, troops, playerId()));
     if (!t) return '';
     return '<div class="od-out ' + t.cls + '" data-out-from="' + fromId + '" data-out-to="' + toId + '">' +
-      '<b>' + t.head + '</b><i>' + t.tail + '</i></div>';
+      '<b>' + t.head + '</b><i>' + t.tail + intelWarn(toId) + '</i></div>';
   }
 
   /** 输入框/快捷档改兵数 → 只重算预判条文本 */
@@ -7828,12 +8148,13 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (!hostEl) return;
     var bar = hostEl.querySelector('.od-out'), inp = hostEl.querySelector('#odTroops');
     if (!bar || !inp) return;
+    var tid = bar.getAttribute('data-out-to');
     var t = outlookText(MIL.assaultOutlook(GS.getState(),
-      bar.getAttribute('data-out-from'), bar.getAttribute('data-out-to'),
+      bar.getAttribute('data-out-from'), tid,
       Math.floor(+inp.value || 0), playerId()));
     if (!t) return;
     bar.className = 'od-out ' + t.cls;
-    bar.innerHTML = '<b>' + t.head + '</b><i>' + t.tail + '</i>';
+    bar.innerHTML = '<b>' + t.head + '</b><i>' + t.tail + intelWarn(tid) + '</i>';
   }
 
   // 兵数选择片段：输入框 + 快捷档 + 提示。作为列表容器的绝对定位子元素，
@@ -8168,15 +8489,19 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         var days = MIL.routeDays(path);                     // 天数由寻路结果给出，不再按跳数估
         var mine = isPass ? (ps && ps.owner === playerId()) : (dyn && dyn.owner === playerId());
         var fac = mine ? 'own' : (isPass ? 'pass' : (dyn && dyn.owner ? dyn.owner : 'other'));
-        // Wave 5.2 围城标记：己方城被围 → 提示这是驰援解围的入口；敌城相持中 → 说明已有军在围
+        // 情报口径与信息卡同源：精确读实数，粗略/陈旧读区间，己方节点实时
+        var intel = SC.intelOf(GS.getState(), playerId(), n.id);
+        var troopTxt = mine ? (isPass ? '关隘 · 调兵进驻' : '调兵进驻')
+          : (intel && intel.quality === 'exact' ? '兵' + fmt(intel.troops)
+            : (intel ? '兵约 ' + fmt(intel.low) + '~' + fmt(intel.high) + (intel.quality === 'stale' ? ' · 陈旧' : '') : '兵?'));
+        // Wave 5.2 围城标记：己方城被围 → 提示这是驰援解围的入口；敌城相持中 → 说明已有军在围（陈旧情报不泄露）
         var siegeHint = '';
-        if (!isPass && dyn && dyn.siege) siegeHint = mine ? ' · 被围·可驰援' : ' · 相持中';
+        if (!isPass && dyn && dyn.siege && (mine || !intel || intel.quality !== 'stale')) siegeHint = mine ? ' · 被围·可驰援' : ' · 相持中';
         targets.push({
           id: n.id,
           name: n.name,
-          btn: n.name + '<i> ' + (isPass ? (mine ? '关隘 · 调兵进驻' : '关隘 · 占领')
-            : (mine ? '调兵进驻' : '兵' + (dyn ? dyn.troops : '?')))
-            + ' · ' + days + '日' + siegeHint + '</i>',
+          btn: n.name + '<i> ' + (isPass ? (mine ? '关隘 · 调兵进驻' : '关隘 · 占领 ' + troopTxt)
+            : troopTxt) + ' · ' + days + '日' + siegeHint + '</i>',
           days: days,
           mine: mine, isPass: isPass, fac: fac
         });
@@ -8259,6 +8584,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         '三家之主（' + lordNames() + '）各守其国，不列登用、不出任三职。</div></div>';
     }
     if (op === 'diplomacy') return dipSection(f);
+    if (op === 'scout') return scoutSection(f);
     return '';
   }
 
@@ -8266,6 +8592,49 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
    * 外交面板（Wave 3 子批③ · §3.7）：逐家列关系值与态势标签，动作按钮一律经 CMD.issue('diplomacy')。
    * 状态、阈值、价目全读 CFG.DIPLOMACY 与 Diplomacy 的判定函数——面板不自行算第二套数（呈现与逻辑同源）。
    */
+  /** 侦察面板（两步交互）：点敌城时只列该城并默认选中，点己方城时列全部非己方目标 */
+  function scoutSection(f) {
+    var s = GS.getState(), D = SC.PARAMS;
+    var sel = currentSource();
+    var focus = sel && sel.owner !== playerId() ? SC.intelOf(s, f.id, sel.id) : null;
+    var list = focus ? [focus] : SC.targetsOf(s, f.id);
+    if (focus) scoutTarget = focus.id;
+    var ai = SC.advisorIntel(s, f.id), chance = SC.exactChance(s, f.id);
+    var freshN = 0, body = '';
+    list.forEach(function (t) {
+      var stale = t.quality === 'stale';
+      if (!stale) freshN++;
+      var tag = stale ? ('军情陈旧' + (t.age != null ? ' · ' + t.age + ' 日前' : ''))
+        : (t.quality === 'exact' ? '精确 · ' + t.age + ' 日前' : '约略 · ' + t.age + ' 日前');
+      var troops = t.quality === 'exact' ? '兵' + fmt(t.troops) : '兵约 ' + fmt(t.low) + '~' + fmt(t.high);
+      body += '<button class="od-btn' + (scoutTarget === t.id ? ' is-active' : '') + '" data-scout="' + t.id + '">' +
+        t.name + '<i> ' + (t.isPass ? '关隘 · ' : '') + troops + ' · ' + tag + '</i></button>';
+    });
+    var pick = '';
+    if (scoutTarget) {
+      var it = SC.intelOf(s, f.id, scoutTarget);
+      var off = '';
+      if (!it || it.live) off = '目标不可侦察';
+      else if (f.gold < D.goldCost) off = '金币不足（需 ' + fmt(D.goldCost) + '）';
+      else if (f.decreePoints < CMD.costOf('scout')) off = '政令点不足（需 ' + CMD.costOf('scout') + '）';
+      var willExact = ai && ai.intelligence >= D.exactInt;
+      pick = '<div class="od-pick">' +
+        '<div class="od-title">已选：<i>' + (it ? it.name : scoutTarget) + '</i></div>' +
+        '<div class="od-hint">当前' + (it.quality === 'stale' ? '军情陈旧' : (it.quality === 'exact' ? '军情精确' : '军情约略')) +
+        '；遣探马后' + (willExact ? '必得精确回报' : '得精确回报概率约 ' + Math.round(chance * 100) + '%') +
+        '，并揭示在途来攻。</div>' +
+        '<button class="od-btn' + (off ? ' is-off' : '') + '" data-scout-confirm="' + scoutTarget + '"' + (off ? ' disabled' : '') + '>' +
+        '侦察 · ' + fmt(D.goldCost) + ' 金 + ' + CMD.costOf('scout') + ' 政令' + (off ? '（' + off + '）' : '') + '</button></div>';
+    }
+    return '<div class="od-title">侦察 · 军情（金 ' + fmt(f.gold) + ' · 政令点 ' + CMD.costOf('scout') + '/次）</div>' +
+      '<div class="od-btns od-targets">' + body + pick + '</div>' +
+      '<div class="od-hint">军师 ' + (ai ? ai.name + '（智力 ' + ai.intelligence + '）' : '未任命（智力 0）') +
+      '，精确率 ' + (ai && ai.intelligence >= D.exactInt ? '必精确' : Math.round(chance * 100) + '%') +
+      '；新鲜 ' + D.freshDays + ' 日，粗略 ±' + Math.round(D.roughPct * 100) + '%、陈旧 ±' + Math.round(D.stalePct * 100) +
+      '%，精确回报另揭示在途来攻。新鲜 ' + freshN + ' / ' + list.length + ' 处。' +
+      (focus ? '当前仅列所点敌城。' : '') + '</div>';
+  }
+
   function dipSection(f) {
     var s = GS.getState(), D = DP.PARAMS, pid = f.id, rows = '';
     (s.factions || []).forEach(function (o) {
@@ -8330,6 +8699,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (op) {
       activeOp = (activeOp === op) ? null : op;
       if (op !== 'attack') { attackTarget = null; attackSrc = null; }  // 换操作面板时清目标；进攻面板保留便于反复出兵
+      if (op !== 'scout') scoutTarget = null;
       genSel = '';                                                     // 换面板时收起武将详情
       renderOpsPanel();
       return;
@@ -8339,6 +8709,24 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (target) {
       attackTarget = (attackTarget === target) ? null : target;
       renderOpsPanel();
+      return;
+    }
+    // 侦察面板：点敌城时侦察目标已锁定当前节点，点目标钮不切换；全表时点目标只选中，确认钮才发令
+    var sc = btn.getAttribute('data-scout');
+    if (sc) {
+      var scSel = currentSource();
+      if (scSel && scSel.owner !== playerId() && scSel.id === sc) return;
+      scoutTarget = (scoutTarget === sc) ? null : sc; renderOpsPanel(); return;
+    }
+    var scConf = btn.getAttribute('data-scout-confirm');
+    if (scConf) {
+      var sr = CMD.issue('scout', { targetId: scConf });
+      toast(sr.msg || (sr.ok ? '侦察回报已至' : '侦察未生效'));
+      if (sr.ok) {
+        scoutTarget = null;
+        global.Prototype.renderTopbar();
+        renderOpsPanel();
+      }
       return;
     }
     // 招揽面板翻页（任命 / 登用）：视图态，不触发任何指令
@@ -8440,7 +8828,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     GS.on('faction:changed', renderOpsPanel);
     // 点选城池后刷新操作面板（含政令点）；换城清进攻目标与反向出发节点
     if (global.Prototype) {
-      global.Prototype.setSelectHook(function () { activeOp = null; attackTarget = null; attackSrc = null; genSel = ''; renderOpsPanel(); });
+      global.Prototype.setSelectHook(function () { activeOp = null; attackTarget = null; attackSrc = null; scoutTarget = null; genSel = ''; renderOpsPanel(); });
     }
     // Wave 4：主菜单 / 结算界面（结算按钮在 #resultMask，与菜单共用同一委托）
     GS.on('game:over', showResult);
@@ -8703,7 +9091,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (!st) return;
     st.clock.paused = true;
     var sv = global.Prototype.saveNow('返回主菜单');
-    activeOp = null; attackTarget = null; attackSrc = null;
+    activeOp = null; attackTarget = null; attackSrc = null; scoutTarget = null;
     closeMenu();
     openMenu();
     // 提示按落盘结果说：写入失败时不能说「已保存」，否则菜单里的旧日数看起来像进度回退
@@ -8914,6 +9302,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     ECONOMY:    { icon: '民', title: '内政', sub: '税收开发建造征兵', desc: '税率范围、开发收益、建筑花费与征兵消耗。' },
     MILITARY:   { icon: '兵', title: '军事', sub: '出兵与战斗', desc: '行军速度、战力公式、伤亡返还与三档防守指令。' },
     SIEGE:      { icon: '围', title: '围城相持', sub: '久围与民变', desc: '速克与退兵阈值、围城损耗、民变与开城投降条件。' },
+    SCOUT:      { icon: '探', title: '侦察', sub: '军情时效', desc: '探马耗金、情报新鲜天数、精确与粗略区间及军师智力加成。' },
     EVENTS:     { icon: '变', title: '旬事件', sub: '天灾人祸', desc: '每旬判定概率、待处理上限与各事件的选项效果。' },
     DECREE:     { icon: '令', title: '政令', sub: '点数与消耗', desc: '政令点上限、恢复间隔与各条指令的消耗。' },
     CLOCK:      { icon: '时', title: '时钟', sub: '一日的长度', desc: '一个游戏日在现实中占用的时长。' },
@@ -8944,7 +9333,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     { title: '势力', keys: ['FACTIONS', 'STARTING', 'MILESTONES', 'VICTORY'] },
     { title: '人才', keys: ['GENERALS', 'TALENT', 'DIPLOMACY'] },
     { title: '内政', keys: ['ECONOMY', 'PRODUCTION', 'DECREE'] },
-    { title: '军事', keys: ['MILITARY', 'SIEGE'] },
+    { title: '军事', keys: ['MILITARY', 'SIEGE', 'SCOUT'] },
     { title: '天下', keys: ['EVENTS', 'AI', 'CLOCK'] },
     { title: '系统', keys: ['FX', 'OPS', 'STORAGE', 'WAVE_TEXT'] }
   ];
@@ -9242,6 +9631,17 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   D('SIEGE.riotWallLossPct', '民变城墙损毁', '民变时额外损坏的城墙比例（0.10 = 10%）。', { ratio: true });
   D('SIEGE.surrenderMorale', '开城投降线', '民心降到或低于此值且围军仍占优，城中开城投降。');
   D('SIEGE.rivalLossPct', '争城额外折损', '每多一路异势力围军，本路每日额外折损的比例（0.03 = 3%）。', { ratio: true });
+
+  // --- SCOUT ---
+  D('SCOUT.goldCost', '侦察耗金', '每次遣探马侦察一座敌城或关隘所耗金币。', { unit: '金' });
+  D('SCOUT.freshDays', '情报新鲜天数', '侦察回报在此天数内视为新鲜，超过则按陈旧区间展示。', { unit: '日' });
+  D('SCOUT.roughPct', '粗略区间', '侦察未得精确回报时，兵力显示的正负浮动比例（0.15 = ±15%）。', { ratio: true });
+  D('SCOUT.stalePct', '陈旧区间', '情报陈旧或缺失时，兵力显示的正负浮动比例（0.35 = ±35%）。', { ratio: true });
+  D('SCOUT.baseExact', '精确基础概率', '无军师智力加成时，侦察获得精确回报的基础概率（0.25 = 25%）。', { ratio: true });
+  D('SCOUT.intBonus', '智力精确加成', '在任最高智力每 100 点带来的精确回报概率增量（0.55 = 55%）。', { ratio: true });
+  D('SCOUT.exactMin', '精确率下限', '精确回报概率的最低夹取值。', { ratio: true });
+  D('SCOUT.exactMax', '精确率上限', '精确回报概率的最高夹取值。', { ratio: true });
+  D('SCOUT.exactInt', '必精确智力', '在任最高智力达到此值时，侦察必得精确回报。', { unit: '点' });
 
   // --- EVENTS ---
   D('EVENTS.xunDays', '一旬天数', '多少游戏日为一旬，每旬首日判定事件。', { unit: '日' });
@@ -10359,7 +10759,7 @@ function initFloat(){
   function open(){card.classList.add("open");}
   function close(){card.classList.remove("open");}
   document.getElementById("cardClose").onclick=close;
-  window.Prototype.setSelectHook(function(){open();});
+  window.Prototype.setSelectHook(function(n){if(n)open();});
   return {open:open,close:close};
 }
 function initOrientation(){

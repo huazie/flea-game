@@ -17,6 +17,7 @@ require('../js/systems/military.js');
 require('../js/pixel-anim.js');
 require('../js/systems/talent.js');
 require('../js/systems/diplomacy.js');
+require('../js/systems/scout.js');
 require('../js/view-ui.js');          // 只取 attackGroups 这一处纯派生逻辑，不触发渲染
 
 var CFG = global.GameConfig, GD = global.GameData, MIL = global.Military, GS = global.GameState;
