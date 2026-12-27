@@ -358,6 +358,7 @@ ok('相持中广播 city:changed op=siege', ops.indexOf('siege') >= 0, ops.join(
 // ---------------------------------------------------------------- 9. 接线断言
 section('9. 结算链扩步、AI 解围与视图接线（源码文本）');
 var clockSrc = src('js/clock.js'), protoSrc = src('js/prototype.js');
+var aiSrc = src('js/systems/ai.js');
 var mapSrc = src('js/view-map.js'), uiSrc = src('js/view-ui.js'), cssSrc = src('css/prototype.css');
 ok('clock 结算链含 settleSiege 注入点', /hooks\.settleSiege/.test(clockSrc));
 ok('clock 顺序：围城结算在行军之后、胜负之前',
@@ -366,7 +367,8 @@ ok('clock 顺序：围城结算在行军之后、胜负之前',
 ok('prototype 把 settleSiege 挂上 Clock.start', /settleSiege:\s*settleSiegeHook/.test(protoSrc));
 ok('prototype 的围城 hook 调 Military.settleSiege 后刷日志',
   /function settleSiegeHook[\s\S]*?Military\.settleSiege\(\);[\s\S]*?renderLog\(\);/.test(protoSrc));
-ok('AI 有解围优先分支（被围城 → 邻城驰援）', /underSiege/.test(protoSrc) && /reliefCooldown/.test(protoSrc));
+ok('AI 有解围优先分支（被围城 → 邻城驰援，Wave 6 起断言指向 systems/ai.js）',
+  /underSiege/.test(aiSrc) && /reliefCooldown/.test(aiSrc));
 ok('AI 解围冷却来自配置', typeof CFG.AI.reliefCooldown === 'number' && CFG.AI.reliefCooldown > 0 &&
   CFG.AI.reliefCooldown <= CFG.AI.attackCooldownMin, CFG.AI.reliefCooldown + ' ≤ ' + CFG.AI.attackCooldownMin);
 ok('围城开始接入战况播报（被围方另有提示）', /p\.kind === 'siege'/.test(protoSrc));
@@ -534,11 +536,13 @@ ok('从关隘跨两跳驰援有结论（出发节点归属走 nodeOwner，不再
 // ---------------------------------------------------------------- 13. 补丁接线
 section('13. 民变/开降/争城与 AI 解围的接线（源码文本）');
 var protoSrc2 = src('js/prototype.js'), vmSrc2 = src('js/view-map.js'), biSrc2 = src('tools/build-index.js');
-ok('AI 解围改走 reliefOutlook 预判', /Military\.reliefOutlook/.test(protoSrc2) && /ro\.lifts/.test(protoSrc2));
-ok('AI 解围赶在围城结束之前才派兵', /ro\.arrive\s*>\s*ro\.daysLeft/.test(protoSrc2));
+var aiSrc2 = src('js/systems/ai.js');
+ok('AI 解围改走 reliefOutlook 预判（Wave 6 起断言指向 systems/ai.js）',
+  /MIL\.reliefOutlook/.test(aiSrc2) && /ro\.lifts/.test(aiSrc2));
+ok('AI 解围赶在围城结束之前才派兵', /ro\.arrive\s*>\s*ro\.daysLeft/.test(aiSrc2));
 ok('AI 解围出发节点走军事层 sourcesTo（城池与已占关隘都算）',
-  /Military\.sourcesTo\(GS_STATE, def\.id, factionId\)/.test(protoSrc2));
-ok('AI 压不退时改就地设防（不白送兵力）', /Command\.issue\('defend'/.test(protoSrc2) && /无力压退/.test(protoSrc2));
+  /MIL\.sourcesTo\(state, def\.id, self\.id\)/.test(aiSrc2));
+ok('AI 压不退时改就地设防（不白送兵力）', /CMD\.issue\('defend'/.test(aiSrc2) && /无力压退/.test(aiSrc2));
 ok('民变在地图上是自发牌（不画攻守对峙）', /f\.kind !== 'riot'/.test(vmSrc2) && /'riot'\s*\?\s*'民变'/.test(vmSrc2));
 ok('开降复用 capture 表现并改写战果条', /f\.via === 'surrender' \? '开降'/.test(vmSrc2) && /KIND_RANK[^}]*riot/.test(vmSrc2));
 ok('sparkBattle 透传 via（否则开降显示成易主）', /via:\s*info\.via/.test(vmSrc2));

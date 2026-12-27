@@ -133,6 +133,15 @@
   // 里程碑链来自统一配置（立项第十章③）：Wave 5 启用判定
   var MILESTONE_DEFS = CFG.MILESTONES;
 
+  // Wave 6 步骤③ 科技初始态：两系 0 级、本级开工日 = 开局日（systems/tech.js 每日推进）
+  function buildTech() {
+    var t = {};
+    CFG.FACTIONS.forEach(function (f) {
+      t[f.id] = { gov: 0, war: 0, govStart: CFG.STARTING.day, warStart: CFG.STARTING.day };
+    });
+    return t;
+  }
+
   var state = null;
 
   // 开局势力：Wave 4 主菜单可选魏/蜀/吴；省略时沿用配置里的默认 isPlayer 标记
@@ -154,6 +163,10 @@
       fog: { enabled: false, visible: {} },
       // §3.16 侦察情报：null 表示尚未初始化，由 Scout.initialIntel 在新局/旧档首次接管时写入当日基线
       intel: null,
+      // Wave 6 刀2 难度档：主菜单三选一（easy/normal/hard），ai.js 按 CFG.AI.levels 缩放冷却与门槛
+      difficulty: 'normal',
+      // Wave 6 步骤③ 科技：按势力独立推进 { gov, war, govStart, warStart }（systems/tech.js）
+      tech: buildTech(),
       milestones: MILESTONE_DEFS.map(function (m) { return { id: m.id, text: m.text, done: false }; }),
       log: [],
       status: 'playing'
@@ -201,6 +214,14 @@
     });
     if (!state.fog) state.fog = { enabled: false, visible: {} };
     if (state.intel === undefined) state.intel = null;
+    // Wave 6 刀2 新增字段补默认：旧档无难度档，按普通档运行（ai.js 缺档同样回 normal，双保险）
+    if (state.difficulty === undefined) state.difficulty = 'normal';
+    // Wave 6 步骤③ 新增字段补默认：旧档无科技记录，全体从零起步、本级从读档当日重新计时
+    // （不升状态版本，tech 缺失不影响其余字段的结构合法性）
+    if (!state.tech) state.tech = {};
+    CFG.FACTIONS.forEach(function (f) {
+      if (!state.tech[f.id]) state.tech[f.id] = { gov: 0, war: 0, govStart: state.clock.day, warStart: state.clock.day };
+    });
     // Wave 3 子批③ 新增字段补默认：旧档（同为 v5）无关系矩阵与停战表，按配置开局基线补齐，
     // 保证「外交接入前存的档」与「接入后新开的局」三家态势一致，不会凭空把邻邦判成敌对
     state.factions.forEach(function (f) {

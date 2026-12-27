@@ -262,7 +262,7 @@
   D('TALENT.effects.politicsDevelop', '政治→开发增益', '太守政治每 100 点提升的开发收益。', { ratio: true });
   D('TALENT.effects.eventAdvice', '智力→贤策采纳', '军师智力每 100 点增加的贤策采纳概率。', { ratio: true });
   D('TALENT.effects.adviceFloor', '贤策保底采纳率', '再平庸的军师也有一定概率说对（0.20 = 20%）。', { ratio: true });
-  D('TALENT.effects.techSpeed', '智力→科技速度', '军师智力对科技研发的加速（科技系统尚未开放，预留）。', { ratio: true });
+  D('TALENT.effects.techSpeed', '智力→科技速度', '麾下最高智力每 100 点，科技研发天数缩短的比例（0.20 = −20%，systems/tech.js 每日推进接入）。', { ratio: true });
   D('TALENT.effects.skillBoost', '特技命中加成', '特技主维与加成项吻合时，该项加成再提高的比例（0.15 = +15%）。', { ratio: true });
   G('TALENT.effects', '五维加成', '任命武将后，五维按「系数 × 五维/100」转化为各项加成；未任命时全部为 0。');
   D('TALENT.goldTiers.$.sum', '五维门槛', '五维总和达到此值即适用这一档。');
@@ -443,8 +443,23 @@
   D('AI.attackCooldownMin', '出兵冷却基数', '两次出兵之间的冷却基数。', { unit: '日' });
   D('AI.attackCooldownSpan', '出兵冷却随机', '在基数上额外随机的天数。', { unit: '日' });
   D('AI.decisiveCooldown', '决战冷却', '决战期的出兵冷却天数。', { unit: '日' });
-  D('AI.reliefCooldown', '解围冷却', '己城被围时派援解围的冷却天数。', { unit: '日' });
-  D('AI.talentStatMin', '任命主维门槛', '发展期登用在野将后，主维至少达到此值才占用三职之一。');
+    D('AI.reliefCooldown', '解围冷却', '己城被围时派援解围的冷却天数。', { unit: '日' });
+    D('AI.talentStatMin', '任命主维门槛', '发展期登用在野将后，主维至少达到此值才占用三职之一。');
+    D('AI.levels.easy.cooldownMult', '简单·冷却倍率', '简单档 AI 各类冷却按此倍率拉长，行动更迟缓。');
+    D('AI.levels.easy.aggression', '简单·激进度', '简单档出手门槛按此值抬高（作除数），AI 更保守。');
+    D('AI.levels.normal.cooldownMult', '普通·冷却倍率', '基准难度，冷却不缩放。');
+    D('AI.levels.normal.aggression', '普通·激进度', '基准难度，出手门槛不调整。');
+    D('AI.levels.hard.cooldownMult', '困难·冷却倍率', '困难档 AI 各类冷却按此倍率缩短，行动更频繁。');
+    D('AI.levels.hard.aggression', '困难·激进度', '困难档出手门槛按此值放低，AI 更激进。');
+
+  // --- TECH（Wave 6 步骤③ 科技研发）---
+  D('TECH.baseDays', '科技研发基准天数', '每级科技在无智力加速时的研发天数。', { unit: '日' });
+  D('TECH.govStep', '内政系每级加成', '内政系每级提升的金/粮产出比例（0.10 = +10%）。', { ratio: true });
+  D('TECH.warStep', '军事系每级加成', '军事系每级提升的攻守战力比例（0.05 = +5%）。', { ratio: true });
+  D('TECH.branches.gov.name', '内政系名称', '内政系科技的分支名。');
+  D('TECH.branches.gov.steps.$', '内政系各级名称', '内政系逐级科技名（屯田制 → 盐铁专营）。');
+  D('TECH.branches.war.name', '军事系名称', '军事系科技的分支名。');
+  D('TECH.branches.war.steps.$', '军事系各级名称', '军事系逐级科技名（精练兵甲 → 强弩齐射）。');
 
   // --- PRODUCTION ---
   D('PRODUCTION.baseGold', '基础金币产出', '每城每日的基础金币收入。', { unit: '金' });

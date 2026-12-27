@@ -956,6 +956,12 @@
   var menuUi = null;            // 菜单内容层：远景 canvas 只建一次，改选势力不重画画面
   var uiInited = false;
   var pickedFaction = null;     // 标题画面直接三选一，不设二级页
+  var pickedDifficulty = 'normal';   // Wave 6 刀2：主菜单难度档，随开局写进 state.difficulty
+  var AI_DIFFS = [
+    { id: 'easy',   label: '简单', note: '更迟缓保守' },
+    { id: 'normal', label: '普通', note: '基准难度' },
+    { id: 'hard',   label: '困难', note: '更快更激进' }
+  ];
   var SITE_HOME = '../';        // 站点游戏中心：与 assets/js/common.js 的 goBack 口径一致
 
   // 标题画面网格：24 × 8 格（16px/格），地平线 y=56；全部用既有 sprite 拼绘，不新增素材
@@ -1118,6 +1124,13 @@
       '</div>' +
       '<div class="ms-rule"></div>' +
       '<div class="ms-factions">' + CFG.FACTIONS.map(factionCard).join('') + '</div>' +
+      '<div class="ms-diffs" role="radiogroup" aria-label="AI 难度">' +
+        '<span class="ms-diffs-cap">AI 难度</span>' +
+        '<div class="ms-diff-row">' + AI_DIFFS.map(function (d) {
+          return '<button class="ms-diff' + (pickedDifficulty === d.id ? ' is-active' : '') +
+            '" data-diff="' + d.id + '"><b>' + d.label + '</b><i>' + d.note + '</i></button>';
+        }).join('') + '</div>' +
+      '</div>' +
       '<div class="ms-actions">' +
         '<button class="ms-btn ms-go" data-menu="start">开局</button>' +
         '<button class="ms-btn ms-meta" data-menu="continue"' + (resumable ? '' : ' disabled') + '>继续作战<i>' +
@@ -1156,6 +1169,8 @@
     }
     var fac = btn.getAttribute('data-faction');
     if (fac) { pickedFaction = fac; renderMenu(); return; }
+    var diff = btn.getAttribute('data-diff');
+    if (diff) { pickedDifficulty = diff; renderMenu(); return; }
     if (act === 'start') { if (pickedFaction) startGame(pickedFaction); return; }
     if (act === 'continue') { resumeGame(); return; }
     if (act === 'menu') { openMenu(); return; }
@@ -1209,7 +1224,7 @@
 
   /** 开新局：装配 → 挂 UI → 关菜单 → 时间即以 1× 流动（实时制的"开局"就该看得见推进） */
   function startGame(playerFactionId) {
-    global.Prototype.boot(playerFactionId);
+    global.Prototype.boot(playerFactionId, pickedDifficulty);
     init();                                  // 首次装配事件订阅；重开一局因 uiInited 直接跳过
     var f = GS.factionById(playerFactionId);
     enterGame('已开局：玩家势力 ' + (f ? f.name : playerFactionId) + ' · 时间按 ' +

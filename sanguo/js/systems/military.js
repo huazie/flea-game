@@ -60,8 +60,13 @@
     var T = global.Talent;
     return T && generalId ? T.atkMult(T.generalById(generalId, state || GS.getState())) : 1;
   }
-  /** 攻方战力（settleMarch 抵达判定 / settleSiege 每日重算 / 面板预判 / 驰援推演共用） */
-  function atkOf(u, state) { return u.troops * PARAMS.atkPct * atkMultOf(u.generalId, state); }
+  /** 军事系科技倍率（Wave 6 步骤③）：tech.js 缺席或旧档无记录 → 恒 1，战力退回基线 */
+  function techWarMult(fid, state) {
+    var T = global.Tech;
+    return T ? T.warMult(state || GS.getState(), fid) : 1;
+  }
+  /** 攻方战力（settleMarch 抵达判定 / settleSiege 每日重算 / 面板预判 / 驰援推演共用）＝兵力 × atkPct × 领将倍率 × 军事系科技 */
+  function atkOf(u, state) { return u.troops * PARAMS.atkPct * atkMultOf(u.generalId, state) * techWarMult(u.owner, state); }
   /** 守方将领倍率（本城指挥统御；关隘不设职、副本无 commanderId 时即 1） */
   function defMultOf(tgt, state) {
     var T = global.Talent;
@@ -70,7 +75,7 @@
 
   /**
    * 守方现状（settleMarch 抵达判定、settleSiege 每日重算、assaultOutlook 面板预判的共同公式来源）：
-   * guard = 城内兵力 + 未到期布防兵力；def = guard ×（基础 defPct + 设防 bonus）× 守将统御倍率 + 城墙加成 × 剩余比。
+   * guard = 城内兵力 + 未到期布防兵力；def = guard ×（基础 defPct + 设防 bonus）× 守将统御倍率 × 守方军事系科技 + 城墙加成 × 剩余比。
    * wallLeft 只在围城期间 <1（城墙逐日磨损），单日结算恒为 1，与 Wave 5 口径完全一致。
    * forceWall=true 用于关隘：无建筑列表但天险与城墙同级（保持原 defP 算法不变）。
    * mult 随结果一起返回：驰援预判要按同一斜率反解最小增兵，绝不在装配层重算一遍。
@@ -80,7 +85,7 @@
     var posture = tgt.defend && tgt.defend.until && day <= tgt.defend.until ? tgt.defend : null;
     var guard = tgt.troops + (posture ? posture.sentries : 0);
     var wall = hasWall ? PARAMS.wallBonus * (wallLeft == null ? 1 : wallLeft) : 0;
-    var mult = defMultOf(tgt);
+    var mult = defMultOf(tgt) * techWarMult(tgt.owner);   // Wave 6 ③：守方军事系科技与统御倍率同乘（城墙项不乘）
     return {
       guard: guard, posture: posture, hasWall: hasWall, mult: mult,
       def: guard * (PARAMS.defPct + (posture ? posture.bonus : 0)) * mult + wall

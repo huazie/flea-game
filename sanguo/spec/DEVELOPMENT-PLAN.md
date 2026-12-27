@@ -2,7 +2,7 @@
 
 > 依据：`三国策略游戏-立项材料.md` v0.6（第六章 M1–M7、第十章玩法增强；该材料第九章为 2026-12-11 快照，进度以本文件 §8 为准）、`spec/PIXEL-SPEC.md` v2.0
 > 现状基线（2026-12-26）：Wave 0–2 + Wave 3（人才与外交）+ Wave 4 + Wave 5 / 5.1 / 5.2 与补丁 + **§3.15 走廊可达性修正** + **§3.16 侦察指令**已交付，另含配置中心在线编辑界面与字段中文对照表；像素资产 46 静态 + 12 动画帧已定版（本波零改动）；单文件 `index.html` 由 `tools/build-index.js` 生成（21 个 JS 内联）
-> 目标：把"展示原型"改造成"可玩闭环"，按依赖顺序分波次推进，每波结束都是可运行版本（该目标已达成，剩余为 Wave 6 AI 加权状态机、难度档与科技）
+> 目标：把"展示原型"改造成"可玩闭环"，按依赖顺序分波次推进，每波结束都是可运行版本（**该目标已全部达成**：Wave 6 三刀——刀1 AI 加权状态机、刀2 难度档、刀3 科技——已于 2026-12-27 收官）
 > 工程约束：零构建、零运行时依赖、单文件自包含；所有新模块必须登记进 `build-index.js` 的内联清单
 
 ---
@@ -649,6 +649,12 @@ function frame(now) {
 - **验收**：不同难度下 AI 决策频率与激进度可辨；同盟/关系影响 AI 选择；科技等级改变产出与战力数值。
 - **风险**：AI 过强滚雪球 → 提供难度档，弱小势力给"卧薪尝胆"发展加成（可选）。
 
+> - **实施记录 · 刀1 AI 加权状态机（2026-12-27）**：`aiPhase` 四阶段状态机（发展 / 扩张 / 决战 / 防守）与全部 AI 决策从 `prototype.js` 迁入 `js/systems/ai.js`（`AI.tick` / `AI.resetTimers` 单点，`prototype.aiTickHook` 只做转调；`aiCooldown` 落 `GS.factions[].aiCooldown`，读档 `applyLoadedState` 也走 `resetTimers` 补基线）。决策改为「收益 − 风险 − 关系代价」加权评分：权重表 `W` 13 键集中顶部（同盟 0 直接出局、停战 0.35、宣战 1.6、防线破绽加成等），`scoreOption` 对无望攻坚与围城相持叠加罚分，扩张目标取相邻敌城最高分、出兵量与行军上限同源；新增防守阶段：`threatsOf` 按在途行军 + 邻境敌军估威胁，超过 `defendThreat` 即对薄弱城 `Command.issue('defend')`，另设 `rearStrike` 后方城被围时回援（绕关可达与出兵面板同走 routeTo）；全部动作走 `Command.issue`，与玩家同政令点约束；开局/读档冷却错峰由 `resetTimers` 打散。难度档字段（`cooldownMult` / `aggression`）已预留，刀2 接 `CFG.AI.levels`。新增 `tools/verify-wave6.js` 61 项；五套旧脚本共 13 处断言随迁移改指 ai.js；十二套全绿，产物 499,877 chars。未提交。
+
+> - **实施记录 · 刀2 难度档（2026-12-27）**：`CFG.AI.levels` 三档（easy / normal / hard：`cooldownMult` 1.4 / 1 / 0.75、`aggression` 0.75 / 1 / 1.3），`ai.js` 全部冷却走 `cd()` 乘档位倍率、扩张出手门槛取 `W.minScore / aggression`（简单更保守、困难更激进，normal 全 1 保基线）；`state.difficulty` 由主菜单三选一写入（`view-ui` 标题画面新增难度行，`Prototype.boot(playerFactionId, difficulty)` 校验档位后才落状态），开局默认 normal、旧档缺字段补默认（不升状态版本）。顺带修掉刀1 遗留：`boot` 里残留的本地 `aiCooldown` 写入在 strict 模式下会抛 ReferenceError，已随迁移删除。`verify-wave6` 增至 76 项（分区 9 难度档），十二套全绿；对照表刷新至 1691 字段，产物 501,465 chars。未提交。
+
+> - **实施记录 · 刀3 科技（2026-12-27）**：新增 `js/systems/tech.js`（`Tech.tick/stateOf/daysFor/remainingDays/bestInt/govMult/warMult` 单点）与 `CFG.TECH` 分区（`baseDays` 75、`govStep` 0.10、`warStep` 0.05，两系各 2 级：内政「屯田制/盐铁专营」、军事「精练兵甲/强弩齐射」）；研发全自动——`Clock` 结算链第 11 步 `techTick` 每日推进，到期升级、刷新开工日并写播报「研成「名」（金粮产出 +10%）」；速度复用 §4.5 既有 `TALENT.effects.techSpeed`（麾下最高智力每 100 点研发天数 −20%，蜀 100 智 → 60 日），不新增系数；加成接入：`settleEconomy` 乘 `govMult = 1 + govStep×等级`（金粮产出），`military.js` 攻守两侧乘 `techWarMult`（每级 +5%），灭国势力冻结；`state.tech[fid]`（gov/war/govStart/warStart）随存档保留、旧档补默认从读档日起零级，**不升状态版本**。帮助层数值派生 `CFG.TECH`、配置编辑器新增 TECH 分区 7 条、侦察断言改「仅新增 techTick：结算链 12 步 / 10 钩」口径。`verify-wave6` 增至 99 项（分区 10 科技 22 项）；十二套全绿，对照表刷新至 1700 字段 25 分区，产物 508,548 chars。未提交。
+
 ---
 
 ## 5. 测试与验证策略
@@ -663,7 +669,7 @@ function frame(now) {
 
 > 注意：Windows 环境 `python -m http.server` 不可用（exit 127），实测用 Node 静态服务或直接打开 `index.html`（单文件自包含，双击即可运行）。
 >
-> 现有 Node 校验脚本：`tools/verify-routes.js`（路网同源审计：视觉边集合 = 逻辑边集合、无幽灵穿越、`link` ⇔ `neighbors` 对齐、`connects` 派生、占关 vs 绕行门控代价（三边关按「≥ +8 日或不通」、中原要冲按「绕行 > 经关」分层，见 §3.14）、国境门户只经关隘、三方陆上接触面唯一、**三条边关走廊占领/未占领两侧的出兵目标集与出发节点集**（§3.15）、AI 与面板复用军事层可达集的源码断言、**出兵面板敌邦分组在三种开局下不重不漏且可达目标都有组可归**（§3.15 第二轮），39 项 + 8 段诊断，**改地图坐标/邻接表/势力表必先跑**）、`tools/verify-military.js`（数据/势力城数与地理分区/寻路与关隘门控/`routeBlockers`/行军结算/指令入口，100 项）、`tools/verify-wave4.js`（开局选势力/存档往返与校验/读档补默认/胜负判定分支/开局即流动与 AI 行动面，75 项）、`tools/verify-wave5.js`（防守指令三档投入与拒绝路径/多退少补不变量/结算读加成与城破与里程碑联动/到期清理/旬事件全链与三种托管/里程碑两类判定/存档承载新字段/Clock 结算链顺序（Wave 5.2 起 11 步，含围城结算插在行军之后）与暂停冻结，169 项）、`tools/verify-battle-fx.js`（`CFG.FX` 时长与上限/`settleMarch` 六条抵达分支的 `battle` 载荷与广播时序/击退回撤事实与归建增量同源/一场抵达恰一条/载荷零渲染参数/构建产物接线，84 项）、`tools/verify-siege.js`（`CFG.SIEGE` 完整性与 `FX.siegeMs < CLOCK.dayMs` 的状态/特效分层/抵达三档与 `city.siege` 初值/围城逐日消耗曲线与单调递减/终局五态（破城·开降·力竭·援至·期满）/久围民疲（生变当日公式级断言、整轮只生一次、`via='surrender'`、压退不开降）/多家争城的 `rivalLossPct` 互耗与守军按路数叠加/`reliefOutlook` 与 `settleSiege` 同源（按 `need` 驰援在真实结算里确实压退）/同势力并兵合围与异势力各自成路同日叠加/关隘仍当日结算/`assaultOutlook` 与抵达结果同源/`siege` 载荷白名单与 `city.siege` 键集合/跨己方关隘的两跳驰援（出发节点归属走 `nodeOwner`，§3.15）/clock·prototype·view-map·view-ui·CSS 的源码接线与产物内联，220 项）。六者都只 require 纯逻辑模块，不依赖 DOM（`verify-routes.js` 为取 `ViewUI.attackGroups()` 会连 `pixel-anim/talent/diplomacy/view-ui` 一起 require，但只调纯派生函数、不 `init()` 也不碰任何节点），`verify-wave4.js` 对 `prototype.js` 只做源码文本断言，不加载；`verify-wave5.js` 与 `verify-battle-fx.js`、`verify-siege.js` 同样不加载 `prototype.js` / `view-ui.js` / `view-map.js`（`verify-siege.js` 对这些层做源码文本断言），前者时钟用例只 stub `requestAnimationFrame` 并注入钩子以驱动单帧结算），视图层效果一律在页面内断言；新增波次按同样口径补脚本并把项数写进实施记录。
+> 现有 Node 校验脚本：`tools/verify-routes.js`（路网同源审计：视觉边集合 = 逻辑边集合、无幽灵穿越、`link` ⇔ `neighbors` 对齐、`connects` 派生、占关 vs 绕行门控代价（三边关按「≥ +8 日或不通」、中原要冲按「绕行 > 经关」分层，见 §3.14）、国境门户只经关隘、三方陆上接触面唯一、**三条边关走廊占领/未占领两侧的出兵目标集与出发节点集**（§3.15）、AI 与面板复用军事层可达集的源码断言、**出兵面板敌邦分组在三种开局下不重不漏且可达目标都有组可归**（§3.15 第二轮），39 项 + 8 段诊断，**改地图坐标/邻接表/势力表必先跑**）、`tools/verify-military.js`（数据/势力城数与地理分区/寻路与关隘门控/`routeBlockers`/行军结算/指令入口，100 项）、`tools/verify-wave4.js`（开局选势力/存档往返与校验/读档补默认/胜负判定分支/开局即流动与 AI 行动面，75 项）、`tools/verify-wave5.js`（防守指令三档投入与拒绝路径/多退少补不变量/结算读加成与城破与里程碑联动/到期清理/旬事件全链与三种托管/里程碑两类判定/存档承载新字段/Clock 结算链顺序（Wave 5.2 起 11 步，含围城结算插在行军之后）与暂停冻结，169 项）、`tools/verify-battle-fx.js`（`CFG.FX` 时长与上限/`settleMarch` 六条抵达分支的 `battle` 载荷与广播时序/击退回撤事实与归建增量同源/一场抵达恰一条/载荷零渲染参数/构建产物接线，84 项）、`tools/verify-siege.js`（`CFG.SIEGE` 完整性与 `FX.siegeMs < CLOCK.dayMs` 的状态/特效分层/抵达三档与 `city.siege` 初值/围城逐日消耗曲线与单调递减/终局五态（破城·开降·力竭·援至·期满）/久围民疲（生变当日公式级断言、整轮只生一次、`via='surrender'`、压退不开降）/多家争城的 `rivalLossPct` 互耗与守军按路数叠加/`reliefOutlook` 与 `settleSiege` 同源（按 `need` 驰援在真实结算里确实压退）/同势力并兵合围与异势力各自成路同日叠加/关隘仍当日结算/`assaultOutlook` 与抵达结果同源/`siege` 载荷白名单与 `city.siege` 键集合/跨己方关隘的两跳驰援（出发节点归属走 `nodeOwner`，§3.15）/clock·prototype·view-map·view-ui·CSS 的源码接线与产物内联，220 项）、`tools/verify-wave6.js`（AI 权重表 13 键为正与评分罚分/扩张目标加权与同盟出局/威胁估计与设防阈值边界/后方回援绕关可达/冷却错峰与读档补基线/`AI.tick` 冒烟/`prototype` 与构建产物接线，61 项）。七者都只 require 纯逻辑模块，不依赖 DOM（`verify-routes.js` 为取 `ViewUI.attackGroups()` 会连 `pixel-anim/talent/diplomacy/view-ui` 一起 require，但只调纯派生函数、不 `init()` 也不碰任何节点），`verify-wave4.js` 对 `prototype.js` 只做源码文本断言，不加载；`verify-wave5.js` 与 `verify-battle-fx.js`、`verify-siege.js` 同样不加载 `prototype.js` / `view-ui.js` / `view-map.js`（`verify-siege.js` 对这些层做源码文本断言），前者时钟用例只 stub `requestAnimationFrame` 并注入钩子以驱动单帧结算），视图层效果一律在页面内断言；新增波次按同样口径补脚本并把项数写进实施记录。
 
 ---
 
@@ -707,18 +713,18 @@ Wave 0 (地基)
 - [x] **Wave 5.1**：玩家与 AI 的攻城、夺关、进驻在目标节点都有激战表现（冲击帧 / 对峙牌 / 战果条 / 易主脉冲 + 换旗色），击退时残部沿原路退回出发节点（撤回虚线 + 残兵牌 + 播报带兵数与归建城），并有「来攻」预警；特效不入状态、不刷屏（2026-12-16）
 - [x] **Wave 5.2**：攻城按战力比分三档（占优当日破城 / 均势转围城 / 悬殊当日击退），围城逐日折守军、磨城墙、压民心并五态收场（破城 / 开降 / 力竭 / 援至 / 期满 ≤6 日），城下持续显示合围环 + 营寨 + `围 n/N` 进度牌，出兵面板预判与结算同源，己方被围可派邻城驰援解围；围城入状态随存档恢复、关隘不参与（2026-12-16）。补丁（2026-12-17）：民心 ≤ 45 生变、≤ 32 且围军仍压得住即开降，异势力围军 `rivalLossPct` 互耗，AI 解围改 `reliefOutlook` 抵达日预判（压不退则就地设防）
 - [x] **Wave 7 · 侦察指令**（§3.16，2026-12-26）：非己方动态军情按快照新鲜度分精确/粗略/陈旧三档，侦察刷新情报并揭示在途来攻；`state.intel` 随存档保留、旧档可续玩、不升状态版本、不新增每日结算步骤（2026-12-26）
-- [ ] **Wave 6**：AI 加权/难度可辨；科技加成生效
+- [x] **Wave 6**：AI 加权/难度可辨；科技加成生效（2026-12-27，刀1 加权状态机 / 刀2 难度档 / 刀3 科技三刀交付）
 
 ---
 
 ## 9. 下一步
 
-Wave 0、1、2、4、5、5.1、5.2 均已完成（见各自实施记录）：玩家能选势力开局、走内政与出兵扩张、招揽武将委任三职、以外交结盟请兵或议和、强攻不克则围城耗守、设防守住攻势、每旬处置随机事件并推进霸业里程碑，战场胜负与相持进程在地图与播报上都看得见，被自动存档兜住进度，并在一局结束时看到明确结算——**"完整一局"已可交付且不再退化为纯挂机**。剩余波次都不阻塞交付。
+Wave 0、1、2、4、5、5.1、5.2 均已完成（见各自实施记录）：玩家能选势力开局、走内政与出兵扩张、招揽武将委任三职、以外交结盟请兵或议和、强攻不克则围城耗守、设防守住攻势、每旬处置随机事件并推进霸业里程碑，战场胜负与相持进程在地图与播报上都看得见，被自动存档兜住进度，并在一局结束时看到明确结算——**"完整一局"已可交付且不再退化为纯挂机**。Wave 3（人才与外交）、Wave 7（侦察军情）与 Wave 6 三刀（AI 加权状态机、难度档、科技）也已交付，**全部波次收官**。
 
 - ~~**Wave 5**~~（**2026-12-15 已交付**）：防守指令 + 旬事件 + 里程碑落地，"自由发展退化为挂机"这一风险已闭环；`city.defend` / `city.mods` / `events` / `milestones` 随状态版本 v3 入档，读档按当前日判定防御是否仍有效。
 - ~~**Wave 5.1**~~（**2026-12-16 已交付**）：战况可视化补齐"打仗看不见"的界面缺口（见 §6.5 与 Wave 5.1 实施记录）；`battle` 事件与 `CFG.FX` 为纯表现层契约，Wave 6 的 AI 加权与防守反击可直接复用同一事件。
 - ~~**Wave 5.2**~~（**2026-12-16 已交付**）：围城相持把「抵达即瞬时结算」改为「占优速克 / 均势相持 / 悬殊击退」，让 §3.6 的 10 日设防与「援军解围」在时间维度上真正生效（见 §6.6 与 Wave 5.2 实施记录）；`army.phase` / `city.siege` 随状态版本 v4 入档，围城消耗与终局全部复用单日结算链路，Wave 6 的 AI 加权可直接读 `assaultOutlook` 的三档结果与 `reliefOutlook` 的抵达日预判做取舍（后者已把"援军赶到那天城还剩多少"算清楚，加权只需比代价）。
 - ~~**Wave 3**~~（**2026-12-18 已交付**，子批①②③）：`js/systems/talent.js` 与 `js/systems/diplomacy.js` 落地 44 位武将池（12 专属立绘 + 通用换色）、一城三职任命、五维十二项加成，以及关系矩阵 + 宣战/停战/**赠礼**/结盟/请兵 + 夺城与挖角钩子；武将数据不新建 `generals-data.js`，直接进 `GENERALS` 分区（§3.8 配置中心优先）。外交三态由关系与到期日派生，**状态版本保持 v5**、每日结算链一步不加（理由见 Wave 3 实施记录 · 子批③）。
-- **Wave 6**：AI 抽 `ai.js` 做加权/难度/科技，届时把 `aiPhase` 状态机迁入 `GS.factions[].aiCooldown`（`CFG.AI.factions` 与 `isPlayer` 的重复语义已于 2026-12-14 收敛：`aiTick` 按 `isPlayer` 遍历全部势力，配置项已删）。
+- ~~**Wave 6 刀1**~~（**2026-12-27 已交付**）：AI 加权状态机迁入 `js/systems/ai.js`，`aiCooldown` 落 `GS.factions[].aiCooldown`（`CFG.AI.factions` 与 `isPlayer` 的重复语义已于 2026-12-14 收敛，配置项已删；见 Wave 6 实施记录）。~~刀2 难度档~~与~~刀3 科技~~也已交付（**均于 2026-12-27**，见 Wave 6 实施记录 · 刀2 / 刀3）。
 
-**防守指令**随 Wave 5 交付（见 §3.6 与 Wave 5 实施记录），与"守住一次进攻"里程碑同波次落地；Wave 6 的 AI"防守阶段"复用同一 `defend` 指令。**侦察指令**随 Wave 7 交付（见 §3.16），采用情报时效与精度路线，不引入战争迷雾。波次验收清单（§8）已勾选 Wave 0/1/2/3/4/5/5.1/5.2/7，仅剩 Wave 6（AI 加权状态机 + 难度档 + 科技）。
+**防守指令**随 Wave 5 交付（见 §3.6 与 Wave 5 实施记录），与"守住一次进攻"里程碑同波次落地；Wave 6 的 AI"防守阶段"复用同一 `defend` 指令。**侦察指令**随 Wave 7 交付（见 §3.16），采用情报时效与精度路线，不引入战争迷雾。波次验收清单（§8）已全部勾选——Wave 0–7 含 Wave 6 三刀于 2026-12-27 收官。

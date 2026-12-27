@@ -725,6 +725,35 @@ body:not(.game-active) .evt-panel { display: none; }
 .ms-faction b { font-size: 15px; letter-spacing: 2px; }
 .ms-faction i { font-style: normal; font-size: 9.5px; color: var(--px-olive); text-align: center; }
 .ms-faction em { font-style: normal; font-size: 9px; color: var(--px-gold); }
+/* AI 难度：金框印章帽 + 三段选择条（与势力卡同款硬边语言，不再竖排三颗蓝按钮） */
+.ms-diffs { display: flex; align-items: stretch; gap: 6px; width: min(420px, 92vw); }
+.ms-diffs-cap {
+  flex: none; display: flex; align-items: center; padding: 0 9px; font-size: 10.5px;
+  letter-spacing: 3px; text-indent: 3px; white-space: nowrap;
+  color: var(--px-gold); background: var(--px-ink); border: 2px solid var(--px-gold);
+  box-shadow: 2px 2px 0 var(--px-ink);
+}
+.ms-diff-row { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ms-diff {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  padding: 5px 2px 4px; cursor: pointer; font: inherit; color: var(--px-paper);
+  background: rgba(27, 27, 41, .82);
+  border: 2px solid var(--px-slate); border-bottom: 4px solid var(--px-slate);
+  box-shadow: 3px 3px 0 var(--px-ink);
+}
+.ms-diff b { font-size: 13px; letter-spacing: 2px; text-indent: 2px; }
+.ms-diff i { font-style: normal; font-size: 8.5px; letter-spacing: 1px; color: var(--px-olive); }
+.ms-diff:hover { border-color: var(--px-gold); }
+.ms-diff:active { transform: translate(2px, 2px); border-bottom-width: 2px; box-shadow: none; }
+.ms-diff.is-active {
+  background: var(--px-ink); border-color: var(--px-gold); border-bottom-color: var(--px-gold);
+  box-shadow: 0 0 0 2px var(--px-gold), 3px 3px 0 var(--px-ink);
+}
+.ms-diff.is-active b { color: var(--px-gold); }
+.ms-diff.is-active i { color: var(--px-sand); }
+.ms-diff.is-active::before {
+  content: "▶"; position: absolute; left: 4px; top: 3px; font-size: 8px; color: var(--px-gold);
+}
 /* 指令按钮：整块可点，右对齐副标（存档日/势力） */
 .ms-actions { display: flex; flex-direction: column; gap: 6px; width: min(420px, 92vw); }
 .ms-btn {
@@ -857,6 +886,10 @@ body:not(.game-active) .evt-panel { display: none; }
 #stage.force-landscape .ms-flag { width: 32px; height: 32px; }
 #stage.force-landscape .ms-flag canvas { width: 32px; height: 32px; }
 #stage.force-landscape .ms-actions, #stage.force-landscape .ms-tools { width: min(360px, 88vw); gap: 4px; }
+#stage.force-landscape .ms-diffs { width: min(360px, 88vw); gap: 4px; }
+#stage.force-landscape .ms-diffs-cap { padding: 0 7px; font-size: 9.5px; letter-spacing: 2px; text-indent: 2px; }
+#stage.force-landscape .ms-diff b { font-size: 12px; }
+#stage.force-landscape .ms-diff i { font-size: 8px; }
 #stage.force-landscape .ms-btn { padding: 5px 10px; font-size: 12px; }
 #stage.force-landscape .ms-go { font-size: 14px; letter-spacing: 3px; }
 #stage.force-landscape .ms-tools .ms-btn { font-size: 10.5px; }
@@ -900,6 +933,10 @@ body:not(.game-active) .evt-panel { display: none; }
   .ms-faction { padding: 5px 4px; gap: 2px; }
   .ms-faction b { font-size: 13px; }
   .ms-actions, .ms-tools { width: min(360px, 88vw); gap: 4px; }
+  .ms-diffs { width: min(360px, 88vw); gap: 4px; }
+  .ms-diffs-cap { padding: 0 7px; font-size: 9.5px; letter-spacing: 2px; text-indent: 2px; }
+  .ms-diff b { font-size: 12px; }
+  .ms-diff i { font-size: 8px; }
   .ms-btn { padding: 5px 10px; font-size: 12px; }
   .ms-go { font-size: 14px; letter-spacing: 3px; }
   .ms-tools .ms-btn { font-size: 10.5px; }
