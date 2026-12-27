@@ -5,7 +5,8 @@
  *   game-config（基础数据配置中心，须最先）→ config-overlay（本地覆盖层合并）
  *   → pixel-art → pixel-anim → game-data → game-state → storage → command
  *   → systems/economy → systems/military → systems/victory → systems/events
- *   → systems/milestones → systems/talent → systems/diplomacy → systems/scout → clock
+ *   → systems/milestones → systems/talent → systems/diplomacy → systems/scout
+ *   → systems/ai（Wave 6 AI 加权状态机）→ clock
  *   → view-map → prototype → view-ui → config-editor（在线编辑界面）
  * 用法：node tools/build-index.js  （在 sanguo/ 目录下执行）
  */
@@ -35,6 +36,13 @@ var SCOUT_FRESH = SCOUT.freshDays;
 var SCOUT_ROUGH = Math.round(SCOUT.roughPct * 100);
 var SCOUT_STALE = Math.round(SCOUT.stalePct * 100);
 var SCOUT_EXACT_INT = SCOUT.exactInt;
+// Wave 6 步骤③ 科技帮助文案同样派生自配置（两系步进 / 基准天数 / 智力加速，帮助层不写死数值）
+var TH = global.GameConfig.TECH;
+var TECH_GOVPCT = Math.round(TH.govStep * 100);
+var TECH_WARPCT = Math.round(TH.warStep * 100);
+var TECH_DAYS = TH.baseDays;
+var TECH_STEPS = TH.branches.gov.steps.concat(TH.branches.war.steps).join(' / ');
+var TECH_SPEED = Math.round((global.GameConfig.TALENT.effects.techSpeed || 0) * 100);
 var EV = global.GameConfig.EVENTS;
 var XUN_DAYS = EV.xunDays;
 var EVENT_KINDS = EV.defs.length;
@@ -116,6 +124,8 @@ var jsMilestones = read('js/systems/milestones.js');
 var jsTalent    = read('js/systems/talent.js');
 var jsDiplomacy = read('js/systems/diplomacy.js');
 var jsScout     = read('js/systems/scout.js');
+var jsAI        = read('js/systems/ai.js');
+var jsTech      = read('js/systems/tech.js');
 var jsClock     = read('js/clock.js');
 var jsViewMap   = read('js/view-map.js');
 var jsPrototype = read('js/prototype.js');
@@ -266,7 +276,7 @@ var body = [
   '          <div class="help-line"><b>激战表现</b> — 抵达开打当场在目标节点铺约 ' + FX_SIEGE_SEC + ' 秒激战场：城头冲击帧、左右攻守对峙牌、上浮战果条（易主 / 夺关 / 开降 / 击退 / 民变 / 进驻 + 双方兵力），占领瞬间再叠一圈新主色的易主脉冲并即时改旗色；打不下来时残部沿原路退回出发节点（约 ' + FX_RETREAT_SEC + ' 秒的撤回虚线与残兵牌），玩家与 AI 的仗都同一套表现</div>',
   '          <div class="help-line"><b>来攻预警</b> — 敌军将在 ' + FX_WARN_DAYS + ' 日内抵达且目标不是你的地盘时，该城/关右上角挂一枚攻方主色的「来攻」角标，同目标多路合并计数；同屏最多 ' + FX.maxConcurrent + ' 处激战场，战报队列 ' + FX.toastQueueCap + ' 条，超出折叠成「另有 N 处」</div>',
   '          <div class="help-line"><b>侦察</b> — 点敌城/关时目标列表只列该城并默认选中，点己方城则列出全部非己方城池与关隘供挑选；花 ' + SCOUT.goldCost + ' 金 + 1 政令探一座；新鲜 ' + SCOUT_FRESH + ' 日内得精确或 ±' + SCOUT_ROUGH + '% 约略回报，超时转 ±' + SCOUT_STALE + '% 陈旧并隐藏设防与民心；军师智力 ≥ ' + SCOUT_EXACT_INT + ' 必精确，精确回报另揭示在途来攻</div>',
-  '          <div class="help-line"><b>待开放</b> — 科技将在后续版本开放</div>',
+  '          <div class="help-line"><b>科技</b> — 内政系每级金粮产出 +' + TECH_GOVPCT + '%、军事系每级攻守战力 +' + TECH_WARPCT + '%（' + TECH_STEPS + '）；研发自动推进，本级约 ' + TECH_DAYS + ' 日，麾下最高智力每 100 点再快 ' + TECH_SPEED + '%，研成即入日志；三家各自研发，灭国即冻结，旧档从读档日起零级起步</div>',
   '        </div>',
   '      </div>',
   '      <div class="help-sec">',
@@ -385,7 +395,7 @@ var body = [
   '        </div>',
   '      </div>',
   '      <p class="help-note">18×12 瓦片大陆 · 18 城 + 4 关隘 · 魏据北方中原、蜀守益州、吴有荆扬江东；每城 3 格辖区以连片色块呈现（透明度表示距城远近）。<br>',
-  '        本作演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；<b>主菜单选势力开局、内政（税收/开发/建造/征兵）、出兵（调兵/攻城/占关）、防守设防、每 ' + XUN_DAYS + ' 日一旬的旬事件、霸业里程碑、武将登用与任命、外交邦交、侦察军情、自动存档与胜负判定已开放</b>，科技将在后续版本开放。单文件自包含，无外部依赖。</p>',
+  '        本作演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；<b>主菜单选势力与难度档开局、内政（税收/开发/建造/征兵）、出兵（调兵/攻城/占关）、防守设防、每 ' + XUN_DAYS + ' 日一旬的旬事件、霸业里程碑、武将登用与任命、外交邦交、侦察军情、内政系与军事系科技、自动存档与胜负判定已开放</b>。单文件自包含，无外部依赖。</p>',
   '    </div>',
   '  </div>',
   '',
@@ -533,7 +543,7 @@ var html = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">
   '<title>三分天下 · 像素三国策略</title>\n' +
   '<style>\n' + themeCSS + '\nbody{margin:0;background:var(--background-color);color:var(--text-color)}\n' +
   cssPixel + '\n' + cssProto + '\n' + siteCSS + '\n</style>\n</head>\n<body>\n' + body + '\n' +
-  '<script>\n' + jsGameConfig + '\n' + jsConfigOverlay + '\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsStorage + '\n' + jsCommand + '\n' + jsEconomy + '\n' + jsMilitary + '\n' + jsVictory + '\n' + jsEvents + '\n' + jsMilestones + '\n' + jsTalent + '\n' + jsDiplomacy + '\n' + jsScout + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsPrototype + '\n' + jsViewUI + '\n' + jsConfigEditor + '\n' +
+  '<script>\n' + jsGameConfig + '\n' + jsConfigOverlay + '\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsStorage + '\n' + jsCommand + '\n' + jsEconomy + '\n' + jsMilitary + '\n' + jsVictory + '\n' + jsEvents + '\n' + jsMilestones + '\n' + jsTalent + '\n' + jsDiplomacy + '\n' + jsScout + '\n' + jsAI + '\n' + jsTech + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsPrototype + '\n' + jsViewUI + '\n' + jsConfigEditor + '\n' +
   // Wave 4：装配（地图/时钟/操作面板）改由主菜单开局触发，页面加载只铺菜单
   'window.addEventListener("DOMContentLoaded",function(){initHud();initHelp();initSwatches();window.ViewUI.init();window.ViewUI.renderMenu();initFloat();initOrientation();window.ConfigEditor.init();});\n' +
   initHud + '\n' + initHelp + '\n' + initSwatches + '\n' + initFloat + '\n' + initOrientation + '\n</script>\n' +

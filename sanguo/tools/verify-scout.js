@@ -226,7 +226,7 @@ var wire = readSrc('tools/build-index.js');
 ok('build-index 登记 jsScout 并内联', /var jsScout\s*= read\('js\/systems\/scout\.js'\)/.test(wire) && wire.indexOf('+ jsScout +') > 0);
 ok('prototype 开局与读档调用 initialIntel', (readSrc('js/prototype.js').match(/Scout\.initialIntel/g) || []).length >= 2);
 var settleBody = readSrc('js/clock.js').split('function settleDay()')[1].split('function frame(')[0];
-ok('情报过期不新增每日结算步骤（仍为 9 步）', (settleBody.match(/if \(hooks\./g) || []).length === 9);
+ok('情报过期不新增每日结算步骤（Wave 6 仅新增 techTick：结算链 12 步 / 10 钩）', (settleBody.match(/if \(hooks\./g) || []).length === 10 && /if \(hooks\.techTick\) hooks\.techTick\(s\)/.test(settleBody));
 
 // ---------------------------------------------------------------- 8. 界面与帮助层同源
 section('8. 界面、信息卡与帮助层接线');
@@ -247,8 +247,9 @@ ok('信息卡订阅 intel:changed 刷新', /GS\.on\('intel:changed', renderCard\
 ok('情报标签样式全部使用 CSS 变量', /\.ic-tag\.st-intel \{ background: var\(--px-sky\)/.test(cssSrc) &&
   /\.ic-tag\.st-intel\.q-stale \{ background: var\(--px-slate\)/.test(cssSrc));
 ok('调参台把侦察归入军事类', /\{ title: '军事', keys: \['MILITARY', 'SIEGE', 'SCOUT'\] \}/.test(readSrc('js/config-editor.js')));
-ok('帮助栏侦察为已开放态且待开放仅剩科技',
-  /<b>侦察<\/b> ✅/.test(build) && /科技将在后续版本开放/.test(build) && !/侦察 \/ 科技/.test(build));
+ok('帮助栏侦察为已开放态', /<b>侦察<\/b> ✅/.test(build));
+ok('科技已开放（Wave 6 步骤③，无待开放残留）',
+  /<b>科技<\/b>/.test(build) && !/科技将在后续版本开放/.test(build));
 ok('帮助层与产物同步敌城锁定口径', /点敌城只列该城/.test(build) && /点己方城列全部敌城/.test(build));
 ok('产物含侦察面板与情报标签样式', build.indexOf('data-scout-confirm') > 0 && build.indexOf('st-intel q-') > 0);
 

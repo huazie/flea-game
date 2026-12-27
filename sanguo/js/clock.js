@@ -16,7 +16,7 @@
   var DAY_MS = CFG.CLOCK.dayMs;                // 1× 下 1 游戏日毫秒（2× 减半、4× 再减半）
   var lastFrame = 0;
   var running = false;
-  var hooks = {};                              // 由装配层注入：settleEconomy/settleDefend/settleDecree/rollEvent/aiTick/updateMarch/settleSiege/checkVictory/settleMilestone/onFrame
+  var hooks = {};                              // 由装配层注入：settleEconomy/settleDefend/settleDecree/rollEvent/aiTick/updateMarch/settleSiege/checkVictory/settleMilestone/techTick/onFrame
 
   /**
    * 结算单个游戏日：顺序固定，保证可回放（DEVELOPMENT-PLAN §3.2）。
@@ -36,7 +36,8 @@
     if (hooks.settleSiege) hooks.settleSiege(s);       // 8. 围城相持每日结算（Wave 5.2）
     if (hooks.checkVictory) hooks.checkVictory(s);     // 9. 胜负检查（Wave 4）
     if (hooks.settleMilestone) hooks.settleMilestone(s); // 10. 里程碑扫描（Wave 5，城数类条件）
-    GS.emit('clock:tick', { day: s.clock.day });        // 11. emit（视图订阅重绘）
+    if (hooks.techTick) hooks.techTick(s);             // 11. 科技研发推进（Wave 6 步骤③）
+    GS.emit('clock:tick', { day: s.clock.day });        // 12. emit（视图订阅重绘）
   }
 
   function frame(now) {

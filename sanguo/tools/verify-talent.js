@@ -122,7 +122,7 @@ var loyalBad = wild.filter(function (g) { return g.loyalty > R.freeLoyalty + 5; 
 eq('在野将忠诚 ≤ 投靠意愿基线（' + (R.freeLoyalty + 5) + '）', loyalBad.map(function (g) { return g.id; }).join(','), '');
 var serveLoyal = G.filter(function (g) { return g.faction !== 'other' && g.loyalty < 50; });
 eq('在任将忠诚普遍高于在野（挖角更难的前提）', serveLoyal.length, 0);
-eq('配置分区数含 TALENT/DIPLOMACY/SCOUT 共 24', Object.keys(CFG).length, 24);
+eq('配置分区数含 TALENT/DIPLOMACY/SCOUT/TECH 共 25', Object.keys(CFG).length, 25);
 ok('TALENT 分区完整（stats/posts/recruit/goldTiers/skills）',
   !!P.stats && P.posts.length === 3 && !!R && Array.isArray(P.goldTiers) && Object.keys(P.skills).length === 15);
 eq('三职与标签齐备', P.posts.map(function (k) { return P.postLabels[k]; }).join('/'), '太守/军师/指挥');
@@ -531,6 +531,7 @@ c10.commerce = DEV.cap - 1;
 CMD.issue('develop', { cityId: 'jinyang' });
 eq('开发仍受配置上限钳制', c10.commerce, DEV.cap);
 var protoSrc = readSrc('js/prototype.js');
+var aiSrc = readSrc('js/systems/ai.js');   // Wave 6：AI 决策抽入 systems/ai.js
 ok('每日产出只在 settleEconomy 一处接入太守倍率', (protoSrc.match(/Economy\.politicsMult\(city, '/g) || []).length === 2,
   'gold + food 两处');
 ok('产出接入有兜底（Economy 缺席即退化为基线）', /window\.Economy && window\.Economy\.politicsMult/.test(protoSrc));
@@ -755,8 +756,8 @@ eq('指令层同样拒绝诸侯', CMD.issue('talent', { generalId: 'liuzhang', c
 eq('被拒不扣金', f13.gold, gold13);
 eq('被拒不扣政令点', f13.decreePoints, decree13);
 eq('被拒不改归属', TL.generalById('liuzhang').factionId, null);
-ok('AI 寻访候选仍走 canRecruit（诸侯自然不挖）',
-  /TL\.freeGenerals\(GS_STATE\)/.test(protoSrc) && /!TL\.canRecruit\(GS_STATE, self, g, cands\[i\]\)\.ok/.test(protoSrc));
+ok('AI 寻访候选仍走 canRecruit（诸侯自然不挖，Wave 6 起断言指向 systems/ai.js）',
+  /TL\.freeGenerals\(state\)/.test(aiSrc) && /!TL\.canRecruit\(state, self, g, cands\[i\]\)\.ok/.test(aiSrc));
 eq('freeGenerals 含诸侯（拦截点在 canRecruit 而非候选筛选）',
   TL.freeGenerals(st13).filter(function (g) { return TL.isNoble(g); }).length, Object.keys(NB).length);
 

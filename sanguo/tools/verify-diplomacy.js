@@ -45,7 +45,7 @@ section('1. DIPLOMACY 分区（CFG.DIPLOMACY）');
   'truceDays', 'focusDays', 'captureDrop', 'poachDrop', 'cost', 'gain', 'aiWeight', 'focusBoost'].forEach(function (k) {
     ok('  含键 ' + k, D[k] !== undefined);
   });
-eq('配置分区数含 DIPLOMACY/SCOUT 共 24', Object.keys(CFG).length, 24);
+eq('配置分区数含 DIPLOMACY/SCOUT/TECH 共 25', Object.keys(CFG).length, 25);
 eq('开局态势覆盖全部势力对', Object.keys(D.init).length, CFG.FACTIONS.length * (CFG.FACTIONS.length - 1) / 2);
 ok('三对初始值全在阈值区间内', Object.keys(D.init).every(function (k) { return D.init[k] > D.min && D.init[k] < D.max; }));
 ok('初始值全部高于挖角敌对线（子批①② 基线零漂移）',
@@ -287,16 +287,19 @@ CMD.issue('diplomacy', { action: 'war', target: 'wu' });
 eq('交兵权重高于中立', DP.attackWeight('wei', 'wu') > D.aiWeight.neutral, true);
 eq('  且取 aiWeight.war', DP.attackWeight('wei', 'wu'), D.aiWeight.war);
 ok('AI 权重表不含硬编码势力名', !/wei|shu|wu/.test(JSON.stringify(D.aiWeight)));
-var protoSrc = readSrc('js/prototype.js');
-ok('扩张目标改走加权挑选（不再随机取一）', /var tgt = pickDipTarget\(factionId, targets\)/.test(protoSrc) &&
-  !/var tgt = targets\[Math\.floor/.test(protoSrc));
-ok('权重全 0 时进冷却而非硬打', /if \(!tgt\) \{ aiCooldown\[factionId\] = day \+ ai\.noTargetCooldown/.test(protoSrc));
-ok('中立关隘（无归属）仍可夺，权重 1', /owner \? DP\.attackWeight[\s\S]{0,80}: 1/.test(protoSrc));
-ok('请兵焦点按 focusBoost 加权', /focus\.factionId\) w \*= \(DP\.PARAMS\.focusBoost/.test(protoSrc));
-ok('Diplomacy 缺失时回退旧随机目标（模块可摘）', /if \(!DP\) return targets\[Math\.floor/.test(protoSrc));
-ok('发展期 AI 登用在野将（走同一 Command 入口）', /aiUseTalent\(self, mine, day, fn\)/.test(protoSrc) && /issue\('talent', \{ cityId: pickCity\.id, generalId: pick\.id \}/.test(protoSrc));
-ok('AI 任命受主维门槛约束（读 CFG.AI）', /postStats\[post\]\]\s*\|\|\s*0\) < \(ai\.talentStatMin/.test(protoSrc) && CFG.AI.talentStatMin > 0);
-ok('AI 不绕过 Talent 判定（复用 canRecruit）', /TL\.canRecruit\(GS_STATE, self, g, cands\[i\]\)/.test(protoSrc));
+// Wave 6：AI 决策抽入 systems/ai.js，加权挑选改为评分制（收益−风险×邦交权重），断言改指 ai.js
+var aiSrc = readSrc('js/systems/ai.js');
+ok('扩张目标改走加权评分（不再随机取一）', /scoreOption\(state, self, o, troops, out\)/.test(aiSrc) &&
+  !/targets\[Math\.floor/.test(aiSrc));
+ok('盟友权重 0 直接出局（dipW 打折后不过线不出手）', /function dipW\(state, self, ownerId\)/.test(aiSrc) &&
+  /x\.score < threshold/.test(aiSrc));
+ok('中立关隘（无归属）仍可夺，权重 1', /if \(!DP \|\| !ownerId\) return 1;/.test(aiSrc));
+ok('请兵焦点按 focusBoost 加权', /DP\.focusOf\(self\.id, state\)/.test(aiSrc) &&
+  /DP\.PARAMS\.focusBoost \|\| 1\)/.test(aiSrc));
+ok('Diplomacy 缺失时按中立权重处理（模块可摘）', /if \(!DP \|\| !ownerId\) return 1;/.test(aiSrc));
+ok('发展期 AI 登用在野将（走同一 Command 入口）', /aiUseTalent\(state, self, mine, day, fn, TL\)/.test(aiSrc) && /issue\('talent', \{ cityId: pickCity\.id, generalId: pick\.id \}/.test(aiSrc));
+ok('AI 任命受主维门槛约束（读 CFG.AI）', /postStats\[post\]\]\s*\|\|\s*0\) < \(ai\.talentStatMin/.test(aiSrc) && CFG.AI.talentStatMin > 0);
+ok('AI 不绕过 Talent 判定（复用 canRecruit）', /TL\.canRecruit\(state, self, g, cands\[i\]\)/.test(aiSrc));
 var cfgSrc = readSrc('js/game-config.js');
 ok('focusDays 与 talentStatMin 由配置派生', /focusDays: \d+/.test(cfgSrc) && /talentStatMin: \d+/.test(cfgSrc));
 
@@ -376,17 +379,17 @@ var cssSrc = readSrc('css/prototype.css');
 ok('外交面板样式齐备且旗帜硬边', /\.dip-row[\s\S]{0,400}\.dip-flag canvas\s*\{[^}]*image-rendering:\s*pixelated/.test(cssSrc));
 ok('三态标签分色（交兵红/同盟林/停战金）', /\.dip-tag\.is-war[\s\S]{0,140}\.dip-tag\.is-ally[\s\S]{0,140}\.dip-tag\.is-truce/.test(cssSrc));
 var buildSrc = readSrc('tools/build-index.js');
-ok('build-index 登记并内联 diplomacy/scout 模块', /read\('js\/systems\/diplomacy\.js'\)/.test(buildSrc) && /jsDiplomacy \+ '\\n' \+ jsScout \+ '\\n' \+ jsClock/.test(buildSrc));
+ok('build-index 登记并内联 diplomacy/scout/ai/tech 模块', /read\('js\/systems\/diplomacy\.js'\)/.test(buildSrc) && /jsDiplomacy \+ '\\n' \+ jsScout \+ '\\n' \+ jsAI \+ '\\n' \+ jsTech \+ '\\n' \+ jsClock/.test(buildSrc));
 ok('内联顺序注释含 talent 与 diplomacy', /systems\/talent[\s\S]{0,80}systems\/diplomacy/.test(buildSrc));
 ok('帮助含外交章节且数值派生自配置', /外交 · 邦交态势/.test(buildSrc) && /DIP\.warBelow/.test(buildSrc) && /DIP\.aiWeight/.test(buildSrc));
 ok('操作栏帮助把外交列为已开放', /<b>外交<\/b> ✅/.test(buildSrc));
-ok('待开放仅剩科技', /科技将在后续版本开放/.test(buildSrc) && !/侦察 \/ 科技/.test(buildSrc) && !/外交 \/ 科技/.test(buildSrc));
+ok('科技已开放（Wave 6 步骤③，无待开放残留）', !/科技将在后续版本开放/.test(buildSrc) && /GameConfig\.TECH/.test(buildSrc) && !/侦察 \/ 科技/.test(buildSrc) && !/外交 \/ 科技/.test(buildSrc));
 var html = '';
 try { html = readSrc('index.html'); } catch (e) { html = ''; }
 ok('产物已重建并内联 Diplomacy 模块', html.indexOf('global.Diplomacy = {') >= 0);
 ok('产物内联 DIPLOMACY 分区与钩子', html.indexOf('focusBoost:') >= 0 && html.indexOf('onCapture: onCapture') >= 0);
 ok('产物含外交面板与动作委托', html.indexOf('dip-row') >= 0 && html.indexOf('data-dip-target') >= 0);
-ok('产物含 AI 加权与用人两条链路', html.indexOf('pickDipTarget(factionId, targets)') >= 0 && html.indexOf('aiUseTalent(self, mine, day, fn)') >= 0);
+ok('产物含 AI 加权与用人两条链路（Wave 6 起在 systems/ai.js）', html.indexOf('function planAttack(state, self, phase)') >= 0 && html.indexOf('aiUseTalent(state, self, mine, day, fn, TL)') >= 0);
 ok('产物帮助栏外交为已开放态', /<b>外交<\/b> ✅/.test(html));
 ok('产物不再引用已删的 WAVE_TEXT 3 文案', html.indexOf("var WAVE_TEXT = { 3: '势力关系") < 0);
 var dipHelp = html.slice(html.indexOf('外交 · 邦交态势'), html.indexOf('主菜单 · 存档与胜负'));
