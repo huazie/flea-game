@@ -499,7 +499,28 @@
     attackCooldownSpan: 8,
     decisiveCooldown: 10,      // 决战期冷却
     reliefCooldown: 3,         // 己方城池被围 → 解围优先，每 3 日一次调援（短于常规出兵冷却）
-    talentStatMin: 80          // 发展期登用在野将后，该职主维达此值才占位任命（不够就别浪费三职之一）
+    talentStatMin: 80,         // 发展期登用在野将后，该职主维达此值才占位任命（不够就别浪费三职之一）
+    // 难度档（Wave 6 刀2）：ai.js 按档位缩放冷却（cooldownMult）与出手门槛（aggression 作除数，
+    // >1 放低门槛更激进）；缺档回 normal 基线，档位由主菜单写入 state.difficulty
+    levels: {
+      easy:   { cooldownMult: 1.4,  aggression: 0.75 },
+      normal: { cooldownMult: 1,    aggression: 1 },
+      hard:   { cooldownMult: 0.75, aggression: 1.3 }
+    }
+  };
+
+  // ---------- TECH（科技研发，Wave 6 步骤③）----------
+  // 两系各 2 级、按势力独立推进（systems/tech.js）：内政系抬金/粮产出，军事系抬攻守战力；
+  // 研发全自动（Clock 第 11 步 techTick），本级耗时 = baseDays ×（1 − 最高智力/100 ×
+  // TALENT.effects.techSpeed）——谋士越快，屯田越早；灭国势力科技冻结。数值全在此调。
+  var TECH = {
+    baseDays: 75,              // 每级基准研发天数（1× 下 75 日 ≈ 7 旬，智力 100 → 60 日）
+    govStep: 0.10,             // 内政系每级：金/粮产出 +10%（满级 +20%）
+    warStep: 0.05,             // 军事系每级：攻守战力 +5%（满级 +10%）
+    branches: {
+      gov: { name: '内政系', steps: ['屯田制', '盐铁专营'] },
+      war: { name: '军事系', steps: ['精练兵甲', '强弩齐射'] }
+    }
   };
 
   // ---------- PRODUCTION（每日产出系数，原 prototype.js settleEconomy）----------
@@ -587,6 +608,7 @@
     DECREE: DECREE,
     CLOCK: CLOCK,
     AI: AI,
+    TECH: TECH,
     PRODUCTION: PRODUCTION,
     FX: FX,
     STORAGE: STORAGE,
