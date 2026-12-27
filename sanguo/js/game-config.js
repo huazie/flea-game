@@ -400,7 +400,44 @@
     riotWallLossPct: 0.10,  // 民变额外损坏城墙剩余比
     surrenderMorale: 32,    // 民心 ≤ 本值且围军战力比 ≥ withdrawRatio → 内应开降（复用破城链路）
     // 一城下若同时有异势力围军（三方争同一要城），彼此不容、日夜相攻，各按对手数追加损耗
-    rivalLossPct: 0.03      // 每多一路异势力围军，本路每日额外折损比例
+    rivalLossPct: 0.03,     // 每多一路异势力围军，本路每日额外折损比例
+    // ---------- 围城变数（粮道断绝、疫病、夜袭、统将技能） ----------
+    // 全部只作用于相持期逐日结算，不新增终局分支：概率事件命中后仍走既有消耗链路，
+    // 由同一套阈值重判破城/开降/退兵；随机层与 events/talent/scout 同约定，military.js 内 rng 可注入（MIL.setRng）。
+    // 粮道断绝：被围城所有邻节点（城与关）均不属守方 → 城外粮道皆断。守军日损与民心日降各加一档，
+    // 城墙磨损不变（断粮不助破墙）；每轮围城只记一次战报（siege.cut 记发生日）。
+    supply: {
+      defDailyLossAdd: 0.05,  // 断粮时守方每日折损追加（绝对值加在 defDailyLossPct 上，布防兵同折）
+      moraleDailyAdd: 3       // 断粮时民心每日额外下降
+    },
+    // 疫病：围营日久、尸气蒸腾，自第 fromDay 日起每日掷疫（chance），未爆发次日再掷，每轮围城最多一次；
+    // 爆发当日双方各折 lossPct（营中瘟疫无差别），守方民心再降 moraleDrop。攻方领将有神算 → 概率按 eventChanceRelief 压低。
+    plague: {
+      fromDay: 2,             // 相持满 N 日才可能生疫（抵达当日不计）
+      chance: 0.15,           // 每日掷疫概率
+      lossPct: 0.06,          // 爆发当日双方各按本比例折损
+      moraleDrop: 6           // 爆发当日守方民心额外下降
+    },
+    // 夜袭：守军尚有余力（≥ minGuard）且相持满 fromDay 日，每日掷夜袭（chance），
+    // 得手攻方额外折 atkLossPct、夜袭者折 defLossPct（奇兵小股，折损远小于劫营所得）。
+    night: {
+      fromDay: 2,             // 相持满 N 日守军才可能出城夜袭
+      chance: 0.12,           // 每日掷夜袭概率
+      atkLossPct: 0.05,       // 夜袭得手时攻方额外折损
+      defLossPct: 0.01,       // 夜袭者折损
+      minGuard: 3000          // 守军低于本值不再夜袭（残城只求自保）
+    },
+    // 统将技能（复用 TALENT.skills 特技目录，不新增字段）：守御（守将）→ 守军日损与城墙磨损按比例减免；
+    // 统略（攻方领将）→ 攻方日损减免；神算（攻方领将）→ 夜袭与疫病概率按比例压低（料敌先机、营中防疫）。
+    commander: {
+      defSkill: '守御',
+      defLossRelief: 0.35,    // 守御：守军日损 ×(1-本值)，布防兵同折
+      wallWearRelief: 0.30,   // 守御：城墙磨损 ×(1-本值)
+      atkSkill: '统略',
+      atkLossRelief: 0.30,    // 攻方领将有统略 → 攻方日损 ×(1-本值)
+      foresightSkill: '神算',
+      eventChanceRelief: 0.40 // 攻方领将有神算 → 夜袭/疫病概率 ×(1-本值)
+    }
   };
 
   // ---------- EVENTS（旬事件，Wave 5，§3.4）----------

@@ -15,6 +15,7 @@ require('../js/game-data.js');
 require('../js/game-state.js');
 require('../js/command.js');
 require('../js/systems/economy.js');
+require('../js/systems/talent.js');
 require('../js/systems/military.js');
 
 var fs = require('fs');
@@ -40,6 +41,8 @@ GS.on('city:changed', function (p) { rec.push({ __city: true, op: p.op, id: p.id
 function startRec() { rec.length = 0; }
 function battles() { return rec.filter(function (p) { return !p.__city; }); }
 function lastBattle() { var b = battles(); return b[b.length - 1]; }
+// 围城变数（疫病/夜袭）默认压住（rng 恒 1 不命中）：旧区段保持确定性基线，新区段各自注入确定序列
+MIL.setRng(function () { return 1; });
 
 // 手工派一支已抵达的部队：只测抵达/围城结算分支，绕开 Command 的政令点校验
 function arrive(s, fromId, toId, owner, troops, day) {
@@ -246,6 +249,7 @@ ok('并军后：第二路部队对象不再留在 armies（兵已并入库中主
   s.armies.every(function (a) { return a === first; }));
 // 5b 两家同时围同一城：各自成一路，逐日各自结算（围得越紧崩得越快）
 s = reset(); s.clock.day = 4; jl = city('jiangling');
+GS.passById('xiling').owner = 'wu';                   // 保粮道通：本区段只验基础日耗公式（断粮在 §15 单独验）
 city('jiangxia').owner = 'shu';                       // 借座邻城给蜀当出发地
 arrive(s, 'xiangyang', 'jiangling', 'wei', 36000, 4);
 arrive(s, 'jiangxia', 'jiangling', 'shu', 36000, 4);
@@ -461,6 +465,7 @@ ok('压不住不开降：战报写援至', s.log.some(function (l) { return l.in
 section('11. 多家争城：同处一城下的异势力围军互相消耗');
 s = reset(); s.clock.day = 4; jl = city('jiangling');
 jl.owner = 'shu'; jl.troops = 30000;                 // 第三方守城，魏吴各围一路
+GS.cityById('jiangxia').owner = 'shu';               // 保粮道通：断粮叠加效应在 §15/§17 单独验
 arrive(s, 'xiangyang', 'jiangling', 'wei', 34000, 4);
 MIL.settleMarch(s);
 ok('魏军一路先围上', s.armies.length === 1 && s.armies[0].phase === 'siege',
@@ -555,6 +560,218 @@ ok('构建产物含争城互耗与驰援预判', html2.indexOf('rivalLossPct') >
 ok('帮助文案含久围民疲一条并全部由配置派生',
   html2.indexOf('久围民疲') >= 0 && html2.indexOf('民心降到 ' + SP.riotMorale) >= 0 &&
   html2.indexOf('互耗 ' + Math.round(SP.rivalLossPct * 100) + '%/家') >= 0);
+
+// ---------------------------------------------------------------- 14. 围城变数·配置
+section('14. 围城变数配置分区（supply / plague / night / commander）');
+ok('SIEGE.supply 两项为数值',
+  typeof SP.supply.defDailyLossAdd === 'number' && typeof SP.supply.moraleDailyAdd === 'number' &&
+  SP.supply.defDailyLossAdd > 0 && SP.supply.moraleDailyAdd > 0,
+  SP.supply.defDailyLossAdd + ' / ' + SP.supply.moraleDailyAdd);
+ok('SIEGE.plague 四项齐且概率在 0..1',
+  typeof SP.plague.fromDay === 'number' && typeof SP.plague.moraleDrop === 'number' &&
+  SP.plague.chance > 0 && SP.plague.chance < 1 && SP.plague.lossPct > 0 && SP.plague.lossPct < 1,
+  'fromDay ' + SP.plague.fromDay + ' / chance ' + SP.plague.chance);
+ok('SIEGE.night 五项齐且概率与折损在 0..1',
+  typeof SP.night.minGuard === 'number' && SP.night.minGuard > 0 &&
+  SP.night.chance > 0 && SP.night.chance < 1 && SP.night.atkLossPct > 0 && SP.night.atkLossPct < 1 &&
+  SP.night.defLossPct > 0 && SP.night.defLossPct < 1,
+  'minGuard ' + SP.night.minGuard);
+[SP.commander.defLossRelief, SP.commander.wallWearRelief, SP.commander.atkLossRelief, SP.commander.eventChanceRelief]
+  .forEach(function (v, i) { ok('特技减免[' + i + '] 在 0..1', v > 0 && v < 1, String(v)); });
+ok('疫病/夜袭起始日 ≥ 2（抵达当日不掷）', SP.plague.fromDay >= 2 && SP.night.fromDay >= 2,
+  SP.plague.fromDay + ' / ' + SP.night.fromDay);
+var SK = CFG.TALENT.skills;
+ok('三个特技名都在 TALENT.skills 目录中（复用五维特技，不另立名单）',
+  !!SK[SP.commander.defSkill] && !!SK[SP.commander.atkSkill] && !!SK[SP.commander.foresightSkill],
+  SP.commander.defSkill + ' / ' + SP.commander.atkSkill + ' / ' + SP.commander.foresightSkill);
+ok('夜袭得手收益大于夜袭者折损（守军才有动机出城）', SP.night.atkLossPct > SP.night.defLossPct,
+  SP.night.atkLossPct + ' > ' + SP.night.defLossPct);
+
+// 邻节点辅助：城 neighbors + 关 link，与 military.js graph() 同一份数据源
+function nbsOf(id) {
+  var out = [];
+  GD.CITY_DEFS.forEach(function (c) { if ((c.neighbors || []).indexOf(id) >= 0 && out.indexOf(c.id) < 0) out.push(c.id); });
+  GD.PASS_DEFS.forEach(function (p) { if ((p.link || []).indexOf(id) >= 0 && out.indexOf(p.id) < 0) out.push(p.id); });
+  return out;
+}
+function setNbs(id, owner) { nbsOf(id).forEach(function (n) { var node = GS.cityById(n) || GS.passById(n); if (node) node.owner = owner; }); }
+function nodeOf(id) { return GS.cityById(id) || GS.passById(id); }
+
+// ---------------------------------------------------------------- 15. 粮道断绝
+section('15. 粮道断绝（supplyCutOf：守方邻节点尽失才断，中立城不判断粮）');
+s = reset();
+var jl = city('jiangling'); jl.owner = 'shu';
+var jlNbs = nbsOf('jiangling');
+ok('江陵在图上有邻节点（测试前提）', jlNbs.length > 0, jlNbs.join(','));
+setNbs('jiangling', 'wei');
+eq('邻境尽失 → 断粮', MIL.supplyCutOf(s, jl), true);
+nodeOf(jlNbs[0]).owner = 'shu';
+eq('守方收复任一邻节点 → 粮道复通', MIL.supplyCutOf(s, jl), false);
+jl.owner = null;
+eq('中立城被围不判断粮（无粮道概念）', MIL.supplyCutOf(s, jl), false);
+jl.owner = 'shu';
+
+// 断粮数值：siegeDailyCost 逐项断言（env 显式传入，与 settleSiege/reliefOutlook 同一函数）
+var tEnv = MIL.siegeEnv(s, jl, null);
+eq('粮道已复通 → env.cut=false', tEnv.cut, false);
+setNbs('jiangling', 'wei');
+tEnv = MIL.siegeEnv(s, jl, null);
+eq('孤城 → env.cut=true', tEnv.cut, true);
+var uC = { troops: 10000 }, tC = { troops: 20000, morale: 80, siege: { wallLeft: 1 }, defend: null };
+MIL.siegeDailyCost(uC, tC, 6, 0, tEnv);
+eq('断粮守军日损 =defDailyLossPct+defDailyLossAdd', tC.troops, Math.round(20000 * (1 - SP.defDailyLossPct - SP.supply.defDailyLossAdd)));
+eq('断粮民心日降 =moraleDailyDrop+moraleDailyAdd', tC.morale, 80 - SP.moraleDailyDrop - SP.supply.moraleDailyAdd);
+eq('断粮不改城墙磨损（断粮不助破墙）', Math.round(tC.siege.wallLeft * 1000), Math.round((1 - SP.wallWearPct) * 1000));
+eq('断粮不涉攻方日损', uC.troops, Math.round(10000 * (1 - SP.atkDailyLossPct)));
+
+// 断粮战报只记一次（siege.cut 记发生日），消耗加码走同一 siegeDailyCost
+s = reset(); s.clock.day = 5;
+jl = city('jiangling'); jl.owner = 'shu'; jl.troops = 26000; jl.morale = 80; jl.buildings = [];
+setNbs('jiangling', 'wei');
+var uJl = arrive(s, 'xiangyang', 'jiangling', 'wei', 20000, 5);
+MIL.settleMarch(s);
+ok('抵达转入围城（战力比 0.69 ∈ 相持带）', !!jl.siege, jl.siege ? 'since ' + jl.siege.since : '无');
+MIL.setRng(function () { return 0.99; });   // 先压住概率事件，只看断粮
+s.clock.day = 6; MIL.settleSiege(s);
+eq('断粮当日记 siege.cut', jl.siege && jl.siege.cut, 6);
+ok('战报含粮道断绝', s.log.some(function (l) { return l.indexOf('粮道断绝') >= 0; }));
+eq('断粮次日守军日损 15%', jl.troops, Math.round(26000 * (1 - SP.defDailyLossPct - SP.supply.defDailyLossAdd)));
+s.clock.day = 7; MIL.settleSiege(s);
+eq('次日战报不再重复断粮', s.log.filter(function (l) { return l.indexOf('粮道断绝') >= 0; }).length, 1);
+eq('siege.cut 保持首日记日', jl.siege ? jl.siege.cut : null, 6);
+ok('概率事件被 rng 压住（断粮单变量）', !jl.siege || jl.siege.plague == null);
+
+// ---------------------------------------------------------------- 16. 疫病与夜袭
+section('16. 疫病与夜袭（MIL.setRng 确定性复现）');
+function setupSiege(day0, atkTroops, defTroops, sinceDay) {
+  var st = reset(); st.clock.day = day0;
+  var c = city('jiangling'); c.owner = 'shu'; c.troops = defTroops; c.morale = 80; c.commanderId = null; c.buildings = [];
+  var a = arrive(st, 'xiangyang', 'jiangling', 'wei', atkTroops, sinceDay);
+  a.phase = 'siege';
+  c.siege = { since: sinceDay, wallLeft: 1, guard0: defTroops };
+  setNbs('jiangling', 'shu');   // 粮道通：单变量隔离，只看疫病与夜袭
+  return { st: st, u: a, c: c };
+}
+MIL.setRng(function () { return 0.01; });   // 必中
+var fx = setupSiege(6, 20000, 26000, 4);    // since=4 → day6 相持第 2 日 ≥ fromDay
+startRec();
+fx.st.clock.day = 6; MIL.settleSiege(fx.st);
+eq('疫病记发生日', fx.c.siege && fx.c.siege.plague, 6);
+eq('攻方日损 =日常+疫病+夜袭',
+  fx.u.troops, Math.round(Math.round(Math.round(20000 * (1 - SP.atkDailyLossPct)) * (1 - SP.plague.lossPct)) * (1 - SP.night.atkLossPct)));
+eq('守军日损 =日常+疫病+夜袭',
+  fx.c.troops, Math.round(Math.round(Math.round(26000 * (1 - SP.defDailyLossPct)) * (1 - SP.plague.lossPct)) * (1 - SP.night.defLossPct)));
+eq('民心 =日常受压+疫病额外', fx.c.morale, 80 - SP.moraleDailyDrop - SP.plague.moraleDrop);
+ok('战报含疫病与劫营', fx.st.log.some(function (l) { return /疫病流行/.test(l); }) &&
+  fx.st.log.some(function (l) { return /劫营/.test(l); }));
+var nightB = battles().filter(function (p) { return p.kind === 'night'; });
+eq('夜袭战果 kind=night 且恰一条', nightB.length, 1);
+eq('夜袭 atk=守方（夜袭者是守军）', nightB[0] && nightB[0].atk, 'shu');
+fx.st.clock.day = 7; startRec(); MIL.settleSiege(fx.st);
+eq('疫病每轮只一次（次日不再触发）', fx.c.siege && fx.c.siege.plague, 6);
+ok('夜袭无次数上限（次日可再发）', battles().some(function (p) { return p.kind === 'night'; }));
+eq('次日民心只受日常受压', fx.c.morale, 80 - SP.moraleDailyDrop - SP.plague.moraleDrop - SP.moraleDailyDrop);
+
+var early = setupSiege(6, 20000, 26000, 5);   // since=5 → day6 相持第 1 日 < fromDay
+startRec();
+MIL.settleSiege(early.st);
+ok('相持未满起始日：疫病夜袭都不掷（必中 rng 也不触发）',
+  !early.c.siege.plague && !battles().some(function (p) { return p.kind === 'night'; }));
+
+var weak = setupSiege(6, 2000, 2500, 4);      // 守军 2500 < minGuard 3000
+startRec();
+MIL.settleSiege(weak.st);
+ok('守军低于夜袭下限：疫病照发、夜袭不出', !!weak.c.siege.plague &&
+  !battles().some(function (p) { return p.kind === 'night'; }));
+
+// ---------------------------------------------------------------- 17. 统将技能
+section('17. 统将技能（守御/统略/神算复用 TALENT.skills 目录）');
+s = reset();
+s.generals.push({ id: 'g_cr', name: '曹仁', factionId: 'shu', skill: '守御', force: 88, command: 92, charm: 60, wits: 70, politics: 55 });
+s.generals.push({ id: 'g_tl', name: '张郃', factionId: 'wei', skill: '统略', force: 91, command: 89, charm: 65, wits: 74, politics: 60 });
+s.generals.push({ id: 'g_ss', name: '司马懿', factionId: 'wei', skill: '神算', force: 60, command: 0, charm: 60, wits: 98, politics: 87 });
+var jl2 = city('jiangling'); jl2.owner = 'shu';
+setNbs('jiangling', 'shu');   // 粮道通：特技单变量隔离（断粮叠加在末尾单独验）
+var envDef = MIL.siegeEnv(s, jl2, null);
+eq('守将未任命 → defSkill 关', envDef.defSkill, false);
+eq('攻方无领将 → atkRelief/foresight 关', envDef.atkRelief || envDef.foresight, false);
+jl2.commanderId = 'g_cr';
+envDef = MIL.siegeEnv(s, jl2, null);
+eq('守御守将 → defSkill 命中', envDef.defSkill, true);
+var tD = { troops: 20000, morale: 80, siege: { wallLeft: 1 }, defend: null, commanderId: 'g_cr' };
+MIL.siegeDailyCost({ troops: 10000 }, tD, 6, 0, envDef);
+eq('守御守军日损 ×(1-defLossRelief)', tD.troops, Math.round(20000 * (1 - SP.defDailyLossPct * (1 - SP.commander.defLossRelief))));
+eq('守御墙磨 ×(1-wallWearRelief)', Math.round(tD.siege.wallLeft * 1000), Math.round((1 - SP.wallWearPct * (1 - SP.commander.wallWearRelief)) * 1000));
+eq('守御不动民心', tD.morale, 80 - SP.moraleDailyDrop);
+var envAtk = MIL.siegeEnv(s, jl2, 'g_tl');
+eq('统略攻将 → atkRelief 命中', envAtk.atkRelief, true);
+eq('统略不误伤 foresight', envAtk.foresight, false);
+var uA = { troops: 10000 };
+MIL.siegeDailyCost(uA, { troops: 20000, morale: 80, siege: { wallLeft: 1 }, defend: null, commanderId: 'g_cr' }, 6, 0, envAtk);
+eq('统略攻方日损 ×(1-atkLossRelief)', uA.troops, Math.round(10000 * (1 - SP.atkDailyLossPct * (1 - SP.commander.atkLossRelief))));
+var envMix = MIL.siegeEnv(s, jl2, 'g_ss');
+eq('神算攻将 → foresight 命中', envMix.foresight, true);
+eq('神算不给攻损减免（各司其职）', envMix.atkRelief, false);
+envMix = MIL.siegeEnv(s, jl2, 'g_tl');
+setNbs('jiangling', 'wei');
+eq('断粮与特技可叠加（孤城+守御）', MIL.siegeEnv(s, jl2, 'g_tl').cut, true);
+
+// 神算压概率：rng 恒 0.10 —— 无神算 0.10<0.15 生疫，有神算 0.10≥0.09 被压住
+MIL.setRng(function () { return 0.10; });
+function runPlague(generalId) {
+  var fx2 = setupSiege(6, 20000, 26000, 4);
+  fx2.st.generals.push({ id: 'g_ss', name: '司马懿', factionId: 'wei', skill: '神算', force: 60, command: 0, charm: 60, wits: 98, politics: 87 });
+  fx2.u.generalId = generalId || null;
+  fx2.st.clock.day = 6; MIL.settleSiege(fx2.st);
+  return fx2.c.siege && fx2.c.siege.plague;
+}
+eq('无神算：rng 0.10 < 0.15 → 疫病爆发', runPlague(null), 6);
+eq('有神算：0.15×(1-0.40)=0.09 ≤ 0.10 → 被压住', runPlague('g_ss') || null, null);
+
+// reliefOutlook 与围城变数同源：断粮让守军消耗更快 → 前景更差（need 不低/提前告破）；守御让所需增兵更少
+s = reset(); s.clock.day = 4;
+s.generals.push({ id: 'g_cr', name: '曹仁', factionId: 'shu', skill: '守御', force: 88, command: 92, charm: 60, wits: 70, politics: 55 });
+GS.passById('yangping').owner = 'shu';
+setNbs('chengdu', 'shu');   // 粮道通：成都握有全部邻节点
+s.armies.push({ id: 'sgq', owner: 'wei', fromId: 'changan', toId: 'chengdu', to: 'chengdu',
+  troops: 26000, path: ['changan', 'yangping', 'hanzhong', 'chengdu'], progress: 1, phase: 'siege', eta: 9 });
+var cdCity = city('chengdu'); cdCity.siege = { since: 4, wallLeft: 1, riot: false };
+cdCity.troops = 20000;                                // 守军居中：粮道通时城能撑到援军抵达，变数才有方向性可验
+var roPlain = MIL.reliefOutlook(s, 'chengdu', 'yangping', null);
+ok('粮道通时有预判结论（城未提前告破）', !!roPlain && roPlain.need >= 1 && roPlain.blocked !== 'fallen',
+  roPlain ? 'need ' + roPlain.need + (roPlain.blocked ? ' ' + roPlain.blocked : '') : 'null');
+nbsOf('chengdu').forEach(function (n) {              // 成都邻境尽失 → 断粮；汉中留蜀：驰援走廊不被切断
+  if (n !== 'hanzhong') { var node = nodeOf(n); if (node) node.owner = 'wei'; }
+});
+var roCut = MIL.reliefOutlook(s, 'chengdu', 'yangping', null);
+ok('断粮推演仍有结论（env 逐路传入不崩）', !!roCut, roCut ? 'need ' + roCut.need + (roCut.blocked ? ' ' + roCut.blocked : '') : 'null');
+ok('断粮使守城前景不优（援军抵达前即告破，或所需增兵不低于粮道通）',
+  roCut.blocked === 'fallen' || roCut.need >= roPlain.need,
+  (roCut.blocked ? roCut.blocked : 'need ' + roCut.need) + ' vs need ' + roPlain.need);
+cdCity.commanderId = 'g_cr';
+setNbs('chengdu', 'shu');   // 粮道复通 + 守御守将
+var roDef = MIL.reliefOutlook(s, 'chengdu', 'yangping', null);
+ok('守御（统御倍率+减损）使同样局面所需增兵更低', roDef.blocked !== 'fallen' && roDef.need < roPlain.need,
+  (roDef.blocked ? roDef.blocked : 'need ' + roDef.need) + ' < need ' + roPlain.need);
+cdCity.commanderId = null;
+
+// ---------------------------------------------------------------- 18. 变数接线（源码文本）
+section('18. 围城变数接线（源码文本）');
+var protoSrc3 = src('js/prototype.js'), vmSrc3 = src('js/view-map.js'), biSrc3 = src('tools/build-index.js');
+var ceSrc3 = src('js/config-editor.js'), scoutSrc3 = src('js/systems/scout.js');
+ok('settleSiege 掷疫病与夜袭（rng 注入）', /tgt\.siege\.plague = day/.test(src('js/systems/military.js')) &&
+  /kind: 'night'/.test(src('js/systems/military.js')));
+ok('siegeDailyCost 吃 env（断粮/特技并入系数）', /function siegeDailyCost\(u, tgt, day, rivals, env\)/.test(src('js/systems/military.js')));
+ok('reliefOutlook 逐路生成 env 并同步斜率口径', /siegeDailyCost\(v, probe, d, 0, siegeEnv\(st, tgt, v\.generalId\)\)/.test(src('js/systems/military.js')));
+ok('view-map 收录 night 战果（KIND_RANK + 战果条）', /KIND_RANK = \{[^}]*night/.test(vmSrc3) && /'night'\s*\?\s*'夜袭'/.test(vmSrc3));
+ok('信息卡被围标签挂断粮/疫', /断粮/.test(protoSrc3) && /· 疫/.test(protoSrc3));
+ok('侦察快照带 cut/plague 标记', /cut: !!c\.siege\.cut/.test(scoutSrc3) && /plague: !!node\.siege\.plague/.test(scoutSrc3));
+ok('config-editor 为全部新叶补中文名（对照表导出防报错）',
+  ['SIEGE.supply.defDailyLossAdd', 'SIEGE.plague.chance', 'SIEGE.night.minGuard',
+   'SIEGE.commander.foresightSkill'].every(function (k) { return ceSrc3.indexOf("D('" + k + "'") >= 0; }));
+ok('帮助层新增「围城变数」一条且全部由配置派生',
+  biSrc3.indexOf('围城变数') >= 0 && biSrc3.indexOf('SP.supply.defDailyLossAdd') >= 0 &&
+  biSrc3.indexOf('SP.commander.eventChanceRelief') >= 0);
 
 console.log('\n----------------------------------------');
 console.log('Wave 5.2 围城校验：' + pass + ' PASS / ' + fail + ' FAIL');

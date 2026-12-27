@@ -57,7 +57,7 @@
         troops: c.troops, food: c.food, gold: f ? f.gold : 0,
         defend: c.defend ? { until: c.defend.until, bonus: c.defend.bonus, sentries: c.defend.sentries } : null,
         morale: c.morale, posts: postNames(state, c),
-        siege: c.siege ? { since: c.siege.since, riot: !!c.siege.riot } : null,
+        siege: c.siege ? { since: c.siege.since, riot: !!c.siege.riot, cut: !!c.siege.cut, plague: !!c.siege.plague } : null,
         baseTroops: def ? def.troops : c.troops
       };
     }
@@ -94,7 +94,7 @@
       defend: node.defend ? { until: node.defend.until, bonus: node.defend.bonus, sentries: node.defend.sentries } : null,
       morale: node.morale,
       posts: (node.posts || []).slice(),
-      siege: node.siege ? { since: node.siege.since, riot: !!node.siege.riot } : null,
+      siege: node.siege ? { since: node.siege.since, riot: !!node.siege.riot, cut: !!node.siege.cut, plague: !!node.siege.plague } : null,
       incoming: incomingOf(state, node.id)
     };
   }

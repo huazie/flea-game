@@ -753,8 +753,10 @@
             siegeAtk[u.owner] = 1; siegeTroops += u.troops;
           });
           var atkNames = Object.keys(siegeAtk).map(facName).join('、');
+          // 围城变数（粮道断绝/疫病）：siege.cut / siege.plague 记发生日，命中即加标记（随情报卡同源展示）
           chips.push('<span class="ic-tag st-siege">被围 第 ' + (day - dyn.siege.since) + '/' +
-            CFG.SIEGE.maxDays + ' 日 · ' + atkNames + ' ' + fmt(siegeTroops) + ' 围城</span>');
+            CFG.SIEGE.maxDays + ' 日 · ' + atkNames + ' ' + fmt(siegeTroops) + ' 围城' +
+            (dyn.siege.cut ? ' · 断粮' : '') + (dyn.siege.plague ? ' · 疫' : '') + '</span>');
           // 民心是围城的第三条时间线（生变/开降阈值都在 CFG.SIEGE），标签直接从 dyn.morale 派生
           var SPG = CFG.SIEGE, mor = Math.round(dyn.morale || 0);
           chips.push('<span class="ic-tag st-morale">民心 ' + mor + (dyn.siege.riot ? ' · 已生变'

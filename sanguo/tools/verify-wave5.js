@@ -14,6 +14,9 @@ require('../js/game-state.js');
 require('../js/command.js');
 require('../js/systems/economy.js');
 require('../js/systems/military.js');
+// 围城变数（疫病/夜袭）压住（rng 恒 1 不命中）：本套只验 Wave 5 基线行为，变数在 verify-siege §16 单独验
+var MILW5 = (typeof window !== 'undefined' ? window : global).Military;
+MILW5.setRng(function () { return 1; });
 require('../js/storage.js');
 require('../js/systems/victory.js');
 require('../js/systems/events.js');

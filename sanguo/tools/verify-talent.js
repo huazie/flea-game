@@ -506,7 +506,7 @@ ok('同一围城任指挥后所需增兵更少', lift9.need < lift9b.need, lift9
 ok('驰援推演副本携带指挥（否则预判与结算两套数）', /commanderId: c\.commanderId \|\| null/.test(src));
 ok('驰援推演副本携带攻方领将', /generalId: a\.generalId \|\| null/.test(src));
 ok('驰援斜率乘守将倍率', /defMultOf\(sim, st\)/.test(src));
-ok('围城最坏战力按领将倍率折算', /atkDailyLossPct\) \* PARAMS\.atkPct \* atkMultOf/.test(src));
+ok('围城最坏战力按领将倍率折算', /PARAMS\.atkPct \* atkMultOf\(v\.generalId/.test(src));
 
 // ============ 10. 太守政治 → 产出与开发 ============
 section('10. 太守政治 → 产出与开发');

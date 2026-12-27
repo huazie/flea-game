@@ -365,6 +365,24 @@
   D('SIEGE.riotWallLossPct', '民变城墙损毁', '民变时额外损坏的城墙比例（0.10 = 10%）。', { ratio: true });
   D('SIEGE.surrenderMorale', '开城投降线', '民心降到或低于此值且围军仍占优，城中开城投降。');
   D('SIEGE.rivalLossPct', '争城额外折损', '每多一路异势力围军，本路每日额外折损的比例（0.03 = 3%）。', { ratio: true });
+  D('SIEGE.supply.defDailyLossAdd', '断粮守军日损追加', '粮道断绝（守方邻节点尽失）时守军每日折损追加的绝对值，布防兵同折。');
+  D('SIEGE.supply.moraleDailyAdd', '断粮民心日降追加', '粮道断绝时被围城民心每天额外下降值。');
+  D('SIEGE.plague.fromDay', '疫病起始日', '围城相持满此日数后才可能爆发疫病。', { unit: '日' });
+  D('SIEGE.plague.chance', '疫病日概率', '相持期间每天掷疫的概率（0.15 = 15%），每轮围城最多爆发一次。', { ratio: true });
+  D('SIEGE.plague.lossPct', '疫病双方折损', '疫病爆发当日双方各折损的兵力比例（0.06 = 6%）。', { ratio: true });
+  D('SIEGE.plague.moraleDrop', '疫病民心下降', '疫病爆发当日守方额外下降的民心。');
+  D('SIEGE.night.fromDay', '夜袭起始日', '围城相持满此日数后守军才可能出城夜袭。', { unit: '日' });
+  D('SIEGE.night.chance', '夜袭日概率', '相持期间每天掷夜袭的概率（0.12 = 12%）。', { ratio: true });
+  D('SIEGE.night.atkLossPct', '夜袭攻方折损', '夜袭得手时攻方额外折损的兵力比例（0.05 = 5%）。', { ratio: true });
+  D('SIEGE.night.defLossPct', '夜袭者折损', '出城夜袭的守军自身折损的兵力比例（0.01 = 1%）。', { ratio: true });
+  D('SIEGE.night.minGuard', '夜袭守军下限', '守军低于此值不再出城夜袭（残城只求自保）。');
+  D('SIEGE.commander.defSkill', '守御特技名', '守将命中此特技（默认「守御」）时减免守军日损与城墙磨损。');
+  D('SIEGE.commander.defLossRelief', '守御守损减免', '守御特技使守军日损乘以（1 - 此值）。', { ratio: true });
+  D('SIEGE.commander.wallWearRelief', '守御墙磨减免', '守御特技使城墙磨损乘以（1 - 此值）。', { ratio: true });
+  D('SIEGE.commander.atkSkill', '统略特技名', '攻方领将命中此特技（默认「统略」）时减免攻方日损。');
+  D('SIEGE.commander.atkLossRelief', '统略攻损减免', '统略特技使攻方日损乘以（1 - 此值）。', { ratio: true });
+  D('SIEGE.commander.foresightSkill', '神算特技名', '攻方领将命中此特技（默认「神算」）时压低夜袭与疫病概率。');
+  D('SIEGE.commander.eventChanceRelief', '神算概率减免', '神算特技使夜袭/疫病概率乘以（1 - 此值）。', { ratio: true });
 
   // --- SCOUT ---
   D('SCOUT.goldCost', '侦察耗金', '每次遣探马侦察一座敌城或关隘所耗金币。', { unit: '金' });
