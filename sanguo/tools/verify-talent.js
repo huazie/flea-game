@@ -530,11 +530,11 @@ ok('开发文案明示实际增益', String(dv10b.msg).indexOf('各 +' + devExp)
 c10.commerce = DEV.cap - 1;
 CMD.issue('develop', { cityId: 'jinyang' });
 eq('开发仍受配置上限钳制', c10.commerce, DEV.cap);
-var protoSrc = readSrc('js/prototype.js');
+var mainSrc = readSrc('js/main.js');
 var aiSrc = readSrc('js/systems/ai.js');   // Wave 6：AI 决策抽入 systems/ai.js
-ok('每日产出只在 settleEconomy 一处接入太守倍率', (protoSrc.match(/Economy\.politicsMult\(city, '/g) || []).length === 2,
+ok('每日产出只在 settleEconomy 一处接入太守倍率', (mainSrc.match(/Economy\.politicsMult\(city, '/g) || []).length === 2,
   'gold + food 两处');
-ok('产出接入有兜底（Economy 缺席即退化为基线）', /window\.Economy && window\.Economy\.politicsMult/.test(protoSrc));
+ok('产出接入有兜底（Economy 缺席即退化为基线）', /window\.Economy && window\.Economy\.politicsMult/.test(mainSrc));
 
 // ============ 11. 军师智力 → 旬事件贤策 ============
 section('11. 军师贤策 → 旬事件采纳');

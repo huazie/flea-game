@@ -55,9 +55,9 @@
 
 ## 🔧 技术实现
 
-- **状态 / 展示分离**：`game-state.js`（单一状态源 + 发布订阅）、`clock.js`（帧循环与固定顺序日结算）、`systems/*`（`economy`/`military`/`victory`/`events`/`milestones`/`talent`/`diplomacy` 纯函数）、`storage.js`（`GameSave` 存档层）、`view-map.js`（绘图）、`view-ui.js`（HUD/操作面板/主菜单/结算/事件浮层）、`prototype.js`（交互兼容层）；旧展示数据平滑迁移到 `GameState`
+- **状态 / 展示分离**：`game-state.js`（单一状态源 + 发布订阅）、`clock.js`（帧循环与固定顺序日结算）、`systems/*`（`economy`/`military`/`victory`/`events`/`milestones`/`talent`/`diplomacy` 纯函数）、`storage.js`（`GameSave` 存档层）、`view-map.js`（绘图）、`view-ui.js`（HUD/操作面板/主菜单/结算/事件浮层）、`main.js`（独立装配入口：Clock 钩子、HUD/信息卡/日志/toast、经济与卡片装配）、`prototype.js`（Wave 0 兼容门面，转调 `Main`）；旧展示数据平滑迁移到 `GameState`
 - **基础数据配置中心**：地形、城池、关隘、势力、武将、里程碑、经济、军事（含防守三档）、围城相持、旬事件、政令点、时钟、AI、产出、战况表现、存档、胜负、操作栏、人才、外交等 23 个分区集中在 `js/game-config.js`，界面文案与帮助内容同源派生，调参只改一处
-- **战况看得见**：抵达结算各分支统一广播 `battle` 事件（击退额外带 `fromId / survivors / path` 三项回撤事实），`view-map.js` 据此在节点上铺激战场（冲击帧 + 攻守对峙牌 + 上浮战果条 + 易主脉冲）、「来攻」预警角标与沿原路折返的残部回撤，`prototype.js` 把战果转成播报队列；特效是纯视图态队列，不入 `GameState`，玩家与 AI 的仗走同一套表现
+- **战况看得见**：抵达结算各分支统一广播 `battle` 事件（击退额外带 `fromId / survivors / path` 三项回撤事实），`view-map.js` 据此在节点上铺激战场（冲击帧 + 攻守对峙牌 + 上浮战果条 + 易主脉冲）、「来攻」预警角标与沿原路折返的残部回撤，`main.js` 把战果转成播报队列；特效是纯视图态队列，不入 `GameState`，玩家与 AI 的仗走同一套表现
 - **围城是状态、不是特效**：抵达按战力比三档派发（阈值与逐日损耗全在 `CFG.SIEGE`），不克则 `army.phase='siege'` + `city.siege{since, wallLeft, guard0, riot}` 留驻；每日结算链扩为 11 步，围城结算排在**行军推进之后**，所以当日抵达的援军先并入驻军再算战力比；五态终局（破城 / 开降 / 力竭 / 援至 / 期满）复用单日战的 `captureCity` / `repelCity`——开降只多传一个 `via='surrender'`，易主、回撤、里程碑、存档触发一律同源；生变与争城互耗同样写在同一条 `siegeDailyCost` / `applyRiot` 里，AI 的 `Military.reliefOutlook` 也调它，所以"预判能不能解围"和"实际解不解得开"是同一套算术；地图围城层每帧从状态派生绘制、不进特效队列，读档即重现；出兵面板预判走 `Military.assaultOutlook`，与抵达结算共用同一个 `defenseOf`
 - **外交只派生不记账**：关系矩阵与停战到期日写在 `factions[]`（`relations`/`truces`/`aiFocus`），交兵/停战/同盟三态在读取时由 `Diplomacy.statusOf` 派生，因此**状态版本仍为 v5**（旧档由 `restoreState` 补开局基线后可续玩）、**每日结算链一步不加**；五种对外动作与面板按钮清单同源（`availableActions`），夺城与挖角的关系惩罚收在 `onCapture`/`onPoach` 两个钩子，军事层与人才层不再自行写关系
 - **固定结算顺序**：日 +1 → 经济产出（含事件系数）→ 防御到期 → 政令点 → 旬事件 → AI → 行军 → 围城逐日结算（含生变与五态终局）→ 胜负判定（含自动存档）→ 里程碑扫描 → 事件广播；整条链随暂停一起冻结

@@ -279,14 +279,14 @@ CORRIDOR.forEach(function (c) {
 
 // ---------------------------------------------------------------- 断言
 section('断言 · 决策层与界面层复用同一路网');
-var protoSrc = fs.readFileSync(path.join(__dirname, '..', 'js/prototype.js'), 'utf8');
+var mainSrc = fs.readFileSync(path.join(__dirname, '..', 'js/main.js'), 'utf8');
 var aiSrc = fs.readFileSync(path.join(__dirname, '..', 'js/systems/ai.js'), 'utf8');
 var uiSrc = fs.readFileSync(path.join(__dirname, '..', 'js/view-ui.js'), 'utf8');
 ok('AI 扩张目标取自军事层可达集 attackOptions（Wave 6 起断言指向 systems/ai.js）',
   /MIL\.attackOptions\(state, self\.id\)/.test(aiSrc));
 ok('AI 扩张不再按城池一跳 neighbors 取目标（夺关后打不到关后城的根因）',
-  aiSrc.indexOf('srcDef.neighbors') < 0 && protoSrc.indexOf('srcDef.neighbors') < 0,
-  (aiSrc.indexOf('srcDef.neighbors') >= 0 || protoSrc.indexOf('srcDef.neighbors') >= 0) ? '仍在用' : '已移除');
+  aiSrc.indexOf('srcDef.neighbors') < 0 && mainSrc.indexOf('srcDef.neighbors') < 0,
+  (aiSrc.indexOf('srcDef.neighbors') >= 0 || mainSrc.indexOf('srcDef.neighbors') >= 0) ? '仍在用' : '已移除');
 ok('AI 驰援出发节点走军事层 sourcesTo（不再只扫邻城）',
   /MIL\.sourcesTo\(state, def\.id, self\.id\)/.test(aiSrc));
 ok('出兵面板的反向出发节点复用军事层 sourcesTo（不另建遍历）',

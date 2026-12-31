@@ -229,7 +229,7 @@ V.dayLimit = oldLimit;
 // ---------------------------------------------------------------- 6. 开局节奏（防回退）
 section('6. 开局即流动 / AI 行动面（2026-12-14 体感修订）');
 var fs = require('fs');
-var protoSrc = fs.readFileSync(require('path').join(__dirname, '..', 'js', 'prototype.js'), 'utf8');
+var mainSrc = fs.readFileSync(require('path').join(__dirname, '..', 'js', 'main.js'), 'utf8');
 var aiSrc = fs.readFileSync(require('path').join(__dirname, '..', 'js', 'systems', 'ai.js'), 'utf8');
 eq('开局不暂停：STARTING.paused', CFG.STARTING.paused, false);
 eq('开局速度 1×', CFG.STARTING.speed, 1);
@@ -241,9 +241,9 @@ ok('AI 无硬编码势力名单（选谁玩家其余两家自动行动）', CFG.
 ok('AI.tick 遍历 state.factions（Wave 6 起 aiTick 抽入 systems/ai.js）',
   /function\s+tick\(state\)[\s\S]{0,400}state\.factions\.forEach/.test(aiSrc));
 ok('AI.tick 按 isPlayer 跳过玩家', /function\s+tick\(state\)[\s\S]{0,400}if\s*\(\s*self\.isPlayer\s*\)\s*return/.test(aiSrc));
-ok('prototype 只留 aiTickHook 转调（AI 决策不再住 prototype）',
-  /function\s+aiTickHook\(\)\s*\{\s*AI\.tick\(GS_STATE\)/.test(protoSrc));
-eq('prototype.js 不再引用 ai.factions', /ai\.factions/.test(protoSrc), false);
+ok('main 只留 aiTickHook 转调（AI 决策不再住装配层）',
+  /function\s+aiTickHook\(\)\s*\{\s*AI\.tick\(GS_STATE\)/.test(mainSrc));
+eq('main.js 不再引用 ai.factions', /ai\.factions/.test(mainSrc), false);
 
 // ---------------------------------------------------------------- 7. 势力旗与图例挂载（防空白方框回退）
 section('7. 结算旗帜 / 帮助图例挂载（像素帧同源）');
@@ -268,12 +268,12 @@ ok('.rs-flag 有确定盒尺寸且像素硬边', /\.rs-flag canvas\s*\{[^}]*widt
 
 // ---------------------------------------------------------------- 8. 信息卡点空白关闭（2026-12-27 #45）
 section('8. 信息卡点空白处默认关闭（点空白轻点收卡）');
-ok('空白轻点清选区并回占位提示', /else if \(view\.selected\) \{[^\n]*\n\s*view\.selected = null;\s*renderCard\(\);/.test(protoSrc));
-ok('清选区联动 selectHooks 收起派生面板', /selectHooks\.forEach\(function \(fn\) \{ fn\(null\); \}\)/.test(protoSrc));
-ok('仅在非拖动轻点时触发（drag.moved 守卫在前）', /if \(drag && !drag\.moved\) \{[\s\S]{0,900}fn\(null\);/.test(protoSrc));
-ok('无选区时空点不做多余渲染', /else if \(view\.selected\)/.test(protoSrc));
-ok('命中节点仍走开卡分支（node 分支在前）', /if \(node\) \{\s*view\.selected = node; renderCard\(\);/.test(protoSrc));
-ok('空白轻点收起整个悬浮面板（与右上角 × 同口径）', /fn\(null\);[\s\S]{0,200}cardWrap\.classList\.remove\('open'\)/.test(protoSrc));
+ok('空白轻点清选区并回占位提示', /else if \(view\.selected\) \{[^\n]*\n\s*view\.selected = null;\s*renderCard\(\);/.test(mainSrc));
+ok('清选区联动 selectHooks 收起派生面板', /selectHooks\.forEach\(function \(fn\) \{ fn\(null\); \}\)/.test(mainSrc));
+ok('仅在非拖动轻点时触发（drag.moved 守卫在前）', /if \(drag && !drag\.moved\) \{[\s\S]{0,900}fn\(null\);/.test(mainSrc));
+ok('无选区时空点不做多余渲染', /else if \(view\.selected\)/.test(mainSrc));
+ok('命中节点仍走开卡分支（node 分支在前）', /if \(node\) \{\s*view\.selected = node; renderCard\(\);/.test(mainSrc));
+ok('空白轻点收起整个悬浮面板（与右上角 × 同口径）', /fn\(null\);[\s\S]{0,200}cardWrap\.classList\.remove\('open'\)/.test(mainSrc));
 ok('initFloat 开卡只响应非空选区（null 不再把面板钉住）', /setSelectHook\(function\(n\)\{if\(n\)open\(\);\}\)/.test(helpSrc));
 
 // ---------------------------------------------------------------- 汇总
