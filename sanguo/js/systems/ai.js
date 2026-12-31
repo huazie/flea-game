@@ -304,6 +304,9 @@
         var rr = CMD.issue('attack', { cityId: relief.donorId, toId: relief.def.id, troops: relief.send }, self.id);
         if (rr.ok) pushLog(state, '第 ' + day + ' 日 · ' + fn + '·' + MIL.nodeName(relief.donorId) + ' 出兵 ' +
           fmt(relief.send) + ' 驰援被围的 ' + relief.def.name + '（' + relief.arrive + ' 日可至，预计压退围军）');
+        // #56 兵源补偿：防守态此前零征兵，被围守军逐日折损只能干耗（模拟实测长期防守的魏 30 日掉 25%+）；
+        // 解围出手的同时就地补员，围城之外的驻军厚城优先。
+        aiRecruitCities(state, self, mine, 1, day, fn, true);
         self.aiCooldown = day + cd(state, ai.reliefCooldown);   // 解围调援比常规出兵更急，冷却更短
         return;
       }
@@ -330,6 +333,8 @@
       }
       pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 无力压退 ' + hold.name + ' 城下之围，' +
         (heldTier ? '就地' + heldTier + '设防拖住相持' : '兵金两缺，闭城自守'));
+      // #56 兵源补偿：相持期守军逐日折损，就地补员拖消耗战（同样避围城征兵）
+      aiRecruitCities(state, self, mine, 1, day, fn, true);
       self.aiCooldown = day + cd(state, ai.reliefCooldown);
       return;
     }
@@ -351,7 +356,47 @@
     if (!acted) {
       pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 边境吃紧，然兵金两缺，暂取守势');
     }
+    // #56 兵源补偿：压境设防期同样补员（防守态不再是纯耗兵）
+    aiRecruitCities(state, self, mine, 1, day, fn, true);
     self.aiCooldown = day + cd(state, ai.reliefCooldown);
+  }
+
+  /**
+   * 征兵一步（#56 兵源补偿，发展期与扩张/决战期共用）：
+   * 配置量起征；金粮撑不起整单时自动降到可负担额（AI 不像玩家会自己调小数目，
+   * 不降档就整单被拒、白耗一轮冷却）；单次上限仍由 Economy.recruit 校验兜底。
+   * 返回 Command 结果（征不起成建制队伍返回 null，不占出手名额）。
+   */
+  function aiRecruit(state, self, city, day, fn) {
+    var ai = CFG.AI, REC = CFG.ECONOMY.recruit;
+    var want = ai.recruitMin + Math.floor(Math.random() * ai.recruitSpan);
+    // 金粮可负担额打 8 折留余量（别把势力金库/城仓征到见底，留出后续出兵粮耗）
+    var afford = Math.floor(Math.min(self.gold / REC.goldPerTroop, city.food / REC.foodPerTroop) * 0.8);
+    var cap = REC.baseMax + (global.Economy ? Economy.buildingLevel(city, '兵舍') : 0) * REC.barracksBonus;
+    var amount = Math.min(want, afford, cap);
+    if (amount < CFG.MILITARY.minTroops) return null;
+    var r = CMD.issue('recruit', { cityId: city.id, amount: amount }, self.id);
+    if (r.ok) pushLog(state, '第 ' + day + ' 日 · ' + fn + '·' + GD.cityById(city.id).name + ' ' + r.msg);
+    return r;
+  }
+
+  /**
+   * 一次行动补员 n 城（#56 兵源补偿）：驻军最厚的 n 座各征一次，发展/扩张/防守三态共用。
+   * excludeBesieged 时跳过被围城（围城之下守军逐日折损，征进去也白耗，且道义上征不进去）。
+   */
+  function aiRecruitCities(state, self, mine, n, day, fn, excludeBesieged) {
+    var used = {};
+    for (var i = 0; i < n; i++) {
+      var target = null;
+      for (var j = 0; j < mine.length; j++) {
+        var c = GS.cityById(mine[j].id);
+        if (used[c.id] || (excludeBesieged && c.siege)) continue;
+        if (!target || c.troops > target.troops) target = c;
+      }
+      if (!target) break;
+      used[target.id] = true;
+      aiRecruit(state, self, target, day, fn);
+    }
   }
 
   /**
@@ -384,17 +429,21 @@
       var phase = mine.length <= ai.phaseDecisiveMax ? '决战' : (mine.length <= ai.phaseExpandMax ? '扩张' : '发展');
       self.aiPhase = phase;
       if (phase === '发展') {
-        // 发展期：征兵 + 寻访在野将（滞留地在自家者优先），全部走 Command.issue 与玩家同校验
+        // 发展期：征兵 + 寻访在野将（滞留地在自家者优先），全部走 Command.issue 与玩家同校验。
+        // #56 兵源补偿：单城单次上限有限（baseMax 12000），大势力（魏 9 城）一轮只征一城补不上
+        // 互攻战损（模拟实测 30 日 ×0.70），改为驻军最厚的两城各征一次，城数不足两城时退化为单城。
         var TL = global.Talent;
-        var def = mine[Math.floor(Math.random() * mine.length)];
-        var amount = ai.recruitMin + Math.floor(Math.random() * ai.recruitSpan);
-        var r = CMD.issue('recruit', { cityId: def.id, amount: amount }, self.id);
-        if (r.ok) pushLog(state, '第 ' + day + ' 日 · ' + fn + '·' + def.name + ' ' + r.msg);
+        // #56 兵源补偿：单城单次上限有限（baseMax 12000），大势力（魏 9 城）一轮只征一城补不上
+        // 互攻战损（模拟实测 30 日 ×0.70），改为驻军最厚的两城各征一次，城数不足两城时退化为单城。
+        aiRecruitCities(state, self, mine, 2, day, fn, false);
         aiUseTalent(state, self, mine, day, fn, TL);
         self.aiCooldown = day + cd(state, ai.recruitCooldownMin + Math.floor(Math.random() * ai.recruitCooldownSpan));
       } else {
         // 扩张/决战：加权评分选目标（收益 − 风险，邦交打折）；无目标或全不过线进冷却，绝不硬打盟约
         var pick = planAttack(state, self, phase);
+        // #56 兵源补偿：扩张/决战期同样要补员——此前只有发展期征兵，蜀吴开局 ≤7 城永远扩张，
+        // 30 日零征兵、兵力只出不入，模拟对照实测三家兵力 30 日掉 24%~33%。选驻军最厚的城补员。
+        aiRecruitCities(state, self, mine, 1, day, fn, false);
         if (!pick) {
           if (phase === '决战') pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 集中兵力，伺机决战（' + mine.length + ' 城）');
           self.aiCooldown = day + cd(state, ai.noTargetCooldown);

@@ -187,46 +187,9 @@
   }
 
   // ---------- 日结算系统（挂到 Clock.settleDay，纯逻辑 + 事件） ----------
-  // 持续产出：每城按建筑给所属势力（演示用固定系数），从 GS 取动态归属/建筑
+  // 持续产出：实现抽至 systems/economy.js（§3.20 单点，main 与模拟脚本 tools/sim-balance.js 同源），本层只刷 DOM
   function settleEconomy() {
-    var day = GS_STATE.clock.day;
-    var prod = CFG.PRODUCTION;
-    GD.CITY_DEFS.forEach(function (def) {
-      var city = GS.cityById(def.id);
-      var g = prod.baseGold, f = prod.baseFood;    // 基础产出（来自配置）
-      city.buildings.forEach(function (b) {
-        var t = b.type || b;                      // 兼容旧字符串/新 {type,level}
-        if (prod.buildingGold[t]) g += prod.buildingGold[t];
-        if (prod.buildingFood[t]) f += prod.buildingFood[t];
-      });
-      if (def.big) { g = Math.round(g * prod.bigCityMult); f = Math.round(f * prod.bigCityMult); }
-      // Wave 1：税额系数 + 开发度加成（未设置则保持 1.0 基线，兼容 Wave 0 数值）
-      if (window.Economy) {
-        g = Math.round(g * window.Economy.taxFactor(city));
-        g = Math.round(g * (1 + (city.commerce || 0) / prod.commerceDivisor));
-        f = Math.round(f * (1 + (city.agriculture || 0) / prod.agricultureDivisor));
-      }
-      // Wave 5 旬事件：只按 city.mods 调产出系数（带到期日），不改粮/金/兵底数
-      if (global.Events) {
-        g = Math.round(g * global.Events.factor(city, 'gold', day));
-        f = Math.round(f * global.Events.factor(city, 'food', day));
-      }
-      // Wave 3 子批②：太守政治加成（未任命太守 → 倍率 1，产出保持 Wave 0~5 基线）
-      if (window.Economy && window.Economy.politicsMult) {
-        g = Math.round(g * window.Economy.politicsMult(city, 'gold'));
-        f = Math.round(f * window.Economy.politicsMult(city, 'food'));
-      }
-      // Wave 6 步骤③：内政系科技产出倍率（tech.js 缺席 → 恒 1，产出退回基线）
-      if (global.Tech) {
-        var tm = global.Tech.govMult(GS_STATE, city.owner);
-        g = Math.round(g * tm);
-        f = Math.round(f * tm);
-      }
-      city.food += f;
-      var fac = GS.factionById(city.owner);
-      if (fac) fac.gold += g;
-    });
-    GS.emit('faction:changed', null);
+    Economy.settleEconomy(GS_STATE);
     renderTopbar();                              // 资源显示每日刷新（内政/AI 易主另有事件订阅即时刷新）
     renderClock();
   }

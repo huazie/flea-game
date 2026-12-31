@@ -318,8 +318,9 @@ var m0 = MIL.defenseOf(shuCity, s.clock.day, 1).mult;
 s.tech.shu.war = 2;
 var m2 = MIL.defenseOf(shuCity, s.clock.day, 1).mult;
 eq('守方 mult 随军事系科技 ×(1 + 2×warStep)', Math.round(m2 / m0 * 100) / 100, 1 + 2 * T.warStep);
-// 接线断言
-ok('settleEconomy 接入内政系倍率', /Tech\.govMult\(GS_STATE,\s*city\.owner\)/.test(mainSrc));
+// 接线断言（§3.20/#56：settleEconomy 抽入 systems/economy.js，main 与模拟脚本同源）
+var ecoSrc = src('js/systems/economy.js');
+ok('settleEconomy 接入内政系倍率', /global\.Tech\) \{\s*var tm = global\.Tech\.govMult\(s,\s*city\.owner\)/.test(ecoSrc));
 ok('Clock 挂 techTick 且为第 11 步', /techTick:\s*techTickHook/.test(mainSrc) &&
   /hooks\.techTick\)\s*hooks\.techTick\(s\);\s*\/\/ 11\./.test(src('js/clock.js')));
 ok('military 攻守两侧均吃 techWarMult', (src('js/systems/military.js').match(/techWarMult\(/g) || []).length >= 3);

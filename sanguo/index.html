@@ -2103,8 +2103,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     initCooldownMin: 1,        // 开局冷却 1 + rand(3)：第 1~3 日即有 AI 行动，1× 下开局就看得见事发生
     initCooldownSpan: 3,
     noCityCooldown: 20,
-    recruitMin: 800,           // 征兵量 800 + rand(1200)
-    recruitSpan: 1200,
+    recruitMin: 9000,          // 征兵量 9000 + rand(9000)，单次上限仍由 ECONOMY.recruit 兜底（#56 兵源补偿：原 800+1200 与互攻战损差两个量级，30 日模拟实测三家兵力掉 24%~33%）
+    recruitSpan: 9000,
     recruitCooldownMin: 8,     // 发展期冷却 8 + rand(6)
     recruitCooldownSpan: 6,
     noTargetCooldown: 10,      // 扩张无目标冷却
@@ -2948,7 +2948,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 
 /**
  * 三分天下 · 像素三国策略 数据层
- * 22 个决策节点（18 城 + 4 关隘）分布在 18×12 瓦片大陆上；地形/道路确定性生成。
+ * 23 个决策节点（19 城 = 三家 18 + 中立襄平，另 4 关隘）分布在 18×12 瓦片大陆上；地形/道路确定性生成。
  * 每城辖区（城池+农+商 3 格）在大地图上以「连片领土色块」呈现，决策单元仍是城池节点。
  * 坐标单位：瓦片（gx 0..17, gy 0..11），渲染乘 TILE_PX。
  *
@@ -3760,6 +3760,51 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     return (rate / CFG.STARTING.taxBaseRate) * (prod.taxFactorMoraleFloor + morale / 100 * prod.taxFactorMoraleWeight);
   }
 
+  /**
+   * 每日经济结算（Clock 第 2 步，Wave 6 §3.20 从 main.js 抽出单点）：
+   * 持续产出 = 每城按建筑给所属势力（粮入城、金入势力库），叠加
+   * 税额系数 + 开发度 + 旬事件系数 + 太守政治 + 内政系科技倍率。
+   * main.js 与模拟脚本（tools/sim-balance.js）共用本实现，不各写一份。
+   */
+  function settleEconomy(state) {
+    var s = state || GS.getState();
+    var day = s.clock.day;
+    var prod = CFG.PRODUCTION;
+    var GD = global.GameData;
+    GD.CITY_DEFS.forEach(function (def) {
+      var city = GS.cityById(def.id);
+      var g = prod.baseGold, f = prod.baseFood;    // 基础产出（来自配置）
+      city.buildings.forEach(function (b) {
+        var t = b.type || b;                      // 兼容旧字符串/新 {type,level}
+        if (prod.buildingGold[t]) g += prod.buildingGold[t];
+        if (prod.buildingFood[t]) f += prod.buildingFood[t];
+      });
+      if (def.big) { g = Math.round(g * prod.bigCityMult); f = Math.round(f * prod.bigCityMult); }
+      // Wave 1：税额系数 + 开发度加成（未设置则保持 1.0 基线，兼容 Wave 0 数值）
+      g = Math.round(g * taxFactor(city));
+      g = Math.round(g * (1 + (city.commerce || 0) / prod.commerceDivisor));
+      f = Math.round(f * (1 + (city.agriculture || 0) / prod.agricultureDivisor));
+      // Wave 5 旬事件：只按 city.mods 调产出系数（带到期日），不改粮/金/兵底数
+      if (global.Events) {
+        g = Math.round(g * global.Events.factor(city, 'gold', day));
+        f = Math.round(f * global.Events.factor(city, 'food', day));
+      }
+      // Wave 3 子批②：太守政治加成（未任命太守 → 倍率 1，产出保持 Wave 0~5 基线）
+      g = Math.round(g * politicsMult(city, 'gold'));
+      f = Math.round(f * politicsMult(city, 'food'));
+      // Wave 6 步骤③：内政系科技产出倍率（tech.js 缺席 → 恒 1，产出退回基线）
+      if (global.Tech) {
+        var tm = global.Tech.govMult(s, city.owner);
+        g = Math.round(g * tm);
+        f = Math.round(f * tm);
+      }
+      city.food += f;
+      var fac = GS.factionById(city.owner);
+      if (fac) fac.gold += g;
+    });
+    GS.emit('faction:changed', null);
+  }
+
   // ---------- 注册到 Command 统一入口 ----------
   CMD.register('tax', tax);
   CMD.register('develop', develop);
@@ -3769,6 +3814,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   global.Economy = {
     PARAMS: PARAMS,
     tax: tax, develop: develop, build: build, recruit: recruit,
+    settleEconomy: settleEconomy,    // Clock 第 2 步每日结算（main 与模拟脚本同源）
     taxFactor: taxFactor,
     politicsMult: politicsMult,      // 太守政治 → 金/粮产出倍率（面板与 settleEconomy 同一式）
     developMult: developMult,        // 太守政治 → 开发增益倍率
@@ -6582,6 +6628,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         var rr = CMD.issue('attack', { cityId: relief.donorId, toId: relief.def.id, troops: relief.send }, self.id);
         if (rr.ok) pushLog(state, '第 ' + day + ' 日 · ' + fn + '·' + MIL.nodeName(relief.donorId) + ' 出兵 ' +
           fmt(relief.send) + ' 驰援被围的 ' + relief.def.name + '（' + relief.arrive + ' 日可至，预计压退围军）');
+        // #56 兵源补偿：防守态此前零征兵，被围守军逐日折损只能干耗（模拟实测长期防守的魏 30 日掉 25%+）；
+        // 解围出手的同时就地补员，围城之外的驻军厚城优先。
+        aiRecruitCities(state, self, mine, 1, day, fn, true);
         self.aiCooldown = day + cd(state, ai.reliefCooldown);   // 解围调援比常规出兵更急，冷却更短
         return;
       }
@@ -6608,6 +6657,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       }
       pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 无力压退 ' + hold.name + ' 城下之围，' +
         (heldTier ? '就地' + heldTier + '设防拖住相持' : '兵金两缺，闭城自守'));
+      // #56 兵源补偿：相持期守军逐日折损，就地补员拖消耗战（同样避围城征兵）
+      aiRecruitCities(state, self, mine, 1, day, fn, true);
       self.aiCooldown = day + cd(state, ai.reliefCooldown);
       return;
     }
@@ -6629,7 +6680,47 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (!acted) {
       pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 边境吃紧，然兵金两缺，暂取守势');
     }
+    // #56 兵源补偿：压境设防期同样补员（防守态不再是纯耗兵）
+    aiRecruitCities(state, self, mine, 1, day, fn, true);
     self.aiCooldown = day + cd(state, ai.reliefCooldown);
+  }
+
+  /**
+   * 征兵一步（#56 兵源补偿，发展期与扩张/决战期共用）：
+   * 配置量起征；金粮撑不起整单时自动降到可负担额（AI 不像玩家会自己调小数目，
+   * 不降档就整单被拒、白耗一轮冷却）；单次上限仍由 Economy.recruit 校验兜底。
+   * 返回 Command 结果（征不起成建制队伍返回 null，不占出手名额）。
+   */
+  function aiRecruit(state, self, city, day, fn) {
+    var ai = CFG.AI, REC = CFG.ECONOMY.recruit;
+    var want = ai.recruitMin + Math.floor(Math.random() * ai.recruitSpan);
+    // 金粮可负担额打 8 折留余量（别把势力金库/城仓征到见底，留出后续出兵粮耗）
+    var afford = Math.floor(Math.min(self.gold / REC.goldPerTroop, city.food / REC.foodPerTroop) * 0.8);
+    var cap = REC.baseMax + (global.Economy ? Economy.buildingLevel(city, '兵舍') : 0) * REC.barracksBonus;
+    var amount = Math.min(want, afford, cap);
+    if (amount < CFG.MILITARY.minTroops) return null;
+    var r = CMD.issue('recruit', { cityId: city.id, amount: amount }, self.id);
+    if (r.ok) pushLog(state, '第 ' + day + ' 日 · ' + fn + '·' + GD.cityById(city.id).name + ' ' + r.msg);
+    return r;
+  }
+
+  /**
+   * 一次行动补员 n 城（#56 兵源补偿）：驻军最厚的 n 座各征一次，发展/扩张/防守三态共用。
+   * excludeBesieged 时跳过被围城（围城之下守军逐日折损，征进去也白耗，且道义上征不进去）。
+   */
+  function aiRecruitCities(state, self, mine, n, day, fn, excludeBesieged) {
+    var used = {};
+    for (var i = 0; i < n; i++) {
+      var target = null;
+      for (var j = 0; j < mine.length; j++) {
+        var c = GS.cityById(mine[j].id);
+        if (used[c.id] || (excludeBesieged && c.siege)) continue;
+        if (!target || c.troops > target.troops) target = c;
+      }
+      if (!target) break;
+      used[target.id] = true;
+      aiRecruit(state, self, target, day, fn);
+    }
   }
 
   /**
@@ -6662,17 +6753,21 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       var phase = mine.length <= ai.phaseDecisiveMax ? '决战' : (mine.length <= ai.phaseExpandMax ? '扩张' : '发展');
       self.aiPhase = phase;
       if (phase === '发展') {
-        // 发展期：征兵 + 寻访在野将（滞留地在自家者优先），全部走 Command.issue 与玩家同校验
+        // 发展期：征兵 + 寻访在野将（滞留地在自家者优先），全部走 Command.issue 与玩家同校验。
+        // #56 兵源补偿：单城单次上限有限（baseMax 12000），大势力（魏 9 城）一轮只征一城补不上
+        // 互攻战损（模拟实测 30 日 ×0.70），改为驻军最厚的两城各征一次，城数不足两城时退化为单城。
         var TL = global.Talent;
-        var def = mine[Math.floor(Math.random() * mine.length)];
-        var amount = ai.recruitMin + Math.floor(Math.random() * ai.recruitSpan);
-        var r = CMD.issue('recruit', { cityId: def.id, amount: amount }, self.id);
-        if (r.ok) pushLog(state, '第 ' + day + ' 日 · ' + fn + '·' + def.name + ' ' + r.msg);
+        // #56 兵源补偿：单城单次上限有限（baseMax 12000），大势力（魏 9 城）一轮只征一城补不上
+        // 互攻战损（模拟实测 30 日 ×0.70），改为驻军最厚的两城各征一次，城数不足两城时退化为单城。
+        aiRecruitCities(state, self, mine, 2, day, fn, false);
         aiUseTalent(state, self, mine, day, fn, TL);
         self.aiCooldown = day + cd(state, ai.recruitCooldownMin + Math.floor(Math.random() * ai.recruitCooldownSpan));
       } else {
         // 扩张/决战：加权评分选目标（收益 − 风险，邦交打折）；无目标或全不过线进冷却，绝不硬打盟约
         var pick = planAttack(state, self, phase);
+        // #56 兵源补偿：扩张/决战期同样要补员——此前只有发展期征兵，蜀吴开局 ≤7 城永远扩张，
+        // 30 日零征兵、兵力只出不入，模拟对照实测三家兵力 30 日掉 24%~33%。选驻军最厚的城补员。
+        aiRecruitCities(state, self, mine, 1, day, fn, false);
         if (!pick) {
           if (phase === '决战') pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 集中兵力，伺机决战（' + mine.length + ' 城）');
           self.aiCooldown = day + cd(state, ai.noTargetCooldown);
@@ -7965,46 +8060,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   }
 
   // ---------- 日结算系统（挂到 Clock.settleDay，纯逻辑 + 事件） ----------
-  // 持续产出：每城按建筑给所属势力（演示用固定系数），从 GS 取动态归属/建筑
+  // 持续产出：实现抽至 systems/economy.js（§3.20 单点，main 与模拟脚本 tools/sim-balance.js 同源），本层只刷 DOM
   function settleEconomy() {
-    var day = GS_STATE.clock.day;
-    var prod = CFG.PRODUCTION;
-    GD.CITY_DEFS.forEach(function (def) {
-      var city = GS.cityById(def.id);
-      var g = prod.baseGold, f = prod.baseFood;    // 基础产出（来自配置）
-      city.buildings.forEach(function (b) {
-        var t = b.type || b;                      // 兼容旧字符串/新 {type,level}
-        if (prod.buildingGold[t]) g += prod.buildingGold[t];
-        if (prod.buildingFood[t]) f += prod.buildingFood[t];
-      });
-      if (def.big) { g = Math.round(g * prod.bigCityMult); f = Math.round(f * prod.bigCityMult); }
-      // Wave 1：税额系数 + 开发度加成（未设置则保持 1.0 基线，兼容 Wave 0 数值）
-      if (window.Economy) {
-        g = Math.round(g * window.Economy.taxFactor(city));
-        g = Math.round(g * (1 + (city.commerce || 0) / prod.commerceDivisor));
-        f = Math.round(f * (1 + (city.agriculture || 0) / prod.agricultureDivisor));
-      }
-      // Wave 5 旬事件：只按 city.mods 调产出系数（带到期日），不改粮/金/兵底数
-      if (global.Events) {
-        g = Math.round(g * global.Events.factor(city, 'gold', day));
-        f = Math.round(f * global.Events.factor(city, 'food', day));
-      }
-      // Wave 3 子批②：太守政治加成（未任命太守 → 倍率 1，产出保持 Wave 0~5 基线）
-      if (window.Economy && window.Economy.politicsMult) {
-        g = Math.round(g * window.Economy.politicsMult(city, 'gold'));
-        f = Math.round(f * window.Economy.politicsMult(city, 'food'));
-      }
-      // Wave 6 步骤③：内政系科技产出倍率（tech.js 缺席 → 恒 1，产出退回基线）
-      if (global.Tech) {
-        var tm = global.Tech.govMult(GS_STATE, city.owner);
-        g = Math.round(g * tm);
-        f = Math.round(f * tm);
-      }
-      city.food += f;
-      var fac = GS.factionById(city.owner);
-      if (fac) fac.gold += g;
-    });
-    GS.emit('faction:changed', null);
+    Economy.settleEconomy(GS_STATE);
     renderTopbar();                              // 资源显示每日刷新（内政/AI 易主另有事件订阅即时刷新）
     renderClock();
   }

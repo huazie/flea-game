@@ -531,8 +531,8 @@
     initCooldownMin: 1,        // 开局冷却 1 + rand(3)：第 1~3 日即有 AI 行动，1× 下开局就看得见事发生
     initCooldownSpan: 3,
     noCityCooldown: 20,
-    recruitMin: 800,           // 征兵量 800 + rand(1200)
-    recruitSpan: 1200,
+    recruitMin: 9000,          // 征兵量 9000 + rand(9000)，单次上限仍由 ECONOMY.recruit 兜底（#56 兵源补偿：原 800+1200 与互攻战损差两个量级，30 日模拟实测三家兵力掉 24%~33%）
+    recruitSpan: 9000,
     recruitCooldownMin: 8,     // 发展期冷却 8 + rand(6)
     recruitCooldownSpan: 6,
     noTargetCooldown: 10,      // 扩张无目标冷却

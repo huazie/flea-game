@@ -150,6 +150,51 @@
     return (rate / CFG.STARTING.taxBaseRate) * (prod.taxFactorMoraleFloor + morale / 100 * prod.taxFactorMoraleWeight);
   }
 
+  /**
+   * 每日经济结算（Clock 第 2 步，Wave 6 §3.20 从 main.js 抽出单点）：
+   * 持续产出 = 每城按建筑给所属势力（粮入城、金入势力库），叠加
+   * 税额系数 + 开发度 + 旬事件系数 + 太守政治 + 内政系科技倍率。
+   * main.js 与模拟脚本（tools/sim-balance.js）共用本实现，不各写一份。
+   */
+  function settleEconomy(state) {
+    var s = state || GS.getState();
+    var day = s.clock.day;
+    var prod = CFG.PRODUCTION;
+    var GD = global.GameData;
+    GD.CITY_DEFS.forEach(function (def) {
+      var city = GS.cityById(def.id);
+      var g = prod.baseGold, f = prod.baseFood;    // 基础产出（来自配置）
+      city.buildings.forEach(function (b) {
+        var t = b.type || b;                      // 兼容旧字符串/新 {type,level}
+        if (prod.buildingGold[t]) g += prod.buildingGold[t];
+        if (prod.buildingFood[t]) f += prod.buildingFood[t];
+      });
+      if (def.big) { g = Math.round(g * prod.bigCityMult); f = Math.round(f * prod.bigCityMult); }
+      // Wave 1：税额系数 + 开发度加成（未设置则保持 1.0 基线，兼容 Wave 0 数值）
+      g = Math.round(g * taxFactor(city));
+      g = Math.round(g * (1 + (city.commerce || 0) / prod.commerceDivisor));
+      f = Math.round(f * (1 + (city.agriculture || 0) / prod.agricultureDivisor));
+      // Wave 5 旬事件：只按 city.mods 调产出系数（带到期日），不改粮/金/兵底数
+      if (global.Events) {
+        g = Math.round(g * global.Events.factor(city, 'gold', day));
+        f = Math.round(f * global.Events.factor(city, 'food', day));
+      }
+      // Wave 3 子批②：太守政治加成（未任命太守 → 倍率 1，产出保持 Wave 0~5 基线）
+      g = Math.round(g * politicsMult(city, 'gold'));
+      f = Math.round(f * politicsMult(city, 'food'));
+      // Wave 6 步骤③：内政系科技产出倍率（tech.js 缺席 → 恒 1，产出退回基线）
+      if (global.Tech) {
+        var tm = global.Tech.govMult(s, city.owner);
+        g = Math.round(g * tm);
+        f = Math.round(f * tm);
+      }
+      city.food += f;
+      var fac = GS.factionById(city.owner);
+      if (fac) fac.gold += g;
+    });
+    GS.emit('faction:changed', null);
+  }
+
   // ---------- 注册到 Command 统一入口 ----------
   CMD.register('tax', tax);
   CMD.register('develop', develop);
@@ -159,6 +204,7 @@
   global.Economy = {
     PARAMS: PARAMS,
     tax: tax, develop: develop, build: build, recruit: recruit,
+    settleEconomy: settleEconomy,    // Clock 第 2 步每日结算（main 与模拟脚本同源）
     taxFactor: taxFactor,
     politicsMult: politicsMult,      // 太守政治 → 金/粮产出倍率（面板与 settleEconomy 同一式）
     developMult: developMult,        // 太守政治 → 开发增益倍率
