@@ -4,13 +4,13 @@
   <img src="../assets/images/cs.svg" alt="Counter Assault" width="200">
 </p>
 
-A zero-dependency browser tactical shooter: hand-written perspective projection on Canvas 2D, with one-key first/third-person switching over a shared scene and a shared hitscan ray. Clear three waves; win through cover and precise aiming.
+A zero-dependency browser tactical shooter: a hand-written WebGL batch renderer with automatic Canvas 2D fallback, one-key first/third-person switching over a shared scene and a shared hitscan ray, five weapons plus grenades, A* tactical AI, 3 maps × 3 modes. Win through cover, resource management and precise aiming.
 
 [中文说明/Chinese Documentation](README.md)
 
 ## 🎮 About the Game
 
-Clear waves of local AI bots in a single map built from axis-aligned boxes. There is no WebGL, no texture pack and no 3D engine — everything is flat color polygons drawn with a hand-written perspective projection and the painter's algorithm. Hits are resolved by an instant ray (walls first, then bots); there are no travelling projectiles. FPS and TPS differ only in camera position and the visibility of your own model: FOV, damage, spread and the ray itself are identical, so switching views is an observation tool, not a power switch.
+Clear waves of tactical AI bots in maps built from axis-aligned boxes. Rendering is a hand-written WebGL batch backend (one draw call per frame, no engine, no texture packs); when WebGL is unavailable it falls back to a hand-written Canvas 2D perspective projection with the painter's algorithm. Hits are resolved by an instant ray (walls first, then bots); there are no travelling projectiles. FPS and TPS differ only in camera position and the visibility of your own model: FOV, damage, spread and the ray itself are identical, so switching views is an observation tool, not a power switch.
 
 ## ✨ Features
 
