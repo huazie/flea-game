@@ -150,20 +150,25 @@
             if (cands.length === C.LAYOUT_INNER && connected(cands)) ok = true;
         }
         layoutFallback = !ok;
-        var src = ok ? cands : FALLBACK;
+        /* v3 刀4：固定布局地图（厂区/码头）直接采用其布局；仓库仍走随机/兜底 */
+        var fixedLayout = CS.Maps ? CS.Maps.fixed() : null;
+        var src = fixedLayout || (ok ? cands : FALLBACK);
+        if (fixedLayout) layoutFallback = false;
         for (k = 0; k < C.LAYOUT_INNER; k++) {
             var b = boxes[WALLS.length + k], s = src[k];
             b.minX = s[0] != null ? s[0] : s.minX; b.maxX = s[1] != null ? s[1] : s.maxX;
             b.minZ = s[2] != null ? s[2] : s.minZ; b.maxZ = s[3] != null ? s[3] : s.maxZ;
             b.h = s[4] != null ? s[4] : s.h;
         }
-        /* 随机挑 LAYOUT_COVERS 块为矮掩体：Fisher-Yates 洗牌索引后取前 N */
-        var idx = [], tmp;
-        for (k = 0; k < C.LAYOUT_INNER; k++) idx[k] = k;
-        for (k = idx.length - 1; k > 0; k--) {
-            var j = Math.floor(rnd() * (k + 1)); tmp = idx[k]; idx[k] = idx[j]; idx[j] = tmp;
+        /* 随机挑 LAYOUT_COVERS 块为矮掩体：Fisher-Yates 洗牌索引后取前 N（固定布局自带高度，跳过） */
+        if (!fixedLayout) {
+            var idx = [], tmp;
+            for (k = 0; k < C.LAYOUT_INNER; k++) idx[k] = k;
+            for (k = idx.length - 1; k > 0; k--) {
+                var j = Math.floor(rnd() * (k + 1)); tmp = idx[k]; idx[k] = idx[j]; idx[j] = tmp;
+            }
+            for (k = 0; k < C.LAYOUT_COVERS; k++) boxes[WALLS.length + idx[k]].h = C.COVER_H;
         }
-        for (k = 0; k < C.LAYOUT_COVERS; k++) boxes[WALLS.length + idx[k]].h = C.COVER_H;
         return { seed: layoutSeed, fallback: layoutFallback };
     }
     randomize();   /* 首屏静态画面也需要有效布局 */
