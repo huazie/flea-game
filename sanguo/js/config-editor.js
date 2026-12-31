@@ -511,6 +511,11 @@
   // --- VICTORY ---
   D('VICTORY.dayLimit', '期限判定日', '到第 N 日仍未分胜负时按城池数判定，填 0 为关闭。', { unit: '日' });
   D('VICTORY.totalCities', '全图城池数', '占领全部城池即一统天下，通常等于城池数量。', { unit: '城' });
+  D('VICTORY.tiebreak', '次级指标链', '期限并列居首时依次比较的指标顺序，全并列判玩家落败。');
+  D('VICTORY.tiebreak.$', '次级指标', '其中一个指标键（troops=兵力 / gold=金 / food=粮）。');
+  D('VICTORY.tiebreakNames.troops', '兵力显示名', 'troops 指标在判定文案与帮助层中的显示名。');
+  D('VICTORY.tiebreakNames.gold', '金显示名', 'gold 指标在判定文案与帮助层中的显示名。');
+  D('VICTORY.tiebreakNames.food', '粮显示名', 'food 指标在判定文案与帮助层中的显示名。');
 
   // --- OPS ---
   D('OPS.$.type', '指令编号', '操作栏指令的内部类型，请谨慎修改。', { sel: 'opsType' });

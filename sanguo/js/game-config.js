@@ -596,7 +596,10 @@
   // ---------- VICTORY（胜负判定，Wave 4）----------
   var VICTORY = {
     dayLimit: 365,                      // 第 N 日仍未分胜负则按城池数判定；0 = 关闭该判定
-    totalCities: CITY_DEFS.length       // 全图城池数（占领全部即一统）
+    totalCities: CITY_DEFS.length,      // 全图城池数（占领全部即一统）
+    // 城池数并列居首时的次级指标链（依序比，全并列判玩家落败）；调参面在此，不进配置编辑器
+    tiebreak: ['troops', 'gold', 'food'],
+    tiebreakNames: { troops: '兵力', gold: '金', food: '粮' }
   };
 
   // ---------- SCOUT（侦察指令，情报时效与精度，§3.16）----------

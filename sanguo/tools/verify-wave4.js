@@ -226,6 +226,73 @@ sz.clock.day = 9999;
 eq('dayLimit=0 → 不做限期判定', Victory.evaluate(sz).status, 'playing');
 V.dayLimit = oldLimit;
 
+// 5h 并列居首 → 次级指标链（Wave 4 遗留③：兵力→金→粮，2026-12-31）
+section('5h. 限期并列居首：CFG.VICTORY.tiebreak 次级指标链');
+eq('指标链默认 兵力→金→粮', V.tiebreak.join(','), 'troops,gold,food');
+ok('指标中文名齐备', V.tiebreak.every(function (k) { return V.tiebreakNames[k]; }), JSON.stringify(V.tiebreakNames));
+function seg(st, owner, from, to) {
+  st.cities.forEach(function (c, i) { if (i >= from && i < to) c.owner = owner; });
+}
+function fac(st, id) {
+  var arr = st.factions.filter(function (f) { return f.id === id; });
+  return arr[0];
+}
+/* 5h-1 兵力定胜负：wei/shu 各 9 城并列，shu 驻军更厚 → 玩家落败 */
+var st1 = GS.createInitialState('wei');
+st1.clock.day = V.dayLimit;
+seg(st1, 'wei', 0, 9); seg(st1, 'shu', 9, 18);
+st1.cities.forEach(function (c) { c.troops = c.owner === 'shu' ? 200 : 100; });
+var r1 = Victory.evaluate(st1);
+eq('并列且 AI 兵力更厚 → defeat', r1.status, 'defeat');
+eq('  reason=daylimit', r1.reason, 'daylimit');
+ok('  文案写明按兵力分胜负与胜者', /并列/.test(r1.text) && /按兵力分胜负/.test(r1.text) && /蜀 胜出/.test(r1.text), r1.text);
+/* 5h-2 玩家兵力更厚 → 胜 */
+var st2 = GS.createInitialState('wei');
+st2.clock.day = V.dayLimit;
+seg(st2, 'wei', 0, 9); seg(st2, 'shu', 9, 18);
+st2.cities.forEach(function (c) { c.troops = c.owner === 'wei' ? 300 : 100; });
+var r2 = Victory.evaluate(st2);
+eq('并列且玩家兵力更厚 → victory', r2.status, 'victory');
+ok('  文案写明玩家胜出', /按兵力分胜负/.test(r2.text) && /魏 胜出/.test(r2.text), r2.text);
+/* 5h-3 兵力也并列 → 金 定胜负 */
+var st3 = GS.createInitialState('wei');
+st3.clock.day = V.dayLimit;
+seg(st3, 'wei', 0, 9); seg(st3, 'shu', 9, 18);
+st3.cities.forEach(function (c) { c.troops = 150; });
+fac(st3, 'wei').gold = 100; fac(st3, 'shu').gold = 5000;
+var jt3 = Victory.judgeTiebreak(st3, [fac(st3, 'wei'), fac(st3, 'shu')]);
+eq('兵力并列时落到金', jt3.level, '金');
+eq('  金多者胜出', jt3.winner.id, 'shu');
+var r3 = Victory.evaluate(st3);
+eq('  全链判定 → defeat', r3.status, 'defeat');
+ok('  文案写明按金分胜负', /按金分胜负/.test(r3.text) && /蜀 胜出/.test(r3.text), r3.text);
+/* 5h-4 三项全并列 → 判玩家落败（保守口径） */
+var st4 = GS.createInitialState('wei');
+st4.clock.day = V.dayLimit;
+seg(st4, 'wei', 0, 9); seg(st4, 'shu', 9, 18);
+st4.cities.forEach(function (c) { c.troops = 150; });
+fac(st4, 'wei').gold = fac(st4, 'shu').gold = 2000;
+fac(st4, 'wei').food = fac(st4, 'shu').food = 3000;
+var jt4 = Victory.judgeTiebreak(st4, [fac(st4, 'wei'), fac(st4, 'shu')]);
+eq('全并列无胜者', jt4.winner, null);
+var r4 = Victory.evaluate(st4);
+eq('全并列 → defeat', r4.status, 'defeat');
+ok('  文案写明各项不分', /各项不分/.test(r4.text), r4.text);
+/* 5h-5 metricOf 口径：驻军+布防+在途军团同计 */
+var st5 = GS.createInitialState('wei');
+st5.cities.forEach(function (c) { c.troops = 0; c.sentries = 0; });
+st5.armies.length = 0;
+seg(st5, 'wei', 0, 2); st5.cities[0].troops = 100; st5.cities[0].sentries = 40;
+st5.cities[1].troops = 60;
+st5.armies.push({ owner: 'wei', troops: 55, from: 'a', to: 'b', eta: 1, phase: 'march' });
+eq('metricOf.troops=驻军+布防+在途', Victory.metricOf(st5, fac(st5, 'wei'), 'troops'), 255);
+/* 5h-6 帮助层与 Victory 同源（源码断言 + 产物内联） */
+var fio = require('fs'), pth = require('path');
+var biSrc = fio.readFileSync(pth.join(__dirname, 'build-index.js'), 'utf8');
+ok('build-index 帮助文案派生 VICTORY.tiebreak', /VICTORY\.tiebreak\.map/.test(biSrc) && /VICT_TIEBREAK/.test(biSrc));
+var prodSrc = fio.readFileSync(pth.join(__dirname, '..', 'index.html'), 'utf8');
+ok('产物帮助行含次级指标链文案', prodSrc.indexOf('并列居首依次比兵力→金→粮') >= 0);
+
 // ---------------------------------------------------------------- 6. 开局节奏（防回退）
 section('6. 开局即流动 / AI 行动面（2026-12-14 体感修订）');
 var fs = require('fs');
