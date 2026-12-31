@@ -31,7 +31,21 @@
         /* #8：受击后短距侧移（视线垂直方向），避免取得视线后成静止靶。时长/速度独立于巡逻速度。 */
         BOT_EVADE_T: 0.35, BOT_EVADE_SPEED: 1.2,
         LOSE_SIGHT: 2.0,
+        /* ── v3 刀3 AI 战术（数值见 ai.js 头注释）── */
+        PATH_BUDGET: 2,          /* 每帧最多处理的寻路请求数：开销与 Bot 数/帧率解耦 */
+        FLANK_MIN: 9,            /* 交战距离超过此值才可能包抄 */
+        FLANK_OFFSET: 4,         /* 包抄落点相对玩家侧向偏移（m） */
+        FLANK_COOL: 6,           /* 两次包抄的最短间隔（s） */
+        RETREAT_HP: 0.35,        /* HP 低于此比例且本波未撤过 → 找掩体撤退 */
+        RETREAT_STAY: 2.0,       /* 躲掩体时长（s），到点后包抄回来 */
+        BOT_STRAFE_SPEED: 1.0,   /* 交战横移速度（m/s） */
+        BOT_SEP: 0.9,            /* Bot 间最小间距（m） */
         WAVE_COUNTS: [3, 4, 5], WAVE_ACC: [0.35, 0.45, 0.55],
+        /* ── v3 刀4 模式 ── */
+        ELIM_COUNTS: [6, 7, 8],                /* 歼灭战：按难度一次性放出的敌人数 */
+        RUSH_TIME: 120,                        /* 计时挑战：坚持时长（s） */
+        RUSH_MAX_ALIVE: 4, RUSH_RESPAWN: 3,    /* 计时挑战：同时在场上限 / 补员间隔（s） */
+        RUSH_SUPPLY: 25,                       /* 计时挑战：补给投放间隔（s） */
         WAVE_GAP: 2.0, WAVE_HEAL: 20,
         SCORE_KILL: 100, SCORE_HIT: 10,
         /* 越肩第三人称（ADR-48）：BACK 拉远+UP 抬高让角色退到左下缩小，SHOULDER 右移到肩后
@@ -49,6 +63,8 @@
         DEATH_FX_TIME: 0.20,   /* #9：击杀倒地消散时长，纯 ctx 绘制不占面池 */
         /* ── v2（design-brief 第 11 节，数值不得擅改）── */
         JUMP_V: 4.5, CROUCH_JUMP_MUL: 0.85, GRAVITY: 12, AIR_ACCEL: 3.6,
+        /* v3 刀2：切枪拔枪时长（期间不能开火/开镜不打断） */
+        SWITCH_TIME: 0.35,
         AIR_SPREAD: 12, LAND_SPREAD: 10, LAND_DECAY: 0.30,
         EYE_STAND: 1.60, EYE_CROUCH: 1.05, EYE_TRANS: 0.15,
         CROUCH_SPEED: 2.0, CROUCH_SPREAD: 1.0, FOOTSTRIDE: 1.8,

@@ -23,6 +23,8 @@
     /* ADR-52：槽位心跳（最后 down/move 时刻，仅事件驱动刷新），静默超时接管用 */
     var lookBeat = 0, joyBeat = 0;
     var lookZone, joystick, knob, fireBtn, fireLeftBtn, aimBtn;
+    /* v3 刀4：设置项——灵敏度倍率、Y 轴反转（由 Settings.apply 写入） */
+    var sensMul = 1, invertY = false;
 
     function nowMs() { return global.performance && performance.now ? performance.now() : Date.now(); }
 
@@ -74,6 +76,12 @@
             case 'KeyV': case 'v': case 'V': if (!e.repeat) onAction('view'); break;
             case 'KeyP': case 'p': case 'P': case 'Escape': if (!e.repeat) onAction('pauseToggle'); break;
             case 'Enter': if (!e.repeat) onAction('confirm'); break;
+            /* v3 刀2：1-5 直选武器槽，Q/滚轮轮换，G 手雷，H 操作说明 */
+            case 'Digit1': case 'Digit2': case 'Digit3': case 'Digit4': case 'Digit5':
+                if (!e.repeat) onAction('slot' + c.slice(5)); break;
+            case 'KeyQ': case 'q': case 'Q': if (!e.repeat) onAction('nextWeapon'); break;
+            case 'KeyG': case 'g': case 'G': if (!e.repeat) onAction('grenade'); break;
+            case 'KeyH': case 'h': case 'H': if (!e.repeat) onAction('help'); break;
             case ' ': case 'Space':
                 if (!e.repeat) { onAction('jump'); onAction('confirm'); }
                 break;
@@ -117,12 +125,13 @@
     function onMouseMove(e) {
         lastCX = e.clientX; lastCY = e.clientY;
         if (!enabled) return;
+        var k = C.LOOK_SENS * sensMul * (invertY ? -1 : 1);
         if (hasLock()) {
-            lookDX += (e.movementX || 0) * C.LOOK_SENS;
-            lookDY += (e.movementY || 0) * C.LOOK_SENS;
+            lookDX += (e.movementX || 0) * sensMul * C.LOOK_SENS;
+            lookDY += (e.movementY || 0) * k;
         } else if (dragging) {
-            lookDX += (e.movementX || 0) * C.LOOK_SENS;
-            lookDY += (e.movementY || 0) * C.LOOK_SENS;
+            lookDX += (e.movementX || 0) * sensMul * C.LOOK_SENS;
+            lookDY += (e.movementY || 0) * k;
         }
     }
 
@@ -157,8 +166,8 @@
     function onLookMove(e) {
         if (e.pointerId !== lookId) return;
         lookBeat = nowMs();
-        lookDX += (e.clientX - lookLX) * C.TOUCH_SENS;
-        lookDY += (e.clientY - lookLY) * C.TOUCH_SENS;
+        lookDX += (e.clientX - lookLX) * C.TOUCH_SENS * sensMul;
+        lookDY += (e.clientY - lookLY) * C.TOUCH_SENS * sensMul * (invertY ? -1 : 1);
         lookLX = e.clientX; lookLY = e.clientY;
         e.preventDefault();
     }
@@ -270,6 +279,16 @@
         document.addEventListener('mouseup', onMouseUp);
         document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
         document.addEventListener('pointerlockchange', onLockChange);
+        /* 滚轮轮换武器：仅游戏中，且节流 120ms 防触控板惯性连跳多把 */
+        var lastWheel = 0;
+        document.addEventListener('wheel', function (e) {
+            if (!enabled || Math.abs(e.deltaY) < 4) return;
+            var t = nowMs();
+            if (t - lastWheel < 120) return;
+            lastWheel = t;
+            onAction(e.deltaY > 0 ? 'nextWeapon' : 'prevWeapon');
+            e.preventDefault();
+        }, { passive: false });
 
         lookZone.addEventListener('pointerdown', onLookDown);
         lookZone.addEventListener('pointermove', onLookMove);
@@ -295,6 +314,11 @@
         function act(code) { return function (e) { e.preventDefault(); onAction(code); }; }
         document.getElementById('btn-reload').addEventListener('click', act('reload'));
         document.getElementById('btn-pause').addEventListener('click', act('pauseToggle'));
+
+        /* v3 刀2：手雷钮与轮换武器钮（触屏） */
+        var nadeBtn = document.getElementById('btn-nade'), swBtn = document.getElementById('btn-switch');
+        if (nadeBtn) nadeBtn.addEventListener('pointerdown', function (e) { if (enabled) { onAction('grenade'); e.preventDefault(); } });
+        if (swBtn) swBtn.addEventListener('pointerdown', function (e) { if (enabled) { onAction('nextWeapon'); e.preventDefault(); } });
 
         /* 瞄准镜头钮：点击切换、锁存保持（再点取消）——与「蹲」同模式。
          * 与 PC 右键(按住)用两个独立来源合成 aim，右键抬起不误清触控锁存。 */
@@ -346,6 +370,10 @@
         get firing() { return firing; }, get aim() { return aim; },
         get sprint() { return sprint; },
         get crouch() { return crouchKey || crouchTouch; },
-        get enabled() { return enabled; }
+        get enabled() { return enabled; },
+        set sensMul(v) { sensMul = (isFinite(v) && v > 0) ? v : 1; },
+        get sensMul() { return sensMul; },
+        set invertY(v) { invertY = !!v; },
+        get invertY() { return invertY; }
     };
 })(window);

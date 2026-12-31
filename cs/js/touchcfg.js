@@ -18,10 +18,10 @@
     var X_MIN = 5, X_MAX = 95, Y_MIN = 6, Y_MAX = 94;
 
     /* 可调控件清单与显示名 */
-    var IDS = ['joystick', 'btn-fire', 'btn-fire-left', 'btn-jump', 'btn-crouch', 'btn-reload', 'btn-aim'];
+    var IDS = ['joystick', 'btn-fire', 'btn-fire-left', 'btn-jump', 'btn-crouch', 'btn-reload', 'btn-aim', 'btn-nade', 'btn-switch'];
     var NAME = {
         'joystick': '摇杆', 'btn-fire': '开火', 'btn-fire-left': '左开火', 'btn-jump': '跳',
-        'btn-crouch': '蹲', 'btn-reload': '换弹', 'btn-aim': '瞄准镜头'
+        'btn-crouch': '蹲', 'btn-reload': '换弹', 'btn-aim': '瞄准镜头', 'btn-nade': '手雷', 'btn-switch': '换枪'
     };
 
     var editing = false, selId = '', dragId = '';
