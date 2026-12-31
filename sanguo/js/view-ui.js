@@ -403,7 +403,14 @@
     var html = '', listed = 0;
     CFG.TALENT.tiers.forEach(function (tier) {
       var list = pool.filter(function (g) { return T.tierOf(g) === tier; });
-      list.sort(function (a, b) { return rank(a) - rank(b) || statSum(b) - statSum(a) || (a.id < b.id ? -1 : 1); });
+      // 各层排序主键读配置（#60 再平衡）：serving 按忠诚升序列易挖者，其余按五维总和降序列强者
+      var key = CFG.TALENT.tierSortBy[tier] || 'statSum';
+      list.sort(function (a, b) {
+        var d = rank(a) - rank(b);
+        if (d) return d;
+        d = key === 'loyalty' ? (a.loyalty || 0) - (b.loyalty || 0) : statSum(b) - statSum(a);
+        return d || (a.id < b.id ? -1 : 1);
+      });
       var shown = list.slice(0, Q[tier]);
       if (!shown.length) return;
       listed += shown.length;

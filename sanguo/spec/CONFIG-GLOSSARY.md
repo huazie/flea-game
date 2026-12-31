@@ -3,7 +3,7 @@
 > 由 `tools/export-config-glossary.js` 自动生成，请勿手改；修改配置或中文名后重新执行 `node tools/export-config-glossary.js`。
 >
 > - 配置源：`js/game-config.js`（`GameConfig`）；中文名与说明：`js/config-editor.js`（`PATH_META` / `KEY_META` / `SEC_META`）。
-> - 共 **1742** 个可编辑字段（叶子），按调参台左侧「分类 → 分区」顺序排列；派生的 `PASS_DEFS[].connects`、`TALENT.lords`、`TALENT.nobles` 不展示、不收录。
+> - 共 **1746** 个可编辑字段（叶子），按调参台左侧「分类 → 分区」顺序排列；派生的 `PASS_DEFS[].connects`、`TALENT.lords`、`TALENT.nobles` 不展示、不收录。
 > - 同名字段的「配置路径」列是带下标的**真实路径**（可直接作为 `ConfigOverlay.set(path, value)` 的参数或导出 JSON 的键）；「所属对象」用于区分同一模板下的具体城池、武将、事件等。
 > - 「生效时机」与调参台一致：即时生效 / 部分需刷新 / 需刷新页面 / 重新开局生效。
 > - 配套 CSV（可 Excel 直接打开筛选）：`spec/CONFIG-GLOSSARY.csv`。
@@ -21,7 +21,7 @@
 | 势力 | 霸业里程碑 | `MILESTONES` | 即时生效 | 21 |
 | 势力 | 胜负 | `VICTORY` | 即时生效 | 8 |
 | 人才 | 武将池 | `GENERALS` | 重新开局生效 | 748 |
-| 人才 | 人才规则 | `TALENT` | 即时生效 | 100 |
+| 人才 | 人才规则 | `TALENT` | 即时生效 | 104 |
 | 人才 | 外交关系 | `DIPLOMACY` | 部分需刷新 | 25 |
 | 内政 | 内政 | `ECONOMY` | 即时生效 | 30 |
 | 内政 | 每日产出 | `PRODUCTION` | 即时生效 | 11 |
@@ -37,7 +37,7 @@
 | 系统 | 波次文案 | `WAVE_TEXT` | 即时生效 | 0 |
 | 其他 | TECH | `TECH` | 即时生效 | 9 |
 | 其他 | 侦察 | `SCOUT` | 即时生效 | 9 |
-| **合计** |  |  |  | **1742** |
+| **合计** |  |  |  | **1746** |
 
 ## 版图
 
@@ -1400,7 +1400,7 @@
 | 1291 | 徐庶 | 相性势力 | `GENERALS.43.compat` | shu | 更亲和的势力，影响登用与来投后的忠诚；在野可无。 |
 | 1292 | 徐庶 | 滞留地 | `GENERALS.43.home` | xuchang | 在野时盘踞的城池；无固定滞留选「无」。 |
 
-### 人才规则 · `TALENT`（100 项 · 即时生效）
+### 人才规则 · `TALENT`（104 项 · 即时生效）
 
 > 登用成功率、五维加成、礼金分档与特技目录。
 
@@ -1444,68 +1444,72 @@
 | 1328 | — | 群雄组名 | `TALENT.tierLabels.warlord` | 群雄 | 在野武人豪帅分组的显示名称。 |
 | 1329 | — | 诸侯组名 | `TALENT.tierLabels.noble` | 诸侯 | 据城之主分组的显示名称。 |
 | 1330 | — | 别部组名 | `TALENT.tierLabels.serving` | 别部在任 | 他邦在任之将分组的显示名称。 |
-| 1331 | — | 贤才说明 | `TALENT.tierNotes.sage` | 在野文臣谋士，常态寻访即可登用 | 贤才分组的说明文案。 |
-| 1332 | — | 群雄说明 | `TALENT.tierNotes.warlord` | 在野武人豪帅，忠诚较高须靠相性与军师 | 群雄分组的说明文案。 |
-| 1333 | — | 诸侯说明 | `TALENT.tierNotes.noble` | 据城之主，城在他邦则不可登用、须破城令其降附，城已归我邦则随土待登用 | 诸侯分组的说明文案。 |
-| 1334 | — | 别部说明 | `TALENT.tierNotes.serving` | 他邦在任之将，可重金挖角（与之交恶则不可挖） | 别部在任分组的说明文案。 |
-| 1335 | — | 贤才名额 | `TALENT.recruitGroups.sage` | 4 | 贤才组最多列出几人。 |
-| 1336 | — | 群雄名额 | `TALENT.recruitGroups.warlord` | 4 | 群雄组最多列出几人。 |
-| 1337 | — | 诸侯名额 | `TALENT.recruitGroups.noble` | 2 | 诸侯组最多列出几人。 |
-| 1338 | — | 别部名额 | `TALENT.recruitGroups.serving` | 6 | 别部在任组最多列出几人。 |
-| 1339 | — | 基础成功率 | `TALENT.recruit.base` | 0.35 | 无任何加成时的登用基准（0.35 = 35%）。 |
-| 1340 | — | 魅力差系数 | `TALENT.recruit.charmDiff` | 0.01 | 登用方与目标的魅力差每 1 点带来的成功率修正（0.01 即 1%）。 |
-| 1341 | — | 相性加成 | `TALENT.recruit.compat` | 0.15 | 与目标相性契合时额外增加的成功率（0.15 = 15%）。 |
-| 1342 | — | 忠诚扣减系数 | `TALENT.recruit.loyaltyK` | 0.35 | 目标忠诚每 1 点扣减的成功率（0.35 即每点扣 0.35%）。 |
-| 1343 | — | 成功率下限 | `TALENT.recruit.pMin` | 0.05 | 条件再差也保留的最低成功率（0.05 = 5%）。 |
-| 1344 | — | 成功率上限 | `TALENT.recruit.pMax` | 0.95 | 条件再好也封顶的最高成功率（0.95 = 95%）。 |
-| 1345 | — | 失败冷却 | `TALENT.recruit.cooldownDays` | 15 | 登用失败后多少游戏日内不能再登用同一人。 |
-| 1346 | — | 敌对不可挖线 | `TALENT.recruit.hostileBelow` | -50 | 与目标所属势力的关系低于此值即不可挖角。 |
-| 1347 | — | 在野初始忠诚 | `TALENT.recruit.freeLoyalty` | 40 | 未指定忠诚的在野武将默认忠诚值。 |
-| 1348 | — | 来投初始忠诚 | `TALENT.recruit.joinLoyalty` | 65 | 被登用或挖角成功后，该将的忠诚基线。 |
-| 1349 | — | 军师智力加成 | `TALENT.recruit.advisorBonus` | 0.1 | 出发城有军师时，按智力/100 追加的成功率（0.10 = 10%）。 |
-| 1350 | — | 降附初始忠诚 | `TALENT.recruit.surrenderLoyalty` | 45 | 举城降附来投时的忠诚基线（低于主动来投）。 |
-| 1351 | — | 相性契合加忠诚 | `TALENT.recruit.compatLoyalty` | 10 | 来投时若相性与新主契合，额外增加的忠诚。 |
-| 1352 | — | 武力→攻方战力 | `TALENT.effects.atkForce` | 0.3 | 指挥武将武力每 100 点提升的攻方战力（0.30 = 30%）。 |
-| 1353 | — | 统御→攻方战力 | `TALENT.effects.atkCommand` | 0.15 | 指挥武将统御每 100 点追加的攻方战力。 |
-| 1354 | — | 统御→守军战力 | `TALENT.effects.defCommand` | 0.3 | 本城指挥统御每 100 点提升的守军战力。 |
-| 1355 | — | 委任带兵基数 | `TALENT.effects.marchCapBase` | 10000 | 委任指挥后，单路带兵的基础上限。 |
-| 1356 | — | 统御每点加兵 | `TALENT.effects.marchCapCommand` | 200 | 指挥统御每 1 点增加的带兵上限。 |
-| 1357 | — | 政治→金币产出 | `TALENT.effects.politicsGold` | 0.3 | 太守政治每 100 点提升的每日金币产出。 |
-| 1358 | — | 政治→粮草产出 | `TALENT.effects.politicsFood` | 0.3 | 太守政治每 100 点提升的每日粮草产出。 |
-| 1359 | — | 政治→开发增益 | `TALENT.effects.politicsDevelop` | 0.2 | 太守政治每 100 点提升的开发收益。 |
-| 1360 | — | 智力→贤策采纳 | `TALENT.effects.eventAdvice` | 0.6 | 军师智力每 100 点增加的贤策采纳概率。 |
-| 1361 | — | 贤策保底采纳率 | `TALENT.effects.adviceFloor` | 0.2 | 再平庸的军师也有一定概率说对（0.20 = 20%）。 |
-| 1362 | — | 智力→科技速度 | `TALENT.effects.techSpeed` | 0.2 | 麾下最高智力每 100 点，科技研发天数缩短的比例（0.20 = −20%，systems/tech.js 每日推进接入）。 |
-| 1363 | — | 特技命中加成 | `TALENT.effects.skillBoost` | 0.15 | 特技主维与加成项吻合时，该项加成再提高的比例（0.15 = +15%）。 |
-| 1364 | 第 1 档（五维 ≥ 0） | 五维门槛 | `TALENT.goldTiers.0.sum` | 0 | 五维总和达到此值即适用这一档。 |
-| 1365 | 第 1 档（五维 ≥ 0） | 所需礼金 | `TALENT.goldTiers.0.gold` | 800 | 这一档需要花费的金币。 |
-| 1366 | 第 2 档（五维 ≥ 300） | 五维门槛 | `TALENT.goldTiers.1.sum` | 300 | 五维总和达到此值即适用这一档。 |
-| 1367 | 第 2 档（五维 ≥ 300） | 所需礼金 | `TALENT.goldTiers.1.gold` | 1800 | 这一档需要花费的金币。 |
-| 1368 | 第 3 档（五维 ≥ 340） | 五维门槛 | `TALENT.goldTiers.2.sum` | 340 | 五维总和达到此值即适用这一档。 |
-| 1369 | 第 3 档（五维 ≥ 340） | 所需礼金 | `TALENT.goldTiers.2.gold` | 3200 | 这一档需要花费的金币。 |
-| 1370 | 第 4 档（五维 ≥ 380） | 五维门槛 | `TALENT.goldTiers.3.sum` | 380 | 五维总和达到此值即适用这一档。 |
-| 1371 | 第 4 档（五维 ≥ 380） | 所需礼金 | `TALENT.goldTiers.3.gold` | 5000 | 这一档需要花费的金币。 |
-| 1372 | 第 5 档（五维 ≥ 420） | 五维门槛 | `TALENT.goldTiers.4.sum` | 420 | 五维总和达到此值即适用这一档。 |
-| 1373 | 第 5 档（五维 ≥ 420） | 所需礼金 | `TALENT.goldTiers.4.gold` | 8000 | 这一档需要花费的金币。 |
-| 1374 | — | 主维 | `TALENT.skills.武勇.stat` | force | 「武勇」特技加成哪项五维。 |
-| 1375 | — | 主维 | `TALENT.skills.神射.stat` | force | 「神射」特技加成哪项五维。 |
-| 1376 | — | 主维 | `TALENT.skills.无双.stat` | force | 「无双」特技加成哪项五维。 |
-| 1377 | — | 主维 | `TALENT.skills.忠烈.stat` | force | 「忠烈」特技加成哪项五维。 |
-| 1378 | — | 登用修正 | `TALENT.skills.忠烈.recruit` | -0.1 | 「忠烈」作为登用目标时，成功率的增减（0.08 = +8%，-0.10 = −10%）。 |
-| 1379 | — | 主维 | `TALENT.skills.桀骜.stat` | force | 「桀骜」特技加成哪项五维。 |
-| 1380 | — | 登用修正 | `TALENT.skills.桀骜.recruit` | 0.08 | 「桀骜」作为登用目标时，成功率的增减（0.08 = +8%，-0.10 = −10%）。 |
-| 1381 | — | 主维 | `TALENT.skills.统略.stat` | command | 「统略」特技加成哪项五维。 |
-| 1382 | — | 主维 | `TALENT.skills.治军.stat` | command | 「治军」特技加成哪项五维。 |
-| 1383 | — | 主维 | `TALENT.skills.守御.stat` | command | 「守御」特技加成哪项五维。 |
-| 1384 | — | 主维 | `TALENT.skills.奇计.stat` | intelligence | 「奇计」特技加成哪项五维。 |
-| 1385 | — | 主维 | `TALENT.skills.神算.stat` | intelligence | 「神算」特技加成哪项五维。 |
-| 1386 | — | 主维 | `TALENT.skills.博学.stat` | intelligence | 「博学」特技加成哪项五维。 |
-| 1387 | — | 主维 | `TALENT.skills.政通.stat` | politics | 「政通」特技加成哪项五维。 |
-| 1388 | — | 主维 | `TALENT.skills.商才.stat` | politics | 「商才」特技加成哪项五维。 |
-| 1389 | — | 主维 | `TALENT.skills.德望.stat` | charm | 「德望」特技加成哪项五维。 |
-| 1390 | — | 登用修正 | `TALENT.skills.德望.recruit` | 0.06 | 「德望」作为登用目标时，成功率的增减（0.08 = +8%，-0.10 = −10%）。 |
-| 1391 | — | 主维 | `TALENT.skills.识鉴.stat` | charm | 「识鉴」特技加成哪项五维。 |
-| 1392 | — | 登用修正 | `TALENT.skills.识鉴.recruit` | 0.1 | 「识鉴」作为登用目标时，成功率的增减（0.08 = +8%，-0.10 = −10%）。 |
+| 1331 | — | 贤才排序 | `TALENT.tierSortBy.sage` | statSum | statSum=五维总和降序（强者在先）。 |
+| 1332 | — | 群雄排序 | `TALENT.tierSortBy.warlord` | statSum | statSum=五维总和降序（强者在先）。 |
+| 1333 | — | 诸侯排序 | `TALENT.tierSortBy.noble` | statSum | statSum=五维总和降序（强者在先）。 |
+| 1334 | — | 别部排序 | `TALENT.tierSortBy.serving` | loyalty | loyalty=忠诚升序（易挖者在先，挖走即补位）。 |
+| 1335 | — | 贤才说明 | `TALENT.tierNotes.sage` | 在野文臣谋士，常态寻访即可登用 | 贤才分组的说明文案。 |
+| 1336 | — | 群雄说明 | `TALENT.tierNotes.warlord` | 在野武人豪帅（含亡国之君），忠诚较高须靠相性与军师 | 群雄分组的说明文案。 |
+| 1337 | — | 诸侯说明 | `TALENT.tierNotes.noble` | 据城之主，城在他邦则不可登用、须破城令其降附，城已归我邦则随土待登用 | 诸侯分组的说明文案。 |
+| 1338 | — | 别部说明 | `TALENT.tierNotes.serving` | 他邦在任之将，按忠诚升序列易挖者，可重金挖角（与之交恶则不可挖） | 别部在任分组的说明文案。 |
+| 1339 | — | 贤才名额 | `TALENT.recruitGroups.sage` | 6 | 贤才组最多列出几人。 |
+| 1340 | — | 群雄名额 | `TALENT.recruitGroups.warlord` | 6 | 群雄组最多列出几人。 |
+| 1341 | — | 诸侯名额 | `TALENT.recruitGroups.noble` | 3 | 诸侯组最多列出几人。 |
+| 1342 | — | 别部名额 | `TALENT.recruitGroups.serving` | 8 | 别部在任组最多列出几人。 |
+| 1343 | — | 基础成功率 | `TALENT.recruit.base` | 0.35 | 无任何加成时的登用基准（0.35 = 35%）。 |
+| 1344 | — | 魅力差系数 | `TALENT.recruit.charmDiff` | 0.01 | 登用方与目标的魅力差每 1 点带来的成功率修正（0.01 即 1%）。 |
+| 1345 | — | 相性加成 | `TALENT.recruit.compat` | 0.15 | 与目标相性契合时额外增加的成功率（0.15 = 15%）。 |
+| 1346 | — | 忠诚扣减系数 | `TALENT.recruit.loyaltyK` | 0.35 | 目标忠诚每 1 点扣减的成功率（0.35 即每点扣 0.35%）。 |
+| 1347 | — | 成功率下限 | `TALENT.recruit.pMin` | 0.05 | 条件再差也保留的最低成功率（0.05 = 5%）。 |
+| 1348 | — | 成功率上限 | `TALENT.recruit.pMax` | 0.95 | 条件再好也封顶的最高成功率（0.95 = 95%）。 |
+| 1349 | — | 失败冷却 | `TALENT.recruit.cooldownDays` | 15 | 登用失败后多少游戏日内不能再登用同一人。 |
+| 1350 | — | 敌对不可挖线 | `TALENT.recruit.hostileBelow` | -50 | 与目标所属势力的关系低于此值即不可挖角。 |
+| 1351 | — | 在野初始忠诚 | `TALENT.recruit.freeLoyalty` | 40 | 未指定忠诚的在野武将默认忠诚值。 |
+| 1352 | — | 来投初始忠诚 | `TALENT.recruit.joinLoyalty` | 65 | 被登用或挖角成功后，该将的忠诚基线。 |
+| 1353 | — | 军师智力加成 | `TALENT.recruit.advisorBonus` | 0.1 | 出发城有军师时，按智力/100 追加的成功率（0.10 = 10%）。 |
+| 1354 | — | 降附初始忠诚 | `TALENT.recruit.surrenderLoyalty` | 45 | 举城降附来投时的忠诚基线（低于主动来投）。 |
+| 1355 | — | 相性契合加忠诚 | `TALENT.recruit.compatLoyalty` | 10 | 来投时若相性与新主契合，额外增加的忠诚。 |
+| 1356 | — | 武力→攻方战力 | `TALENT.effects.atkForce` | 0.3 | 指挥武将武力每 100 点提升的攻方战力（0.30 = 30%）。 |
+| 1357 | — | 统御→攻方战力 | `TALENT.effects.atkCommand` | 0.15 | 指挥武将统御每 100 点追加的攻方战力。 |
+| 1358 | — | 统御→守军战力 | `TALENT.effects.defCommand` | 0.3 | 本城指挥统御每 100 点提升的守军战力。 |
+| 1359 | — | 委任带兵基数 | `TALENT.effects.marchCapBase` | 10000 | 委任指挥后，单路带兵的基础上限。 |
+| 1360 | — | 统御每点加兵 | `TALENT.effects.marchCapCommand` | 200 | 指挥统御每 1 点增加的带兵上限。 |
+| 1361 | — | 政治→金币产出 | `TALENT.effects.politicsGold` | 0.3 | 太守政治每 100 点提升的每日金币产出。 |
+| 1362 | — | 政治→粮草产出 | `TALENT.effects.politicsFood` | 0.3 | 太守政治每 100 点提升的每日粮草产出。 |
+| 1363 | — | 政治→开发增益 | `TALENT.effects.politicsDevelop` | 0.2 | 太守政治每 100 点提升的开发收益。 |
+| 1364 | — | 智力→贤策采纳 | `TALENT.effects.eventAdvice` | 0.6 | 军师智力每 100 点增加的贤策采纳概率。 |
+| 1365 | — | 贤策保底采纳率 | `TALENT.effects.adviceFloor` | 0.2 | 再平庸的军师也有一定概率说对（0.20 = 20%）。 |
+| 1366 | — | 智力→科技速度 | `TALENT.effects.techSpeed` | 0.2 | 麾下最高智力每 100 点，科技研发天数缩短的比例（0.20 = −20%，systems/tech.js 每日推进接入）。 |
+| 1367 | — | 特技命中加成 | `TALENT.effects.skillBoost` | 0.15 | 特技主维与加成项吻合时，该项加成再提高的比例（0.15 = +15%）。 |
+| 1368 | 第 1 档（五维 ≥ 0） | 五维门槛 | `TALENT.goldTiers.0.sum` | 0 | 五维总和达到此值即适用这一档。 |
+| 1369 | 第 1 档（五维 ≥ 0） | 所需礼金 | `TALENT.goldTiers.0.gold` | 800 | 这一档需要花费的金币。 |
+| 1370 | 第 2 档（五维 ≥ 300） | 五维门槛 | `TALENT.goldTiers.1.sum` | 300 | 五维总和达到此值即适用这一档。 |
+| 1371 | 第 2 档（五维 ≥ 300） | 所需礼金 | `TALENT.goldTiers.1.gold` | 1800 | 这一档需要花费的金币。 |
+| 1372 | 第 3 档（五维 ≥ 340） | 五维门槛 | `TALENT.goldTiers.2.sum` | 340 | 五维总和达到此值即适用这一档。 |
+| 1373 | 第 3 档（五维 ≥ 340） | 所需礼金 | `TALENT.goldTiers.2.gold` | 3200 | 这一档需要花费的金币。 |
+| 1374 | 第 4 档（五维 ≥ 380） | 五维门槛 | `TALENT.goldTiers.3.sum` | 380 | 五维总和达到此值即适用这一档。 |
+| 1375 | 第 4 档（五维 ≥ 380） | 所需礼金 | `TALENT.goldTiers.3.gold` | 5000 | 这一档需要花费的金币。 |
+| 1376 | 第 5 档（五维 ≥ 420） | 五维门槛 | `TALENT.goldTiers.4.sum` | 420 | 五维总和达到此值即适用这一档。 |
+| 1377 | 第 5 档（五维 ≥ 420） | 所需礼金 | `TALENT.goldTiers.4.gold` | 8000 | 这一档需要花费的金币。 |
+| 1378 | — | 主维 | `TALENT.skills.武勇.stat` | force | 「武勇」特技加成哪项五维。 |
+| 1379 | — | 主维 | `TALENT.skills.神射.stat` | force | 「神射」特技加成哪项五维。 |
+| 1380 | — | 主维 | `TALENT.skills.无双.stat` | force | 「无双」特技加成哪项五维。 |
+| 1381 | — | 主维 | `TALENT.skills.忠烈.stat` | force | 「忠烈」特技加成哪项五维。 |
+| 1382 | — | 登用修正 | `TALENT.skills.忠烈.recruit` | -0.1 | 「忠烈」作为登用目标时，成功率的增减（0.08 = +8%，-0.10 = −10%）。 |
+| 1383 | — | 主维 | `TALENT.skills.桀骜.stat` | force | 「桀骜」特技加成哪项五维。 |
+| 1384 | — | 登用修正 | `TALENT.skills.桀骜.recruit` | 0.08 | 「桀骜」作为登用目标时，成功率的增减（0.08 = +8%，-0.10 = −10%）。 |
+| 1385 | — | 主维 | `TALENT.skills.统略.stat` | command | 「统略」特技加成哪项五维。 |
+| 1386 | — | 主维 | `TALENT.skills.治军.stat` | command | 「治军」特技加成哪项五维。 |
+| 1387 | — | 主维 | `TALENT.skills.守御.stat` | command | 「守御」特技加成哪项五维。 |
+| 1388 | — | 主维 | `TALENT.skills.奇计.stat` | intelligence | 「奇计」特技加成哪项五维。 |
+| 1389 | — | 主维 | `TALENT.skills.神算.stat` | intelligence | 「神算」特技加成哪项五维。 |
+| 1390 | — | 主维 | `TALENT.skills.博学.stat` | intelligence | 「博学」特技加成哪项五维。 |
+| 1391 | — | 主维 | `TALENT.skills.政通.stat` | politics | 「政通」特技加成哪项五维。 |
+| 1392 | — | 主维 | `TALENT.skills.商才.stat` | politics | 「商才」特技加成哪项五维。 |
+| 1393 | — | 主维 | `TALENT.skills.德望.stat` | charm | 「德望」特技加成哪项五维。 |
+| 1394 | — | 登用修正 | `TALENT.skills.德望.recruit` | 0.06 | 「德望」作为登用目标时，成功率的增减（0.08 = +8%，-0.10 = −10%）。 |
+| 1395 | — | 主维 | `TALENT.skills.识鉴.stat` | charm | 「识鉴」特技加成哪项五维。 |
+| 1396 | — | 登用修正 | `TALENT.skills.识鉴.recruit` | 0.1 | 「识鉴」作为登用目标时，成功率的增减（0.08 = +8%，-0.10 = −10%）。 |
 
 ### 外交关系 · `DIPLOMACY`（25 项 · 部分需刷新）
 
@@ -1513,31 +1517,31 @@
 
 | # | 所属对象 | 字段中文名 | 配置路径 | 当前值 | 说明 |
 | ---: | --- | --- | --- | --- | --- |
-| 1393 | — | 关系下限 | `DIPLOMACY.min` | -100 | 外交关系的最小值。 |
-| 1394 | — | 关系上限 | `DIPLOMACY.max` | 100 | 外交关系的最大值。 |
-| 1395 | — | 魏蜀关系 | `DIPLOMACY.init.wei_shu` | -30 | 开局时魏与蜀的关系，正为友好、负为敌意。 |
-| 1396 | — | 魏吴关系 | `DIPLOMACY.init.wei_wu` | -20 | 开局时魏与吴的关系。 |
-| 1397 | — | 蜀吴关系 | `DIPLOMACY.init.shu_wu` | 15 | 开局时蜀与吴的关系。 |
-| 1398 | — | 交兵线 | `DIPLOMACY.warBelow` | -50 | 关系低于或等于此值即自动进入交兵状态。 |
-| 1399 | — | 可请盟线 | `DIPLOMACY.allyMin` | 50 | 关系达到此值即可提议结盟。 |
-| 1400 | — | 宣战落点 | `DIPLOMACY.warSet` | -70 | 宣战后两国关系直接落到此值。 |
-| 1401 | — | 结盟落点 | `DIPLOMACY.allySet` | 80 | 结盟礼成后关系直接升到此值。 |
-| 1402 | — | 背盟落点 | `DIPLOMACY.betraySet` | -90 | 攻打盟友后关系一步跌到此值。 |
-| 1403 | — | 停战落点 | `DIPLOMACY.truceSet` | 0 | 停战议成后关系回到此值。 |
-| 1404 | — | 停战天数 | `DIPLOMACY.truceDays` | 40 | 停战协议持续多少游戏日。 |
-| 1405 | — | 请兵意愿持续 | `DIPLOMACY.focusDays` | 15 | 盟友答应出兵后，出兵意愿维持多少游戏日。 |
-| 1406 | — | 失城关系变化 | `DIPLOMACY.captureDrop` | -12 | 城池被敌方占领时双方关系的变化值（负数）。 |
-| 1407 | — | 挖角关系变化 | `DIPLOMACY.poachDrop` | -15 | 在任将被他国挖走时双方关系的变化值（负数）。 |
-| 1408 | — | 停战礼金 | `DIPLOMACY.cost.truceGold` | 1500 | 提议停战需支付的金币。 |
-| 1409 | — | 赠礼花费 | `DIPLOMACY.cost.giftGold` | 800 | 向别国赠礼一次需支付的金币。 |
-| 1410 | — | 请兵花费 | `DIPLOMACY.cost.requestGold` | 1200 | 请盟友出兵需支付的金币。 |
-| 1411 | — | 赠礼加关系 | `DIPLOMACY.gain.gift` | 12 | 赠礼一次提升的关系值。 |
-| 1412 | — | 请兵加关系 | `DIPLOMACY.gain.request` | 6 | 请兵一次提升的关系值。 |
-| 1413 | — | 交兵时权重 | `DIPLOMACY.aiWeight.war` | 1.6 | 两国处于交兵状态时，AI 攻打此国的意愿权重。 |
-| 1414 | — | 中立时权重 | `DIPLOMACY.aiWeight.neutral` | 1 | 中立状态下 AI 攻打此国的意愿权重。 |
-| 1415 | — | 停战时权重 | `DIPLOMACY.aiWeight.truce` | 0.35 | 停战期间 AI 攻打此国的意愿权重（通常很低）。 |
-| 1416 | — | 同盟时权重 | `DIPLOMACY.aiWeight.ally` | 0 | 同盟期间 AI 攻打此国的意愿权重，0 为不会攻打。 |
-| 1417 | — | 请兵焦点加权 | `DIPLOMACY.focusBoost` | 1.5 | 盟友被请求出兵后，攻打焦点势力的目标权重倍率；0 为关闭请兵效果。 |
+| 1397 | — | 关系下限 | `DIPLOMACY.min` | -100 | 外交关系的最小值。 |
+| 1398 | — | 关系上限 | `DIPLOMACY.max` | 100 | 外交关系的最大值。 |
+| 1399 | — | 魏蜀关系 | `DIPLOMACY.init.wei_shu` | -30 | 开局时魏与蜀的关系，正为友好、负为敌意。 |
+| 1400 | — | 魏吴关系 | `DIPLOMACY.init.wei_wu` | -20 | 开局时魏与吴的关系。 |
+| 1401 | — | 蜀吴关系 | `DIPLOMACY.init.shu_wu` | 15 | 开局时蜀与吴的关系。 |
+| 1402 | — | 交兵线 | `DIPLOMACY.warBelow` | -50 | 关系低于或等于此值即自动进入交兵状态。 |
+| 1403 | — | 可请盟线 | `DIPLOMACY.allyMin` | 50 | 关系达到此值即可提议结盟。 |
+| 1404 | — | 宣战落点 | `DIPLOMACY.warSet` | -70 | 宣战后两国关系直接落到此值。 |
+| 1405 | — | 结盟落点 | `DIPLOMACY.allySet` | 80 | 结盟礼成后关系直接升到此值。 |
+| 1406 | — | 背盟落点 | `DIPLOMACY.betraySet` | -90 | 攻打盟友后关系一步跌到此值。 |
+| 1407 | — | 停战落点 | `DIPLOMACY.truceSet` | 0 | 停战议成后关系回到此值。 |
+| 1408 | — | 停战天数 | `DIPLOMACY.truceDays` | 40 | 停战协议持续多少游戏日。 |
+| 1409 | — | 请兵意愿持续 | `DIPLOMACY.focusDays` | 15 | 盟友答应出兵后，出兵意愿维持多少游戏日。 |
+| 1410 | — | 失城关系变化 | `DIPLOMACY.captureDrop` | -12 | 城池被敌方占领时双方关系的变化值（负数）。 |
+| 1411 | — | 挖角关系变化 | `DIPLOMACY.poachDrop` | -15 | 在任将被他国挖走时双方关系的变化值（负数）。 |
+| 1412 | — | 停战礼金 | `DIPLOMACY.cost.truceGold` | 1500 | 提议停战需支付的金币。 |
+| 1413 | — | 赠礼花费 | `DIPLOMACY.cost.giftGold` | 800 | 向别国赠礼一次需支付的金币。 |
+| 1414 | — | 请兵花费 | `DIPLOMACY.cost.requestGold` | 1200 | 请盟友出兵需支付的金币。 |
+| 1415 | — | 赠礼加关系 | `DIPLOMACY.gain.gift` | 12 | 赠礼一次提升的关系值。 |
+| 1416 | — | 请兵加关系 | `DIPLOMACY.gain.request` | 6 | 请兵一次提升的关系值。 |
+| 1417 | — | 交兵时权重 | `DIPLOMACY.aiWeight.war` | 1.6 | 两国处于交兵状态时，AI 攻打此国的意愿权重。 |
+| 1418 | — | 中立时权重 | `DIPLOMACY.aiWeight.neutral` | 1 | 中立状态下 AI 攻打此国的意愿权重。 |
+| 1419 | — | 停战时权重 | `DIPLOMACY.aiWeight.truce` | 0.35 | 停战期间 AI 攻打此国的意愿权重（通常很低）。 |
+| 1420 | — | 同盟时权重 | `DIPLOMACY.aiWeight.ally` | 0 | 同盟期间 AI 攻打此国的意愿权重，0 为不会攻打。 |
+| 1421 | — | 请兵焦点加权 | `DIPLOMACY.focusBoost` | 1.5 | 盟友被请求出兵后，攻打焦点势力的目标权重倍率；0 为关闭请兵效果。 |
 
 ## 内政
 
@@ -1547,36 +1551,36 @@
 
 | # | 所属对象 | 字段中文名 | 配置路径 | 当前值 | 说明 |
 | ---: | --- | --- | --- | --- | --- |
-| 1418 | — | 税率上限 | `ECONOMY.tax.maxRate` | 30 | 可设置的最高税率。 |
-| 1419 | — | 税率下限 | `ECONOMY.tax.minRate` | 5 | 可设置的最低税率。 |
-| 1420 | — | 加税民心成本 | `ECONOMY.tax.moralePerPoint` | 2 | 税率每提高 1 点，民心下降多少。 |
-| 1421 | — | 每点税率金币 | `ECONOMY.tax.goldPerRate` | 220 | 预留的税率金币换算参数，当前结算按产出与税赋系数公式计算。 |
-| 1422 | — | 默认税率 | `ECONOMY.tax.baseRate` | 10 | 尚未主动征税时的默认税率。 |
-| 1423 | — | 减税民心收益 | `ECONOMY.tax.lowMoraleDelta` | 1 | 税率每降低 1 点，民心恢复多少。 |
-| 1424 | — | 开发花费 | `ECONOMY.develop.cost` | 8000 | 开发一次需要的金币。 |
-| 1425 | — | 单次开发增益 | `ECONOMY.develop.gain` | 12 | 开发一次商业与农业各增加多少（受太守政治加成）。 |
-| 1426 | — | 开发上限 | `ECONOMY.develop.cap` | 200 | 商业与农业各自的上限。 |
-| 1427 | — | 建造花费 | `ECONOMY.build.cost` | 6000 | 新建一级建筑的基础金币。 |
-| 1428 | — | 升级递增系数 | `ECONOMY.build.costPerLevel` | 1.6 | 建筑每升一级的花费倍率（1.6 即每级 ×1.6）。 |
-| 1429 | — | 建筑最高等级 | `ECONOMY.build.maxLevel` | 3 | 单座建筑可升到的最高等级。 |
-| 1430 | — | 建筑位上限 | `ECONOMY.build.maxSlots` | 4 | 每城最多可建几座建筑。 |
-| 1431 | 农田 | 建筑名 | `ECONOMY.build.catalog.0.type` | 农田 | 建筑名称，与城池的初始建筑对应。 |
-| 1432 | 农田 | 效果说明 | `ECONOMY.build.catalog.0.effect` | 粮草产出 +18% | 展示给玩家的效果描述文案。 |
-| 1433 | 市场 | 建筑名 | `ECONOMY.build.catalog.1.type` | 市场 | 建筑名称，与城池的初始建筑对应。 |
-| 1434 | 市场 | 效果说明 | `ECONOMY.build.catalog.1.effect` | 金币产出 +18% | 展示给玩家的效果描述文案。 |
-| 1435 | 兵舍 | 建筑名 | `ECONOMY.build.catalog.2.type` | 兵舍 | 建筑名称，与城池的初始建筑对应。 |
-| 1436 | 兵舍 | 效果说明 | `ECONOMY.build.catalog.2.effect` | 征兵上限 +8000 | 展示给玩家的效果描述文案。 |
-| 1437 | 粮仓 | 建筑名 | `ECONOMY.build.catalog.3.type` | 粮仓 | 建筑名称，与城池的初始建筑对应。 |
-| 1438 | 粮仓 | 效果说明 | `ECONOMY.build.catalog.3.effect` | 粮草产出 +12% | 展示给玩家的效果描述文案。 |
-| 1439 | 城墙 | 建筑名 | `ECONOMY.build.catalog.4.type` | 城墙 | 建筑名称，与城池的初始建筑对应。 |
-| 1440 | 城墙 | 效果说明 | `ECONOMY.build.catalog.4.effect` | 城防 +1 | 展示给玩家的效果描述文案。 |
-| 1441 | 人才府 | 建筑名 | `ECONOMY.build.catalog.5.type` | 人才府 | 建筑名称，与城池的初始建筑对应。 |
-| 1442 | 人才府 | 效果说明 | `ECONOMY.build.catalog.5.effect` | 政令点恢复 +1 / 金币 +20 | 展示给玩家的效果描述文案。 |
-| 1443 | — | 每兵金币 | `ECONOMY.recruit.goldPerTroop` | 0.55 | 征一名兵消耗的金币。 |
-| 1444 | — | 每兵粮草 | `ECONOMY.recruit.foodPerTroop` | 0.35 | 征一名兵消耗的粮草。 |
-| 1445 | — | 基础征兵上限 | `ECONOMY.recruit.baseMax` | 12000 | 未计兵舍与魅力时的单次征兵上限。 |
-| 1446 | — | 魅力每10点加成 | `ECONOMY.recruit.charmBonusPer10` | 0.06 | 主政武将魅力每满 10 点，征兵上限提高的比例（0.06 = +6%）。 |
-| 1447 | — | 兵舍征兵加成 | `ECONOMY.recruit.barracksBonus` | 8000 | 兵舍每级增加的征兵上限。 |
+| 1422 | — | 税率上限 | `ECONOMY.tax.maxRate` | 30 | 可设置的最高税率。 |
+| 1423 | — | 税率下限 | `ECONOMY.tax.minRate` | 5 | 可设置的最低税率。 |
+| 1424 | — | 加税民心成本 | `ECONOMY.tax.moralePerPoint` | 2 | 税率每提高 1 点，民心下降多少。 |
+| 1425 | — | 每点税率金币 | `ECONOMY.tax.goldPerRate` | 220 | 预留的税率金币换算参数，当前结算按产出与税赋系数公式计算。 |
+| 1426 | — | 默认税率 | `ECONOMY.tax.baseRate` | 10 | 尚未主动征税时的默认税率。 |
+| 1427 | — | 减税民心收益 | `ECONOMY.tax.lowMoraleDelta` | 1 | 税率每降低 1 点，民心恢复多少。 |
+| 1428 | — | 开发花费 | `ECONOMY.develop.cost` | 8000 | 开发一次需要的金币。 |
+| 1429 | — | 单次开发增益 | `ECONOMY.develop.gain` | 12 | 开发一次商业与农业各增加多少（受太守政治加成）。 |
+| 1430 | — | 开发上限 | `ECONOMY.develop.cap` | 200 | 商业与农业各自的上限。 |
+| 1431 | — | 建造花费 | `ECONOMY.build.cost` | 6000 | 新建一级建筑的基础金币。 |
+| 1432 | — | 升级递增系数 | `ECONOMY.build.costPerLevel` | 1.6 | 建筑每升一级的花费倍率（1.6 即每级 ×1.6）。 |
+| 1433 | — | 建筑最高等级 | `ECONOMY.build.maxLevel` | 3 | 单座建筑可升到的最高等级。 |
+| 1434 | — | 建筑位上限 | `ECONOMY.build.maxSlots` | 4 | 每城最多可建几座建筑。 |
+| 1435 | 农田 | 建筑名 | `ECONOMY.build.catalog.0.type` | 农田 | 建筑名称，与城池的初始建筑对应。 |
+| 1436 | 农田 | 效果说明 | `ECONOMY.build.catalog.0.effect` | 粮草产出 +18% | 展示给玩家的效果描述文案。 |
+| 1437 | 市场 | 建筑名 | `ECONOMY.build.catalog.1.type` | 市场 | 建筑名称，与城池的初始建筑对应。 |
+| 1438 | 市场 | 效果说明 | `ECONOMY.build.catalog.1.effect` | 金币产出 +18% | 展示给玩家的效果描述文案。 |
+| 1439 | 兵舍 | 建筑名 | `ECONOMY.build.catalog.2.type` | 兵舍 | 建筑名称，与城池的初始建筑对应。 |
+| 1440 | 兵舍 | 效果说明 | `ECONOMY.build.catalog.2.effect` | 征兵上限 +8000 | 展示给玩家的效果描述文案。 |
+| 1441 | 粮仓 | 建筑名 | `ECONOMY.build.catalog.3.type` | 粮仓 | 建筑名称，与城池的初始建筑对应。 |
+| 1442 | 粮仓 | 效果说明 | `ECONOMY.build.catalog.3.effect` | 粮草产出 +12% | 展示给玩家的效果描述文案。 |
+| 1443 | 城墙 | 建筑名 | `ECONOMY.build.catalog.4.type` | 城墙 | 建筑名称，与城池的初始建筑对应。 |
+| 1444 | 城墙 | 效果说明 | `ECONOMY.build.catalog.4.effect` | 城防 +1 | 展示给玩家的效果描述文案。 |
+| 1445 | 人才府 | 建筑名 | `ECONOMY.build.catalog.5.type` | 人才府 | 建筑名称，与城池的初始建筑对应。 |
+| 1446 | 人才府 | 效果说明 | `ECONOMY.build.catalog.5.effect` | 政令点恢复 +1 / 金币 +20 | 展示给玩家的效果描述文案。 |
+| 1447 | — | 每兵金币 | `ECONOMY.recruit.goldPerTroop` | 0.55 | 征一名兵消耗的金币。 |
+| 1448 | — | 每兵粮草 | `ECONOMY.recruit.foodPerTroop` | 0.35 | 征一名兵消耗的粮草。 |
+| 1449 | — | 基础征兵上限 | `ECONOMY.recruit.baseMax` | 12000 | 未计兵舍与魅力时的单次征兵上限。 |
+| 1450 | — | 魅力每10点加成 | `ECONOMY.recruit.charmBonusPer10` | 0.06 | 主政武将魅力每满 10 点，征兵上限提高的比例（0.06 = +6%）。 |
+| 1451 | — | 兵舍征兵加成 | `ECONOMY.recruit.barracksBonus` | 8000 | 兵舍每级增加的征兵上限。 |
 
 ### 每日产出 · `PRODUCTION`（11 项 · 即时生效）
 
@@ -1584,17 +1588,17 @@
 
 | # | 所属对象 | 字段中文名 | 配置路径 | 当前值 | 说明 |
 | ---: | --- | --- | --- | --- | --- |
-| 1448 | — | 基础金币产出 | `PRODUCTION.baseGold` | 60 | 每城每日的基础金币收入。 |
-| 1449 | — | 基础粮草产出 | `PRODUCTION.baseFood` | 50 | 每城每日的基础粮草收入。 |
-| 1450 | — | 市场金币加成 | `PRODUCTION.buildingGold.市场` | 90 | 市场每级每天额外增加的金币。 |
-| 1451 | — | 人才府金币加成 | `PRODUCTION.buildingGold.人才府` | 20 | 人才府每级每天额外增加的金币。 |
-| 1452 | — | 农田粮草加成 | `PRODUCTION.buildingFood.农田` | 100 | 农田每级每天额外增加的粮草。 |
-| 1453 | — | 粮仓粮草加成 | `PRODUCTION.buildingFood.粮仓` | 30 | 粮仓每级每天额外增加的粮草。 |
-| 1454 | — | 大城产出倍率 | `PRODUCTION.bigCityMult` | 1.3 | 大城每日产出的倍率（1.3 即 +30%）。 |
-| 1455 | — | 商业开发除数 | `PRODUCTION.commerceDivisor` | 400 | 商业开发度加成 = 1 + 商业 ÷ 此值。 |
-| 1456 | — | 农业开发除数 | `PRODUCTION.agricultureDivisor` | 400 | 农业开发度加成 = 1 + 农业 ÷ 此值。 |
-| 1457 | — | 低民心税赋下限 | `PRODUCTION.taxFactorMoraleFloor` | 0.7 | 民心为 0 时税赋系数保留的最低比例。 |
-| 1458 | — | 民心税赋权重 | `PRODUCTION.taxFactorMoraleWeight` | 0.3 | 民心对税赋系数的影响权重；与下限相加为 1。 |
+| 1452 | — | 基础金币产出 | `PRODUCTION.baseGold` | 60 | 每城每日的基础金币收入。 |
+| 1453 | — | 基础粮草产出 | `PRODUCTION.baseFood` | 50 | 每城每日的基础粮草收入。 |
+| 1454 | — | 市场金币加成 | `PRODUCTION.buildingGold.市场` | 90 | 市场每级每天额外增加的金币。 |
+| 1455 | — | 人才府金币加成 | `PRODUCTION.buildingGold.人才府` | 20 | 人才府每级每天额外增加的金币。 |
+| 1456 | — | 农田粮草加成 | `PRODUCTION.buildingFood.农田` | 100 | 农田每级每天额外增加的粮草。 |
+| 1457 | — | 粮仓粮草加成 | `PRODUCTION.buildingFood.粮仓` | 30 | 粮仓每级每天额外增加的粮草。 |
+| 1458 | — | 大城产出倍率 | `PRODUCTION.bigCityMult` | 1.3 | 大城每日产出的倍率（1.3 即 +30%）。 |
+| 1459 | — | 商业开发除数 | `PRODUCTION.commerceDivisor` | 400 | 商业开发度加成 = 1 + 商业 ÷ 此值。 |
+| 1460 | — | 农业开发除数 | `PRODUCTION.agricultureDivisor` | 400 | 农业开发度加成 = 1 + 农业 ÷ 此值。 |
+| 1461 | — | 低民心税赋下限 | `PRODUCTION.taxFactorMoraleFloor` | 0.7 | 民心为 0 时税赋系数保留的最低比例。 |
+| 1462 | — | 民心税赋权重 | `PRODUCTION.taxFactorMoraleWeight` | 0.3 | 民心对税赋系数的影响权重；与下限相加为 1。 |
 
 ### 政令 · `DECREE`（12 项 · 部分需刷新）
 
@@ -1602,18 +1606,18 @@
 
 | # | 所属对象 | 字段中文名 | 配置路径 | 当前值 | 说明 |
 | ---: | --- | --- | --- | --- | --- |
-| 1459 | — | 政令点上限 | `DECREE.max` | 10 | 最多可积攒的政令点。 |
-| 1460 | — | 恢复间隔 | `DECREE.recoverEveryDays` | 3 | 每过多少游戏日恢复 1 点政令。 |
-| 1461 | — | 税收消耗 | `DECREE.costs.tax` | 1 | 下令税收需要几点政令。 |
-| 1462 | — | 开发消耗 | `DECREE.costs.develop` | 1 | 下令开发需要几点政令。 |
-| 1463 | — | 建造消耗 | `DECREE.costs.build` | 2 | 下令建造需要几点政令。 |
-| 1464 | — | 征兵消耗 | `DECREE.costs.recruit` | 1 | 下令征兵需要几点政令。 |
-| 1465 | — | 外交消耗 | `DECREE.costs.diplomacy` | 1 | 下令外交需要几点政令。 |
-| 1466 | — | 招揽消耗 | `DECREE.costs.talent` | 1 | 下令招揽（登用）需要几点政令。 |
-| 1467 | — | 任命消耗 | `DECREE.costs.appoint` | 1 | 下令任命需要几点政令。 |
-| 1468 | — | 出兵消耗 | `DECREE.costs.attack` | 1 | 下令出兵需要几点政令。 |
-| 1469 | — | 防守消耗 | `DECREE.costs.defend` | 1 | 下令防守需要几点政令。 |
-| 1470 | — | 侦察消耗 | `DECREE.costs.scout` | 1 | 下令侦察需要几点政令。 |
+| 1463 | — | 政令点上限 | `DECREE.max` | 10 | 最多可积攒的政令点。 |
+| 1464 | — | 恢复间隔 | `DECREE.recoverEveryDays` | 3 | 每过多少游戏日恢复 1 点政令。 |
+| 1465 | — | 税收消耗 | `DECREE.costs.tax` | 1 | 下令税收需要几点政令。 |
+| 1466 | — | 开发消耗 | `DECREE.costs.develop` | 1 | 下令开发需要几点政令。 |
+| 1467 | — | 建造消耗 | `DECREE.costs.build` | 2 | 下令建造需要几点政令。 |
+| 1468 | — | 征兵消耗 | `DECREE.costs.recruit` | 1 | 下令征兵需要几点政令。 |
+| 1469 | — | 外交消耗 | `DECREE.costs.diplomacy` | 1 | 下令外交需要几点政令。 |
+| 1470 | — | 招揽消耗 | `DECREE.costs.talent` | 1 | 下令招揽（登用）需要几点政令。 |
+| 1471 | — | 任命消耗 | `DECREE.costs.appoint` | 1 | 下令任命需要几点政令。 |
+| 1472 | — | 出兵消耗 | `DECREE.costs.attack` | 1 | 下令出兵需要几点政令。 |
+| 1473 | — | 防守消耗 | `DECREE.costs.defend` | 1 | 下令防守需要几点政令。 |
+| 1474 | — | 侦察消耗 | `DECREE.costs.scout` | 1 | 下令侦察需要几点政令。 |
 
 ## 军事
 
@@ -1623,33 +1627,33 @@
 
 | # | 所属对象 | 字段中文名 | 配置路径 | 当前值 | 说明 |
 | ---: | --- | --- | --- | --- | --- |
-| 1471 | — | 每日行军格数 | `MILITARY.marchTilesPerDay` | 1 | 每日行军格数；行军天数 = 道路格数 ÷ 此值，建议不小于 1。 |
-| 1472 | — | 最少出兵 | `MILITARY.minTroops` | 1000 | 单次出兵的最低兵力。 |
-| 1473 | — | 攻方战力系数 | `MILITARY.atkPct` | 0.45 | 出兵兵力转化为战力的比例（0.45 = 45%）。 |
-| 1474 | — | 守方战力系数 | `MILITARY.defPct` | 0.5 | 守军兵力转化为战力的比例（0.50 = 50%）。 |
-| 1475 | — | 城防加成 | `MILITARY.wallBonus` | 8000 | 城池或关隘为守方额外提供的战力。 |
-| 1476 | — | 胜方入城比例 | `MILITARY.winCapturePct` | 0.4 | 攻克后，攻方投入兵力中进驻该城的比例（0.40 = 40%）。 |
-| 1477 | — | 胜方返还比例 | `MILITARY.winSurvivorPct` | 0.6 | 获胜后余部返回出发城的比例（0.60 = 60%）。 |
-| 1478 | — | 败方返还比例 | `MILITARY.loseSurvivorPct` | 0.5 | 战败后残部返回出发城的比例（0.50 = 50%）。 |
-| 1479 | — | 败局守军保留 | `MILITARY.loseDefenderPct` | 0.75 | 攻方战败时，守军交战后剩余的比例（0.75 = 75%）。 |
-| 1480 | — | 关隘失守守军保留 | `MILITARY.passGarrisonFactor` | 0.75 | 攻关失败时，关隘守军剩余的比例（0.75 = 75%）。 |
-| 1481 | — | 防守持续天数 | `MILITARY.defend.durationDays` | 10 | 一次设防指令持续多少游戏日，到期自动解除。 |
-| 1482 | 警戒 | 档位编号 | `MILITARY.defend.tiers.0.id` | alert | 程序内部标识。 |
-| 1483 | 警戒 | 档位名 | `MILITARY.defend.tiers.0.label` | 警戒 | 界面上显示的档位名称。 |
-| 1484 | 警戒 | 投兵比例 | `MILITARY.defend.tiers.0.troopsPct` | 0.1 | 按城内现有兵力投入的比例（0.10 = 10%）。 |
-| 1485 | 警戒 | 耗费金币 | `MILITARY.defend.tiers.0.gold` | 200 | 下令时立即消耗的金币。 |
-| 1486 | 警戒 | 防御加成 | `MILITARY.defend.tiers.0.bonus` | 0.1 | 叠加在守方战力上的加成（0.10 = +10%）。 |
-| 1487 | 固守 | 档位编号 | `MILITARY.defend.tiers.1.id` | firm | 程序内部标识。 |
-| 1488 | 固守 | 档位名 | `MILITARY.defend.tiers.1.label` | 固守 | 界面上显示的档位名称。 |
-| 1489 | 固守 | 投兵比例 | `MILITARY.defend.tiers.1.troopsPct` | 0.2 | 按城内现有兵力投入的比例（0.10 = 10%）。 |
-| 1490 | 固守 | 耗费金币 | `MILITARY.defend.tiers.1.gold` | 500 | 下令时立即消耗的金币。 |
-| 1491 | 固守 | 防御加成 | `MILITARY.defend.tiers.1.bonus` | 0.2 | 叠加在守方战力上的加成（0.10 = +10%）。 |
-| 1492 | 死守 | 档位编号 | `MILITARY.defend.tiers.2.id` | last | 程序内部标识。 |
-| 1493 | 死守 | 档位名 | `MILITARY.defend.tiers.2.label` | 死守 | 界面上显示的档位名称。 |
-| 1494 | 死守 | 投兵比例 | `MILITARY.defend.tiers.2.troopsPct` | 0.3 | 按城内现有兵力投入的比例（0.10 = 10%）。 |
-| 1495 | 死守 | 耗费金币 | `MILITARY.defend.tiers.2.gold` | 1000 | 下令时立即消耗的金币。 |
-| 1496 | 死守 | 防御加成 | `MILITARY.defend.tiers.2.bonus` | 0.3 | 叠加在守方战力上的加成（0.10 = +10%）。 |
-| 1497 | — | 城内最少留兵 | `MILITARY.defend.minKeep` | 1 | 设防投兵后，城内至少保留的兵力。 |
+| 1475 | — | 每日行军格数 | `MILITARY.marchTilesPerDay` | 1 | 每日行军格数；行军天数 = 道路格数 ÷ 此值，建议不小于 1。 |
+| 1476 | — | 最少出兵 | `MILITARY.minTroops` | 1000 | 单次出兵的最低兵力。 |
+| 1477 | — | 攻方战力系数 | `MILITARY.atkPct` | 0.45 | 出兵兵力转化为战力的比例（0.45 = 45%）。 |
+| 1478 | — | 守方战力系数 | `MILITARY.defPct` | 0.5 | 守军兵力转化为战力的比例（0.50 = 50%）。 |
+| 1479 | — | 城防加成 | `MILITARY.wallBonus` | 8000 | 城池或关隘为守方额外提供的战力。 |
+| 1480 | — | 胜方入城比例 | `MILITARY.winCapturePct` | 0.4 | 攻克后，攻方投入兵力中进驻该城的比例（0.40 = 40%）。 |
+| 1481 | — | 胜方返还比例 | `MILITARY.winSurvivorPct` | 0.6 | 获胜后余部返回出发城的比例（0.60 = 60%）。 |
+| 1482 | — | 败方返还比例 | `MILITARY.loseSurvivorPct` | 0.5 | 战败后残部返回出发城的比例（0.50 = 50%）。 |
+| 1483 | — | 败局守军保留 | `MILITARY.loseDefenderPct` | 0.75 | 攻方战败时，守军交战后剩余的比例（0.75 = 75%）。 |
+| 1484 | — | 关隘失守守军保留 | `MILITARY.passGarrisonFactor` | 0.75 | 攻关失败时，关隘守军剩余的比例（0.75 = 75%）。 |
+| 1485 | — | 防守持续天数 | `MILITARY.defend.durationDays` | 10 | 一次设防指令持续多少游戏日，到期自动解除。 |
+| 1486 | 警戒 | 档位编号 | `MILITARY.defend.tiers.0.id` | alert | 程序内部标识。 |
+| 1487 | 警戒 | 档位名 | `MILITARY.defend.tiers.0.label` | 警戒 | 界面上显示的档位名称。 |
+| 1488 | 警戒 | 投兵比例 | `MILITARY.defend.tiers.0.troopsPct` | 0.1 | 按城内现有兵力投入的比例（0.10 = 10%）。 |
+| 1489 | 警戒 | 耗费金币 | `MILITARY.defend.tiers.0.gold` | 200 | 下令时立即消耗的金币。 |
+| 1490 | 警戒 | 防御加成 | `MILITARY.defend.tiers.0.bonus` | 0.1 | 叠加在守方战力上的加成（0.10 = +10%）。 |
+| 1491 | 固守 | 档位编号 | `MILITARY.defend.tiers.1.id` | firm | 程序内部标识。 |
+| 1492 | 固守 | 档位名 | `MILITARY.defend.tiers.1.label` | 固守 | 界面上显示的档位名称。 |
+| 1493 | 固守 | 投兵比例 | `MILITARY.defend.tiers.1.troopsPct` | 0.2 | 按城内现有兵力投入的比例（0.10 = 10%）。 |
+| 1494 | 固守 | 耗费金币 | `MILITARY.defend.tiers.1.gold` | 500 | 下令时立即消耗的金币。 |
+| 1495 | 固守 | 防御加成 | `MILITARY.defend.tiers.1.bonus` | 0.2 | 叠加在守方战力上的加成（0.10 = +10%）。 |
+| 1496 | 死守 | 档位编号 | `MILITARY.defend.tiers.2.id` | last | 程序内部标识。 |
+| 1497 | 死守 | 档位名 | `MILITARY.defend.tiers.2.label` | 死守 | 界面上显示的档位名称。 |
+| 1498 | 死守 | 投兵比例 | `MILITARY.defend.tiers.2.troopsPct` | 0.3 | 按城内现有兵力投入的比例（0.10 = 10%）。 |
+| 1499 | 死守 | 耗费金币 | `MILITARY.defend.tiers.2.gold` | 1000 | 下令时立即消耗的金币。 |
+| 1500 | 死守 | 防御加成 | `MILITARY.defend.tiers.2.bonus` | 0.3 | 叠加在守方战力上的加成（0.10 = +10%）。 |
+| 1501 | — | 城内最少留兵 | `MILITARY.defend.minKeep` | 1 | 设防投兵后，城内至少保留的兵力。 |
 
 ### 围城相持 · `SIEGE`（30 项 · 即时生效）
 
@@ -1657,36 +1661,36 @@
 
 | # | 所属对象 | 字段中文名 | 配置路径 | 当前值 | 说明 |
 | ---: | --- | --- | --- | --- | --- |
-| 1498 | — | 速克线 | `SIEGE.swiftRatio` | 1 | 攻守战力比达到此值，当日即破城。 |
-| 1499 | — | 退兵线 | `SIEGE.withdrawRatio` | 0.6 | 战力比低于此值，攻方当日退回出发地。 |
-| 1500 | — | 最长围城日数 | `SIEGE.maxDays` | 6 | 围城超过此日数仍未破城则自动退兵。 |
-| 1501 | — | 攻方每日损耗 | `SIEGE.atkDailyLossPct` | 0.02 | 围城期间攻方每日损失的兵力比例（0.02 = 2%）。 |
-| 1502 | — | 守方每日折损 | `SIEGE.defDailyLossPct` | 0.1 | 围城期间守军每日折损的比例（0.10 = 10%）。 |
-| 1503 | — | 城墙每日磨损 | `SIEGE.wallWearPct` | 0.15 | 城防加成每日被磨掉的比例（0.15 = 15%）。 |
-| 1504 | — | 被围民心日降 | `SIEGE.moraleDailyDrop` | 5 | 被围城池每天下降的民心。 |
-| 1505 | — | 民变触发线 | `SIEGE.riotMorale` | 45 | 民心降到或低于此值会爆发民变。 |
-| 1506 | — | 民变守军逃散 | `SIEGE.riotGuardLossPct` | 0.08 | 民变时守军逃散的比例（0.08 = 8%）。 |
-| 1507 | — | 民变城墙损毁 | `SIEGE.riotWallLossPct` | 0.1 | 民变时额外损坏的城墙比例（0.10 = 10%）。 |
-| 1508 | — | 开城投降线 | `SIEGE.surrenderMorale` | 32 | 民心降到或低于此值且围军仍占优，城中开城投降。 |
-| 1509 | — | 争城额外折损 | `SIEGE.rivalLossPct` | 0.03 | 每多一路异势力围军，本路每日额外折损的比例（0.03 = 3%）。 |
-| 1510 | — | 断粮守军日损追加 | `SIEGE.supply.defDailyLossAdd` | 0.05 | 粮道断绝（守方邻节点尽失）时守军每日折损追加的绝对值，布防兵同折。 |
-| 1511 | — | 断粮民心日降追加 | `SIEGE.supply.moraleDailyAdd` | 3 | 粮道断绝时被围城民心每天额外下降值。 |
-| 1512 | — | 疫病起始日 | `SIEGE.plague.fromDay` | 2 | 围城相持满此日数后才可能爆发疫病。 |
-| 1513 | — | 疫病日概率 | `SIEGE.plague.chance` | 0.15 | 相持期间每天掷疫的概率（0.15 = 15%），每轮围城最多爆发一次。 |
-| 1514 | — | 疫病双方折损 | `SIEGE.plague.lossPct` | 0.06 | 疫病爆发当日双方各折损的兵力比例（0.06 = 6%）。 |
-| 1515 | — | 疫病民心下降 | `SIEGE.plague.moraleDrop` | 6 | 疫病爆发当日守方额外下降的民心。 |
-| 1516 | — | 夜袭起始日 | `SIEGE.night.fromDay` | 2 | 围城相持满此日数后守军才可能出城夜袭。 |
-| 1517 | — | 夜袭日概率 | `SIEGE.night.chance` | 0.12 | 相持期间每天掷夜袭的概率（0.12 = 12%）。 |
-| 1518 | — | 夜袭攻方折损 | `SIEGE.night.atkLossPct` | 0.05 | 夜袭得手时攻方额外折损的兵力比例（0.05 = 5%）。 |
-| 1519 | — | 夜袭者折损 | `SIEGE.night.defLossPct` | 0.01 | 出城夜袭的守军自身折损的兵力比例（0.01 = 1%）。 |
-| 1520 | — | 夜袭守军下限 | `SIEGE.night.minGuard` | 3000 | 守军低于此值不再出城夜袭（残城只求自保）。 |
-| 1521 | — | 守御特技名 | `SIEGE.commander.defSkill` | 守御 | 守将命中此特技（默认「守御」）时减免守军日损与城墙磨损。 |
-| 1522 | — | 守御守损减免 | `SIEGE.commander.defLossRelief` | 0.35 | 守御特技使守军日损乘以（1 - 此值）。 |
-| 1523 | — | 守御墙磨减免 | `SIEGE.commander.wallWearRelief` | 0.3 | 守御特技使城墙磨损乘以（1 - 此值）。 |
-| 1524 | — | 统略特技名 | `SIEGE.commander.atkSkill` | 统略 | 攻方领将命中此特技（默认「统略」）时减免攻方日损。 |
-| 1525 | — | 统略攻损减免 | `SIEGE.commander.atkLossRelief` | 0.3 | 统略特技使攻方日损乘以（1 - 此值）。 |
-| 1526 | — | 神算特技名 | `SIEGE.commander.foresightSkill` | 神算 | 攻方领将命中此特技（默认「神算」）时压低夜袭与疫病概率。 |
-| 1527 | — | 神算概率减免 | `SIEGE.commander.eventChanceRelief` | 0.4 | 神算特技使夜袭/疫病概率乘以（1 - 此值）。 |
+| 1502 | — | 速克线 | `SIEGE.swiftRatio` | 1 | 攻守战力比达到此值，当日即破城。 |
+| 1503 | — | 退兵线 | `SIEGE.withdrawRatio` | 0.6 | 战力比低于此值，攻方当日退回出发地。 |
+| 1504 | — | 最长围城日数 | `SIEGE.maxDays` | 6 | 围城超过此日数仍未破城则自动退兵。 |
+| 1505 | — | 攻方每日损耗 | `SIEGE.atkDailyLossPct` | 0.02 | 围城期间攻方每日损失的兵力比例（0.02 = 2%）。 |
+| 1506 | — | 守方每日折损 | `SIEGE.defDailyLossPct` | 0.1 | 围城期间守军每日折损的比例（0.10 = 10%）。 |
+| 1507 | — | 城墙每日磨损 | `SIEGE.wallWearPct` | 0.15 | 城防加成每日被磨掉的比例（0.15 = 15%）。 |
+| 1508 | — | 被围民心日降 | `SIEGE.moraleDailyDrop` | 5 | 被围城池每天下降的民心。 |
+| 1509 | — | 民变触发线 | `SIEGE.riotMorale` | 45 | 民心降到或低于此值会爆发民变。 |
+| 1510 | — | 民变守军逃散 | `SIEGE.riotGuardLossPct` | 0.08 | 民变时守军逃散的比例（0.08 = 8%）。 |
+| 1511 | — | 民变城墙损毁 | `SIEGE.riotWallLossPct` | 0.1 | 民变时额外损坏的城墙比例（0.10 = 10%）。 |
+| 1512 | — | 开城投降线 | `SIEGE.surrenderMorale` | 32 | 民心降到或低于此值且围军仍占优，城中开城投降。 |
+| 1513 | — | 争城额外折损 | `SIEGE.rivalLossPct` | 0.03 | 每多一路异势力围军，本路每日额外折损的比例（0.03 = 3%）。 |
+| 1514 | — | 断粮守军日损追加 | `SIEGE.supply.defDailyLossAdd` | 0.05 | 粮道断绝（守方邻节点尽失）时守军每日折损追加的绝对值，布防兵同折。 |
+| 1515 | — | 断粮民心日降追加 | `SIEGE.supply.moraleDailyAdd` | 3 | 粮道断绝时被围城民心每天额外下降值。 |
+| 1516 | — | 疫病起始日 | `SIEGE.plague.fromDay` | 2 | 围城相持满此日数后才可能爆发疫病。 |
+| 1517 | — | 疫病日概率 | `SIEGE.plague.chance` | 0.15 | 相持期间每天掷疫的概率（0.15 = 15%），每轮围城最多爆发一次。 |
+| 1518 | — | 疫病双方折损 | `SIEGE.plague.lossPct` | 0.06 | 疫病爆发当日双方各折损的兵力比例（0.06 = 6%）。 |
+| 1519 | — | 疫病民心下降 | `SIEGE.plague.moraleDrop` | 6 | 疫病爆发当日守方额外下降的民心。 |
+| 1520 | — | 夜袭起始日 | `SIEGE.night.fromDay` | 2 | 围城相持满此日数后守军才可能出城夜袭。 |
+| 1521 | — | 夜袭日概率 | `SIEGE.night.chance` | 0.12 | 相持期间每天掷夜袭的概率（0.12 = 12%）。 |
+| 1522 | — | 夜袭攻方折损 | `SIEGE.night.atkLossPct` | 0.05 | 夜袭得手时攻方额外折损的兵力比例（0.05 = 5%）。 |
+| 1523 | — | 夜袭者折损 | `SIEGE.night.defLossPct` | 0.01 | 出城夜袭的守军自身折损的兵力比例（0.01 = 1%）。 |
+| 1524 | — | 夜袭守军下限 | `SIEGE.night.minGuard` | 3000 | 守军低于此值不再出城夜袭（残城只求自保）。 |
+| 1525 | — | 守御特技名 | `SIEGE.commander.defSkill` | 守御 | 守将命中此特技（默认「守御」）时减免守军日损与城墙磨损。 |
+| 1526 | — | 守御守损减免 | `SIEGE.commander.defLossRelief` | 0.35 | 守御特技使守军日损乘以（1 - 此值）。 |
+| 1527 | — | 守御墙磨减免 | `SIEGE.commander.wallWearRelief` | 0.3 | 守御特技使城墙磨损乘以（1 - 此值）。 |
+| 1528 | — | 统略特技名 | `SIEGE.commander.atkSkill` | 统略 | 攻方领将命中此特技（默认「统略」）时减免攻方日损。 |
+| 1529 | — | 统略攻损减免 | `SIEGE.commander.atkLossRelief` | 0.3 | 统略特技使攻方日损乘以（1 - 此值）。 |
+| 1530 | — | 神算特技名 | `SIEGE.commander.foresightSkill` | 神算 | 攻方领将命中此特技（默认「神算」）时压低夜袭与疫病概率。 |
+| 1531 | — | 神算概率减免 | `SIEGE.commander.eventChanceRelief` | 0.4 | 神算特技使夜袭/疫病概率乘以（1 - 此值）。 |
 
 ## 天下
 
@@ -1696,131 +1700,131 @@
 
 | # | 所属对象 | 字段中文名 | 配置路径 | 当前值 | 说明 |
 | ---: | --- | --- | --- | --- | --- |
-| 1528 | — | 一旬天数 | `EVENTS.xunDays` | 10 | 多少游戏日为一旬，每旬首日判定事件。 |
-| 1529 | — | 每旬事件概率 | `EVENTS.chance` | 0.55 | 每旬发生事件的概率（0.55 = 55%）。 |
-| 1530 | — | 待处理上限 | `EVENTS.pendingCap` | 3 | 玩家未处理的事件最多挂起几件，超出自动了结最早的。 |
-| 1531 | — | 超时自动了结 | `EVENTS.autoAfterDays` | 3 | 事件挂起超过多少游戏日，按默认选项自动了结。 |
-| 1532 | — | 民心权重 | `EVENTS.advice.morale` | 1 | 军师评判选项时，每 1 点民心变化折合的分值。 |
-| 1533 | — | 产出权重 | `EVENTS.advice.modPerDay` | 5 | 军师评判选项时，产出修正幅度与天数折合的分值权重。 |
-| 1534 | — | 耗金权重 | `EVENTS.advice.goldPer` | 0.001 | 军师评判选项时，每消耗 1 金折合扣减的分值。 |
-| 1535 | 流民投奔 | 事件编号 | `EVENTS.defs.0.id` | refugees | 程序内部标识。 |
-| 1536 | 流民投奔 | 事件名 | `EVENTS.defs.0.name` | 流民投奔 | 事件弹窗的标题。 |
-| 1537 | 流民投奔 | 抽取权重 | `EVENTS.defs.0.weight` | 20 | 越大越容易被抽中；0 表示不会出现。 |
-| 1538 | 流民投奔 | 发生城池 | `EVENTS.defs.0.target` | rich | 事件落在哪类城池上。 |
-| 1539 | 流民投奔 | 最早出现日 | `EVENTS.defs.0.when.minDay` | 6 | 开局第几天之后才可能出现。 |
-| 1540 | 流民投奔 | 事件描述 | `EVENTS.defs.0.text` | 郡县流民数百户携幼来投，愿入籍屯田。 | 事件弹窗里的正文。 |
-| 1541 | 流民投奔 · 选项 1（接纳屯田） | 选项文案 | `EVENTS.defs.0.options.0.text` | 接纳屯田 | 按钮上显示的文字。 |
-| 1542 | 流民投奔 · 选项 1（接纳屯田） · 粮草 ×1.2（10 日） | 影响产出 | `EVENTS.defs.0.options.0.mods.0.kind` | food | 修正金币还是粮草产出。 |
-| 1543 | 流民投奔 · 选项 1（接纳屯田） · 粮草 ×1.2（10 日） | 产出倍率 | `EVENTS.defs.0.options.0.mods.0.factor` | 1.2 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
-| 1544 | 流民投奔 · 选项 1（接纳屯田） · 粮草 ×1.2（10 日） | 持续天数 | `EVENTS.defs.0.options.0.mods.0.days` | 10 | 该修正持续多少游戏日。 |
-| 1545 | 流民投奔 · 选项 1（接纳屯田） | 民心变化 | `EVENTS.defs.0.options.0.morale` | 3 | 选择后城池民心的增减（负数为下降）。 |
-| 1546 | 流民投奔 · 选项 1（接纳屯田） | 默认选项 | `EVENTS.defs.0.options.0.default` | 开启 | 自动或托管处理时选择这一项。 |
-| 1547 | 流民投奔 · 选项 1（接纳屯田） | 结果日志 | `EVENTS.defs.0.options.0.log` | 流民入籍，{city}粮草产出 +20%（10 日） | 选择后写入日志的文案，{city} 会替换为城名。 |
-| 1548 | 流民投奔 · 选项 2（拒之门外） | 选项文案 | `EVENTS.defs.0.options.1.text` | 拒之门外 | 按钮上显示的文字。 |
-| 1549 | 流民投奔 · 选项 2（拒之门外） | 民心变化 | `EVENTS.defs.0.options.1.morale` | -4 | 选择后城池民心的增减（负数为下降）。 |
-| 1550 | 流民投奔 · 选项 2（拒之门外） | 结果日志 | `EVENTS.defs.0.options.1.log` | 拒绝流民入境，{city}民心 -4 | 选择后写入日志的文案，{city} 会替换为城名。 |
-| 1551 | 商队过境 | 事件编号 | `EVENTS.defs.1.id` | caravan | 程序内部标识。 |
-| 1552 | 商队过境 | 事件名 | `EVENTS.defs.1.name` | 商队过境 | 事件弹窗的标题。 |
-| 1553 | 商队过境 | 抽取权重 | `EVENTS.defs.1.weight` | 18 | 越大越容易被抽中；0 表示不会出现。 |
-| 1554 | 商队过境 | 发生城池 | `EVENTS.defs.1.target` | trade | 事件落在哪类城池上。 |
-| 1555 | 商队过境 | 最早出现日 | `EVENTS.defs.1.when.minDay` | 11 | 开局第几天之后才可能出现。 |
-| 1556 | 商队过境 | 需要建筑 | `EVENTS.defs.1.when.building` | 市场 | 该城须建有这件建筑才会触发。 |
-| 1557 | 商队过境 | 事件描述 | `EVENTS.defs.1.text` | 一行商旅欲借道赴邻郡，愿输税关市以求庇护。 | 事件弹窗里的正文。 |
-| 1558 | 商队过境 · 选项 1（征税放行） | 选项文案 | `EVENTS.defs.1.options.0.text` | 征税放行 | 按钮上显示的文字。 |
-| 1559 | 商队过境 · 选项 1（征税放行） · 金币 ×1.25（8 日） | 影响产出 | `EVENTS.defs.1.options.0.mods.0.kind` | gold | 修正金币还是粮草产出。 |
-| 1560 | 商队过境 · 选项 1（征税放行） · 金币 ×1.25（8 日） | 产出倍率 | `EVENTS.defs.1.options.0.mods.0.factor` | 1.25 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
-| 1561 | 商队过境 · 选项 1（征税放行） · 金币 ×1.25（8 日） | 持续天数 | `EVENTS.defs.1.options.0.mods.0.days` | 8 | 该修正持续多少游戏日。 |
-| 1562 | 商队过境 · 选项 1（征税放行） | 结果日志 | `EVENTS.defs.1.options.0.log` | 向商队征税，{city}金币产出 +25%（8 日） | 选择后写入日志的文案，{city} 会替换为城名。 |
-| 1563 | 商队过境 · 选项 1（征税放行） | 默认选项 | `EVENTS.defs.1.options.0.default` | 开启 | 自动或托管处理时选择这一项。 |
-| 1564 | 商队过境 · 选项 2（免税招徕） | 选项文案 | `EVENTS.defs.1.options.1.text` | 免税招徕 | 按钮上显示的文字。 |
-| 1565 | 商队过境 · 选项 2（免税招徕） | 民心变化 | `EVENTS.defs.1.options.1.morale` | 4 | 选择后城池民心的增减（负数为下降）。 |
-| 1566 | 商队过境 · 选项 2（免税招徕） · 金币 ×1.12（15 日） | 影响产出 | `EVENTS.defs.1.options.1.mods.0.kind` | gold | 修正金币还是粮草产出。 |
-| 1567 | 商队过境 · 选项 2（免税招徕） · 金币 ×1.12（15 日） | 产出倍率 | `EVENTS.defs.1.options.1.mods.0.factor` | 1.12 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
-| 1568 | 商队过境 · 选项 2（免税招徕） · 金币 ×1.12（15 日） | 持续天数 | `EVENTS.defs.1.options.1.mods.0.days` | 15 | 该修正持续多少游戏日。 |
-| 1569 | 商队过境 · 选项 2（免税招徕） | 结果日志 | `EVENTS.defs.1.options.1.log` | 免税招徕商旅，{city}民心 +4、金币产出 +12%（15 日） | 选择后写入日志的文案，{city} 会替换为城名。 |
-| 1570 | 疫病流行 | 事件编号 | `EVENTS.defs.2.id` | plague | 程序内部标识。 |
-| 1571 | 疫病流行 | 事件名 | `EVENTS.defs.2.name` | 疫病流行 | 事件弹窗的标题。 |
-| 1572 | 疫病流行 | 抽取权重 | `EVENTS.defs.2.weight` | 14 | 越大越容易被抽中；0 表示不会出现。 |
-| 1573 | 疫病流行 | 发生城池 | `EVENTS.defs.2.target` | rich | 事件落在哪类城池上。 |
-| 1574 | 疫病流行 | 最早出现日 | `EVENTS.defs.2.when.minDay` | 16 | 开局第几天之后才可能出现。 |
-| 1575 | 疫病流行 | 事件描述 | `EVENTS.defs.2.text` | 城中水井染疠，病者日增，田畴几近停耕。 | 事件弹窗里的正文。 |
-| 1576 | 疫病流行 · 选项 1（延医隔离） | 选项文案 | `EVENTS.defs.2.options.0.text` | 延医隔离 | 按钮上显示的文字。 |
-| 1577 | 疫病流行 · 选项 1（延医隔离） | 金币开销 | `EVENTS.defs.2.options.0.goldCost` | 300 | 选择后立即扣除的金币。 |
-| 1578 | 疫病流行 · 选项 1（延医隔离） · 粮草 ×0.85（6 日） | 影响产出 | `EVENTS.defs.2.options.0.mods.0.kind` | food | 修正金币还是粮草产出。 |
-| 1579 | 疫病流行 · 选项 1（延医隔离） · 粮草 ×0.85（6 日） | 产出倍率 | `EVENTS.defs.2.options.0.mods.0.factor` | 0.85 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
-| 1580 | 疫病流行 · 选项 1（延医隔离） · 粮草 ×0.85（6 日） | 持续天数 | `EVENTS.defs.2.options.0.mods.0.days` | 6 | 该修正持续多少游戏日。 |
-| 1581 | 疫病流行 · 选项 1（延医隔离） | 结果日志 | `EVENTS.defs.2.options.0.log` | 出资延医隔离，{city}粮草产出 -15%（6 日） | 选择后写入日志的文案，{city} 会替换为城名。 |
-| 1582 | 疫病流行 · 选项 1（延医隔离） | 默认选项 | `EVENTS.defs.2.options.0.default` | 开启 | 自动或托管处理时选择这一项。 |
-| 1583 | 疫病流行 · 选项 2（听之任之） | 选项文案 | `EVENTS.defs.2.options.1.text` | 听之任之 | 按钮上显示的文字。 |
-| 1584 | 疫病流行 · 选项 2（听之任之） | 民心变化 | `EVENTS.defs.2.options.1.morale` | -8 | 选择后城池民心的增减（负数为下降）。 |
-| 1585 | 疫病流行 · 选项 2（听之任之） · 粮草 ×0.6（12 日） | 影响产出 | `EVENTS.defs.2.options.1.mods.0.kind` | food | 修正金币还是粮草产出。 |
-| 1586 | 疫病流行 · 选项 2（听之任之） · 粮草 ×0.6（12 日） | 产出倍率 | `EVENTS.defs.2.options.1.mods.0.factor` | 0.6 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
-| 1587 | 疫病流行 · 选项 2（听之任之） · 粮草 ×0.6（12 日） | 持续天数 | `EVENTS.defs.2.options.1.mods.0.days` | 12 | 该修正持续多少游戏日。 |
-| 1588 | 疫病流行 · 选项 2（听之任之） · 金币 ×0.75（12 日） | 影响产出 | `EVENTS.defs.2.options.1.mods.1.kind` | gold | 修正金币还是粮草产出。 |
-| 1589 | 疫病流行 · 选项 2（听之任之） · 金币 ×0.75（12 日） | 产出倍率 | `EVENTS.defs.2.options.1.mods.1.factor` | 0.75 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
-| 1590 | 疫病流行 · 选项 2（听之任之） · 金币 ×0.75（12 日） | 持续天数 | `EVENTS.defs.2.options.1.mods.1.days` | 12 | 该修正持续多少游戏日。 |
-| 1591 | 疫病流行 · 选项 2（听之任之） | 结果日志 | `EVENTS.defs.2.options.1.log` | 疫病蔓延不受，{city}产出大损（12 日）、民心 -8 | 选择后写入日志的文案，{city} 会替换为城名。 |
-| 1592 | 黄巾余党 | 事件编号 | `EVENTS.defs.3.id` | bandits | 程序内部标识。 |
-| 1593 | 黄巾余党 | 事件名 | `EVENTS.defs.3.name` | 黄巾余党 | 事件弹窗的标题。 |
-| 1594 | 黄巾余党 | 抽取权重 | `EVENTS.defs.3.weight` | 16 | 越大越容易被抽中；0 表示不会出现。 |
-| 1595 | 黄巾余党 | 发生城池 | `EVENTS.defs.3.target` | weak | 事件落在哪类城池上。 |
-| 1596 | 黄巾余党 | 最早出现日 | `EVENTS.defs.3.when.minDay` | 11 | 开局第几天之后才可能出现。 |
-| 1597 | 黄巾余党 | 事件描述 | `EVENTS.defs.3.text` | 黄巾余党数千掠县，兵锋直指城郊村落。 | 事件弹窗里的正文。 |
-| 1598 | 黄巾余党 · 选项 1（坚壁清野） | 选项文案 | `EVENTS.defs.3.options.0.text` | 坚壁清野 | 按钮上显示的文字。 |
-| 1599 | 黄巾余党 · 选项 1（坚壁清野） · 粮草 ×0.8（6 日） | 影响产出 | `EVENTS.defs.3.options.0.mods.0.kind` | food | 修正金币还是粮草产出。 |
-| 1600 | 黄巾余党 · 选项 1（坚壁清野） · 粮草 ×0.8（6 日） | 产出倍率 | `EVENTS.defs.3.options.0.mods.0.factor` | 0.8 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
-| 1601 | 黄巾余党 · 选项 1（坚壁清野） · 粮草 ×0.8（6 日） | 持续天数 | `EVENTS.defs.3.options.0.mods.0.days` | 6 | 该修正持续多少游戏日。 |
-| 1602 | 黄巾余党 · 选项 1（坚壁清野） | 结果日志 | `EVENTS.defs.3.options.0.log` | 坚壁清野避其锋，{city}郊野粮草 -20%（6 日） | 选择后写入日志的文案，{city} 会替换为城名。 |
-| 1603 | 黄巾余党 · 选项 1（坚壁清野） | 默认选项 | `EVENTS.defs.3.options.0.default` | 开启 | 自动或托管处理时选择这一项。 |
-| 1604 | 黄巾余党 · 选项 2（赏勇出剿） | 选项文案 | `EVENTS.defs.3.options.1.text` | 赏勇出剿 | 按钮上显示的文字。 |
-| 1605 | 黄巾余党 · 选项 2（赏勇出剿） | 金币开销 | `EVENTS.defs.3.options.1.goldCost` | 400 | 选择后立即扣除的金币。 |
-| 1606 | 黄巾余党 · 选项 2（赏勇出剿） | 民心变化 | `EVENTS.defs.3.options.1.morale` | 5 | 选择后城池民心的增减（负数为下降）。 |
-| 1607 | 黄巾余党 · 选项 2（赏勇出剿） · 粮草 ×0.9（4 日） | 影响产出 | `EVENTS.defs.3.options.1.mods.0.kind` | food | 修正金币还是粮草产出。 |
-| 1608 | 黄巾余党 · 选项 2（赏勇出剿） · 粮草 ×0.9（4 日） | 产出倍率 | `EVENTS.defs.3.options.1.mods.0.factor` | 0.9 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
-| 1609 | 黄巾余党 · 选项 2（赏勇出剿） · 粮草 ×0.9（4 日） | 持续天数 | `EVENTS.defs.3.options.1.mods.0.days` | 4 | 该修正持续多少游戏日。 |
-| 1610 | 黄巾余党 · 选项 2（赏勇出剿） | 结果日志 | `EVENTS.defs.3.options.1.log` | 赏钱出城急剿，{city}民心 +5、短期粮草 -10%（4 日） | 选择后写入日志的文案，{city} 会替换为城名。 |
-| 1611 | 名士求见 | 事件编号 | `EVENTS.defs.4.id` | sage | 程序内部标识。 |
-| 1612 | 名士求见 | 事件名 | `EVENTS.defs.4.name` | 名士求见 | 事件弹窗的标题。 |
-| 1613 | 名士求见 | 抽取权重 | `EVENTS.defs.4.weight` | 12 | 越大越容易被抽中；0 表示不会出现。 |
-| 1614 | 名士求见 | 发生城池 | `EVENTS.defs.4.target` | trade | 事件落在哪类城池上。 |
-| 1615 | 名士求见 | 最早出现日 | `EVENTS.defs.4.when.minDay` | 21 | 开局第几天之后才可能出现。 |
-| 1616 | 名士求见 | 金币门槛 | `EVENTS.defs.4.when.goldMin` | 500 | 该城金币达到此数才会触发。 |
-| 1617 | 名士求见 | 事件描述 | `EVENTS.defs.4.text` | 一位避乱名士携图籍求见，观望主公是否礼贤。 | 事件弹窗里的正文。 |
-| 1618 | 名士求见 · 选项 1（厚礼留居） | 选项文案 | `EVENTS.defs.4.options.0.text` | 厚礼留居 | 按钮上显示的文字。 |
-| 1619 | 名士求见 · 选项 1（厚礼留居） | 金币开销 | `EVENTS.defs.4.options.0.goldCost` | 500 | 选择后立即扣除的金币。 |
-| 1620 | 名士求见 · 选项 1（厚礼留居） | 民心变化 | `EVENTS.defs.4.options.0.morale` | 5 | 选择后城池民心的增减（负数为下降）。 |
-| 1621 | 名士求见 · 选项 1（厚礼留居） · 金币 ×1.08（15 日） | 影响产出 | `EVENTS.defs.4.options.0.mods.0.kind` | gold | 修正金币还是粮草产出。 |
-| 1622 | 名士求见 · 选项 1（厚礼留居） · 金币 ×1.08（15 日） | 产出倍率 | `EVENTS.defs.4.options.0.mods.0.factor` | 1.08 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
-| 1623 | 名士求见 · 选项 1（厚礼留居） · 金币 ×1.08（15 日） | 持续天数 | `EVENTS.defs.4.options.0.mods.0.days` | 15 | 该修正持续多少游戏日。 |
-| 1624 | 名士求见 · 选项 1（厚礼留居） · 粮草 ×1.08（15 日） | 影响产出 | `EVENTS.defs.4.options.0.mods.1.kind` | food | 修正金币还是粮草产出。 |
-| 1625 | 名士求见 · 选项 1（厚礼留居） · 粮草 ×1.08（15 日） | 产出倍率 | `EVENTS.defs.4.options.0.mods.1.factor` | 1.08 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
-| 1626 | 名士求见 · 选项 1（厚礼留居） · 粮草 ×1.08（15 日） | 持续天数 | `EVENTS.defs.4.options.0.mods.1.days` | 15 | 该修正持续多少游戏日。 |
-| 1627 | 名士求见 · 选项 1（厚礼留居） | 结果日志 | `EVENTS.defs.4.options.0.log` | 礼聘名士劝课农商，{city}农商产出 +8%（15 日）、民心 +5 | 选择后写入日志的文案，{city} 会替换为城名。 |
-| 1628 | 名士求见 · 选项 1（厚礼留居） | 默认选项 | `EVENTS.defs.4.options.0.default` | 开启 | 自动或托管处理时选择这一项。 |
-| 1629 | 名士求见 · 选项 2（婉言相送） | 选项文案 | `EVENTS.defs.4.options.1.text` | 婉言相送 | 按钮上显示的文字。 |
-| 1630 | 名士求见 · 选项 2（婉言相送） | 结果日志 | `EVENTS.defs.4.options.1.log` | 婉拒名士，未有所得 | 选择后写入日志的文案，{city} 会替换为城名。 |
-| 1631 | 天灾歉收 | 事件编号 | `EVENTS.defs.5.id` | disaster | 程序内部标识。 |
-| 1632 | 天灾歉收 | 事件名 | `EVENTS.defs.5.name` | 天灾歉收 | 事件弹窗的标题。 |
-| 1633 | 天灾歉收 | 抽取权重 | `EVENTS.defs.5.weight` | 12 | 越大越容易被抽中；0 表示不会出现。 |
-| 1634 | 天灾歉收 | 发生城池 | `EVENTS.defs.5.target` | rich | 事件落在哪类城池上。 |
-| 1635 | 天灾歉收 | 最早出现日 | `EVENTS.defs.5.when.minDay` | 21 | 开局第几天之后才可能出现。 |
-| 1636 | 天灾歉收 | 事件描述 | `EVENTS.defs.5.text` | 连日霖雨溃堤，禾稼浸水，里正请减赋。 | 事件弹窗里的正文。 |
-| 1637 | 天灾歉收 · 选项 1（减免赋税） | 选项文案 | `EVENTS.defs.5.options.0.text` | 减免赋税 | 按钮上显示的文字。 |
-| 1638 | 天灾歉收 · 选项 1（减免赋税） | 民心变化 | `EVENTS.defs.5.options.0.morale` | 6 | 选择后城池民心的增减（负数为下降）。 |
-| 1639 | 天灾歉收 · 选项 1（减免赋税） · 金币 ×0.75（10 日） | 影响产出 | `EVENTS.defs.5.options.0.mods.0.kind` | gold | 修正金币还是粮草产出。 |
-| 1640 | 天灾歉收 · 选项 1（减免赋税） · 金币 ×0.75（10 日） | 产出倍率 | `EVENTS.defs.5.options.0.mods.0.factor` | 0.75 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
-| 1641 | 天灾歉收 · 选项 1（减免赋税） · 金币 ×0.75（10 日） | 持续天数 | `EVENTS.defs.5.options.0.mods.0.days` | 10 | 该修正持续多少游戏日。 |
-| 1642 | 天灾歉收 · 选项 1（减免赋税） · 粮草 ×0.85（10 日） | 影响产出 | `EVENTS.defs.5.options.0.mods.1.kind` | food | 修正金币还是粮草产出。 |
-| 1643 | 天灾歉收 · 选项 1（减免赋税） · 粮草 ×0.85（10 日） | 产出倍率 | `EVENTS.defs.5.options.0.mods.1.factor` | 0.85 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
-| 1644 | 天灾歉收 · 选项 1（减免赋税） · 粮草 ×0.85（10 日） | 持续天数 | `EVENTS.defs.5.options.0.mods.1.days` | 10 | 该修正持续多少游戏日。 |
-| 1645 | 天灾歉收 · 选项 1（减免赋税） | 结果日志 | `EVENTS.defs.5.options.0.log` | 减免受灾赋税，{city}民心 +6、产出受抑（10 日） | 选择后写入日志的文案，{city} 会替换为城名。 |
-| 1646 | 天灾歉收 · 选项 1（减免赋税） | 默认选项 | `EVENTS.defs.5.options.0.default` | 开启 | 自动或托管处理时选择这一项。 |
-| 1647 | 天灾歉收 · 选项 2（照常征缴） | 选项文案 | `EVENTS.defs.5.options.1.text` | 照常征缴 | 按钮上显示的文字。 |
-| 1648 | 天灾歉收 · 选项 2（照常征缴） | 民心变化 | `EVENTS.defs.5.options.1.morale` | -6 | 选择后城池民心的增减（负数为下降）。 |
-| 1649 | 天灾歉收 · 选项 2（照常征缴） · 粮草 ×0.7（10 日） | 影响产出 | `EVENTS.defs.5.options.1.mods.0.kind` | food | 修正金币还是粮草产出。 |
-| 1650 | 天灾歉收 · 选项 2（照常征缴） · 粮草 ×0.7（10 日） | 产出倍率 | `EVENTS.defs.5.options.1.mods.0.factor` | 0.7 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
-| 1651 | 天灾歉收 · 选项 2（照常征缴） · 粮草 ×0.7（10 日） | 持续天数 | `EVENTS.defs.5.options.1.mods.0.days` | 10 | 该修正持续多少游戏日。 |
-| 1652 | 天灾歉收 · 选项 2（照常征缴） | 结果日志 | `EVENTS.defs.5.options.1.log` | 照常征缴，{city}粮草 -30%（10 日）、民心 -6 | 选择后写入日志的文案，{city} 会替换为城名。 |
+| 1532 | — | 一旬天数 | `EVENTS.xunDays` | 10 | 多少游戏日为一旬，每旬首日判定事件。 |
+| 1533 | — | 每旬事件概率 | `EVENTS.chance` | 0.55 | 每旬发生事件的概率（0.55 = 55%）。 |
+| 1534 | — | 待处理上限 | `EVENTS.pendingCap` | 3 | 玩家未处理的事件最多挂起几件，超出自动了结最早的。 |
+| 1535 | — | 超时自动了结 | `EVENTS.autoAfterDays` | 3 | 事件挂起超过多少游戏日，按默认选项自动了结。 |
+| 1536 | — | 民心权重 | `EVENTS.advice.morale` | 1 | 军师评判选项时，每 1 点民心变化折合的分值。 |
+| 1537 | — | 产出权重 | `EVENTS.advice.modPerDay` | 5 | 军师评判选项时，产出修正幅度与天数折合的分值权重。 |
+| 1538 | — | 耗金权重 | `EVENTS.advice.goldPer` | 0.001 | 军师评判选项时，每消耗 1 金折合扣减的分值。 |
+| 1539 | 流民投奔 | 事件编号 | `EVENTS.defs.0.id` | refugees | 程序内部标识。 |
+| 1540 | 流民投奔 | 事件名 | `EVENTS.defs.0.name` | 流民投奔 | 事件弹窗的标题。 |
+| 1541 | 流民投奔 | 抽取权重 | `EVENTS.defs.0.weight` | 20 | 越大越容易被抽中；0 表示不会出现。 |
+| 1542 | 流民投奔 | 发生城池 | `EVENTS.defs.0.target` | rich | 事件落在哪类城池上。 |
+| 1543 | 流民投奔 | 最早出现日 | `EVENTS.defs.0.when.minDay` | 6 | 开局第几天之后才可能出现。 |
+| 1544 | 流民投奔 | 事件描述 | `EVENTS.defs.0.text` | 郡县流民数百户携幼来投，愿入籍屯田。 | 事件弹窗里的正文。 |
+| 1545 | 流民投奔 · 选项 1（接纳屯田） | 选项文案 | `EVENTS.defs.0.options.0.text` | 接纳屯田 | 按钮上显示的文字。 |
+| 1546 | 流民投奔 · 选项 1（接纳屯田） · 粮草 ×1.2（10 日） | 影响产出 | `EVENTS.defs.0.options.0.mods.0.kind` | food | 修正金币还是粮草产出。 |
+| 1547 | 流民投奔 · 选项 1（接纳屯田） · 粮草 ×1.2（10 日） | 产出倍率 | `EVENTS.defs.0.options.0.mods.0.factor` | 1.2 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
+| 1548 | 流民投奔 · 选项 1（接纳屯田） · 粮草 ×1.2（10 日） | 持续天数 | `EVENTS.defs.0.options.0.mods.0.days` | 10 | 该修正持续多少游戏日。 |
+| 1549 | 流民投奔 · 选项 1（接纳屯田） | 民心变化 | `EVENTS.defs.0.options.0.morale` | 3 | 选择后城池民心的增减（负数为下降）。 |
+| 1550 | 流民投奔 · 选项 1（接纳屯田） | 默认选项 | `EVENTS.defs.0.options.0.default` | 开启 | 自动或托管处理时选择这一项。 |
+| 1551 | 流民投奔 · 选项 1（接纳屯田） | 结果日志 | `EVENTS.defs.0.options.0.log` | 流民入籍，{city}粮草产出 +20%（10 日） | 选择后写入日志的文案，{city} 会替换为城名。 |
+| 1552 | 流民投奔 · 选项 2（拒之门外） | 选项文案 | `EVENTS.defs.0.options.1.text` | 拒之门外 | 按钮上显示的文字。 |
+| 1553 | 流民投奔 · 选项 2（拒之门外） | 民心变化 | `EVENTS.defs.0.options.1.morale` | -4 | 选择后城池民心的增减（负数为下降）。 |
+| 1554 | 流民投奔 · 选项 2（拒之门外） | 结果日志 | `EVENTS.defs.0.options.1.log` | 拒绝流民入境，{city}民心 -4 | 选择后写入日志的文案，{city} 会替换为城名。 |
+| 1555 | 商队过境 | 事件编号 | `EVENTS.defs.1.id` | caravan | 程序内部标识。 |
+| 1556 | 商队过境 | 事件名 | `EVENTS.defs.1.name` | 商队过境 | 事件弹窗的标题。 |
+| 1557 | 商队过境 | 抽取权重 | `EVENTS.defs.1.weight` | 18 | 越大越容易被抽中；0 表示不会出现。 |
+| 1558 | 商队过境 | 发生城池 | `EVENTS.defs.1.target` | trade | 事件落在哪类城池上。 |
+| 1559 | 商队过境 | 最早出现日 | `EVENTS.defs.1.when.minDay` | 11 | 开局第几天之后才可能出现。 |
+| 1560 | 商队过境 | 需要建筑 | `EVENTS.defs.1.when.building` | 市场 | 该城须建有这件建筑才会触发。 |
+| 1561 | 商队过境 | 事件描述 | `EVENTS.defs.1.text` | 一行商旅欲借道赴邻郡，愿输税关市以求庇护。 | 事件弹窗里的正文。 |
+| 1562 | 商队过境 · 选项 1（征税放行） | 选项文案 | `EVENTS.defs.1.options.0.text` | 征税放行 | 按钮上显示的文字。 |
+| 1563 | 商队过境 · 选项 1（征税放行） · 金币 ×1.25（8 日） | 影响产出 | `EVENTS.defs.1.options.0.mods.0.kind` | gold | 修正金币还是粮草产出。 |
+| 1564 | 商队过境 · 选项 1（征税放行） · 金币 ×1.25（8 日） | 产出倍率 | `EVENTS.defs.1.options.0.mods.0.factor` | 1.25 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
+| 1565 | 商队过境 · 选项 1（征税放行） · 金币 ×1.25（8 日） | 持续天数 | `EVENTS.defs.1.options.0.mods.0.days` | 8 | 该修正持续多少游戏日。 |
+| 1566 | 商队过境 · 选项 1（征税放行） | 结果日志 | `EVENTS.defs.1.options.0.log` | 向商队征税，{city}金币产出 +25%（8 日） | 选择后写入日志的文案，{city} 会替换为城名。 |
+| 1567 | 商队过境 · 选项 1（征税放行） | 默认选项 | `EVENTS.defs.1.options.0.default` | 开启 | 自动或托管处理时选择这一项。 |
+| 1568 | 商队过境 · 选项 2（免税招徕） | 选项文案 | `EVENTS.defs.1.options.1.text` | 免税招徕 | 按钮上显示的文字。 |
+| 1569 | 商队过境 · 选项 2（免税招徕） | 民心变化 | `EVENTS.defs.1.options.1.morale` | 4 | 选择后城池民心的增减（负数为下降）。 |
+| 1570 | 商队过境 · 选项 2（免税招徕） · 金币 ×1.12（15 日） | 影响产出 | `EVENTS.defs.1.options.1.mods.0.kind` | gold | 修正金币还是粮草产出。 |
+| 1571 | 商队过境 · 选项 2（免税招徕） · 金币 ×1.12（15 日） | 产出倍率 | `EVENTS.defs.1.options.1.mods.0.factor` | 1.12 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
+| 1572 | 商队过境 · 选项 2（免税招徕） · 金币 ×1.12（15 日） | 持续天数 | `EVENTS.defs.1.options.1.mods.0.days` | 15 | 该修正持续多少游戏日。 |
+| 1573 | 商队过境 · 选项 2（免税招徕） | 结果日志 | `EVENTS.defs.1.options.1.log` | 免税招徕商旅，{city}民心 +4、金币产出 +12%（15 日） | 选择后写入日志的文案，{city} 会替换为城名。 |
+| 1574 | 疫病流行 | 事件编号 | `EVENTS.defs.2.id` | plague | 程序内部标识。 |
+| 1575 | 疫病流行 | 事件名 | `EVENTS.defs.2.name` | 疫病流行 | 事件弹窗的标题。 |
+| 1576 | 疫病流行 | 抽取权重 | `EVENTS.defs.2.weight` | 14 | 越大越容易被抽中；0 表示不会出现。 |
+| 1577 | 疫病流行 | 发生城池 | `EVENTS.defs.2.target` | rich | 事件落在哪类城池上。 |
+| 1578 | 疫病流行 | 最早出现日 | `EVENTS.defs.2.when.minDay` | 16 | 开局第几天之后才可能出现。 |
+| 1579 | 疫病流行 | 事件描述 | `EVENTS.defs.2.text` | 城中水井染疠，病者日增，田畴几近停耕。 | 事件弹窗里的正文。 |
+| 1580 | 疫病流行 · 选项 1（延医隔离） | 选项文案 | `EVENTS.defs.2.options.0.text` | 延医隔离 | 按钮上显示的文字。 |
+| 1581 | 疫病流行 · 选项 1（延医隔离） | 金币开销 | `EVENTS.defs.2.options.0.goldCost` | 300 | 选择后立即扣除的金币。 |
+| 1582 | 疫病流行 · 选项 1（延医隔离） · 粮草 ×0.85（6 日） | 影响产出 | `EVENTS.defs.2.options.0.mods.0.kind` | food | 修正金币还是粮草产出。 |
+| 1583 | 疫病流行 · 选项 1（延医隔离） · 粮草 ×0.85（6 日） | 产出倍率 | `EVENTS.defs.2.options.0.mods.0.factor` | 0.85 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
+| 1584 | 疫病流行 · 选项 1（延医隔离） · 粮草 ×0.85（6 日） | 持续天数 | `EVENTS.defs.2.options.0.mods.0.days` | 6 | 该修正持续多少游戏日。 |
+| 1585 | 疫病流行 · 选项 1（延医隔离） | 结果日志 | `EVENTS.defs.2.options.0.log` | 出资延医隔离，{city}粮草产出 -15%（6 日） | 选择后写入日志的文案，{city} 会替换为城名。 |
+| 1586 | 疫病流行 · 选项 1（延医隔离） | 默认选项 | `EVENTS.defs.2.options.0.default` | 开启 | 自动或托管处理时选择这一项。 |
+| 1587 | 疫病流行 · 选项 2（听之任之） | 选项文案 | `EVENTS.defs.2.options.1.text` | 听之任之 | 按钮上显示的文字。 |
+| 1588 | 疫病流行 · 选项 2（听之任之） | 民心变化 | `EVENTS.defs.2.options.1.morale` | -8 | 选择后城池民心的增减（负数为下降）。 |
+| 1589 | 疫病流行 · 选项 2（听之任之） · 粮草 ×0.6（12 日） | 影响产出 | `EVENTS.defs.2.options.1.mods.0.kind` | food | 修正金币还是粮草产出。 |
+| 1590 | 疫病流行 · 选项 2（听之任之） · 粮草 ×0.6（12 日） | 产出倍率 | `EVENTS.defs.2.options.1.mods.0.factor` | 0.6 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
+| 1591 | 疫病流行 · 选项 2（听之任之） · 粮草 ×0.6（12 日） | 持续天数 | `EVENTS.defs.2.options.1.mods.0.days` | 12 | 该修正持续多少游戏日。 |
+| 1592 | 疫病流行 · 选项 2（听之任之） · 金币 ×0.75（12 日） | 影响产出 | `EVENTS.defs.2.options.1.mods.1.kind` | gold | 修正金币还是粮草产出。 |
+| 1593 | 疫病流行 · 选项 2（听之任之） · 金币 ×0.75（12 日） | 产出倍率 | `EVENTS.defs.2.options.1.mods.1.factor` | 0.75 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
+| 1594 | 疫病流行 · 选项 2（听之任之） · 金币 ×0.75（12 日） | 持续天数 | `EVENTS.defs.2.options.1.mods.1.days` | 12 | 该修正持续多少游戏日。 |
+| 1595 | 疫病流行 · 选项 2（听之任之） | 结果日志 | `EVENTS.defs.2.options.1.log` | 疫病蔓延不受，{city}产出大损（12 日）、民心 -8 | 选择后写入日志的文案，{city} 会替换为城名。 |
+| 1596 | 黄巾余党 | 事件编号 | `EVENTS.defs.3.id` | bandits | 程序内部标识。 |
+| 1597 | 黄巾余党 | 事件名 | `EVENTS.defs.3.name` | 黄巾余党 | 事件弹窗的标题。 |
+| 1598 | 黄巾余党 | 抽取权重 | `EVENTS.defs.3.weight` | 16 | 越大越容易被抽中；0 表示不会出现。 |
+| 1599 | 黄巾余党 | 发生城池 | `EVENTS.defs.3.target` | weak | 事件落在哪类城池上。 |
+| 1600 | 黄巾余党 | 最早出现日 | `EVENTS.defs.3.when.minDay` | 11 | 开局第几天之后才可能出现。 |
+| 1601 | 黄巾余党 | 事件描述 | `EVENTS.defs.3.text` | 黄巾余党数千掠县，兵锋直指城郊村落。 | 事件弹窗里的正文。 |
+| 1602 | 黄巾余党 · 选项 1（坚壁清野） | 选项文案 | `EVENTS.defs.3.options.0.text` | 坚壁清野 | 按钮上显示的文字。 |
+| 1603 | 黄巾余党 · 选项 1（坚壁清野） · 粮草 ×0.8（6 日） | 影响产出 | `EVENTS.defs.3.options.0.mods.0.kind` | food | 修正金币还是粮草产出。 |
+| 1604 | 黄巾余党 · 选项 1（坚壁清野） · 粮草 ×0.8（6 日） | 产出倍率 | `EVENTS.defs.3.options.0.mods.0.factor` | 0.8 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
+| 1605 | 黄巾余党 · 选项 1（坚壁清野） · 粮草 ×0.8（6 日） | 持续天数 | `EVENTS.defs.3.options.0.mods.0.days` | 6 | 该修正持续多少游戏日。 |
+| 1606 | 黄巾余党 · 选项 1（坚壁清野） | 结果日志 | `EVENTS.defs.3.options.0.log` | 坚壁清野避其锋，{city}郊野粮草 -20%（6 日） | 选择后写入日志的文案，{city} 会替换为城名。 |
+| 1607 | 黄巾余党 · 选项 1（坚壁清野） | 默认选项 | `EVENTS.defs.3.options.0.default` | 开启 | 自动或托管处理时选择这一项。 |
+| 1608 | 黄巾余党 · 选项 2（赏勇出剿） | 选项文案 | `EVENTS.defs.3.options.1.text` | 赏勇出剿 | 按钮上显示的文字。 |
+| 1609 | 黄巾余党 · 选项 2（赏勇出剿） | 金币开销 | `EVENTS.defs.3.options.1.goldCost` | 400 | 选择后立即扣除的金币。 |
+| 1610 | 黄巾余党 · 选项 2（赏勇出剿） | 民心变化 | `EVENTS.defs.3.options.1.morale` | 5 | 选择后城池民心的增减（负数为下降）。 |
+| 1611 | 黄巾余党 · 选项 2（赏勇出剿） · 粮草 ×0.9（4 日） | 影响产出 | `EVENTS.defs.3.options.1.mods.0.kind` | food | 修正金币还是粮草产出。 |
+| 1612 | 黄巾余党 · 选项 2（赏勇出剿） · 粮草 ×0.9（4 日） | 产出倍率 | `EVENTS.defs.3.options.1.mods.0.factor` | 0.9 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
+| 1613 | 黄巾余党 · 选项 2（赏勇出剿） · 粮草 ×0.9（4 日） | 持续天数 | `EVENTS.defs.3.options.1.mods.0.days` | 4 | 该修正持续多少游戏日。 |
+| 1614 | 黄巾余党 · 选项 2（赏勇出剿） | 结果日志 | `EVENTS.defs.3.options.1.log` | 赏钱出城急剿，{city}民心 +5、短期粮草 -10%（4 日） | 选择后写入日志的文案，{city} 会替换为城名。 |
+| 1615 | 名士求见 | 事件编号 | `EVENTS.defs.4.id` | sage | 程序内部标识。 |
+| 1616 | 名士求见 | 事件名 | `EVENTS.defs.4.name` | 名士求见 | 事件弹窗的标题。 |
+| 1617 | 名士求见 | 抽取权重 | `EVENTS.defs.4.weight` | 12 | 越大越容易被抽中；0 表示不会出现。 |
+| 1618 | 名士求见 | 发生城池 | `EVENTS.defs.4.target` | trade | 事件落在哪类城池上。 |
+| 1619 | 名士求见 | 最早出现日 | `EVENTS.defs.4.when.minDay` | 21 | 开局第几天之后才可能出现。 |
+| 1620 | 名士求见 | 金币门槛 | `EVENTS.defs.4.when.goldMin` | 500 | 该城金币达到此数才会触发。 |
+| 1621 | 名士求见 | 事件描述 | `EVENTS.defs.4.text` | 一位避乱名士携图籍求见，观望主公是否礼贤。 | 事件弹窗里的正文。 |
+| 1622 | 名士求见 · 选项 1（厚礼留居） | 选项文案 | `EVENTS.defs.4.options.0.text` | 厚礼留居 | 按钮上显示的文字。 |
+| 1623 | 名士求见 · 选项 1（厚礼留居） | 金币开销 | `EVENTS.defs.4.options.0.goldCost` | 500 | 选择后立即扣除的金币。 |
+| 1624 | 名士求见 · 选项 1（厚礼留居） | 民心变化 | `EVENTS.defs.4.options.0.morale` | 5 | 选择后城池民心的增减（负数为下降）。 |
+| 1625 | 名士求见 · 选项 1（厚礼留居） · 金币 ×1.08（15 日） | 影响产出 | `EVENTS.defs.4.options.0.mods.0.kind` | gold | 修正金币还是粮草产出。 |
+| 1626 | 名士求见 · 选项 1（厚礼留居） · 金币 ×1.08（15 日） | 产出倍率 | `EVENTS.defs.4.options.0.mods.0.factor` | 1.08 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
+| 1627 | 名士求见 · 选项 1（厚礼留居） · 金币 ×1.08（15 日） | 持续天数 | `EVENTS.defs.4.options.0.mods.0.days` | 15 | 该修正持续多少游戏日。 |
+| 1628 | 名士求见 · 选项 1（厚礼留居） · 粮草 ×1.08（15 日） | 影响产出 | `EVENTS.defs.4.options.0.mods.1.kind` | food | 修正金币还是粮草产出。 |
+| 1629 | 名士求见 · 选项 1（厚礼留居） · 粮草 ×1.08（15 日） | 产出倍率 | `EVENTS.defs.4.options.0.mods.1.factor` | 1.08 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
+| 1630 | 名士求见 · 选项 1（厚礼留居） · 粮草 ×1.08（15 日） | 持续天数 | `EVENTS.defs.4.options.0.mods.1.days` | 15 | 该修正持续多少游戏日。 |
+| 1631 | 名士求见 · 选项 1（厚礼留居） | 结果日志 | `EVENTS.defs.4.options.0.log` | 礼聘名士劝课农商，{city}农商产出 +8%（15 日）、民心 +5 | 选择后写入日志的文案，{city} 会替换为城名。 |
+| 1632 | 名士求见 · 选项 1（厚礼留居） | 默认选项 | `EVENTS.defs.4.options.0.default` | 开启 | 自动或托管处理时选择这一项。 |
+| 1633 | 名士求见 · 选项 2（婉言相送） | 选项文案 | `EVENTS.defs.4.options.1.text` | 婉言相送 | 按钮上显示的文字。 |
+| 1634 | 名士求见 · 选项 2（婉言相送） | 结果日志 | `EVENTS.defs.4.options.1.log` | 婉拒名士，未有所得 | 选择后写入日志的文案，{city} 会替换为城名。 |
+| 1635 | 天灾歉收 | 事件编号 | `EVENTS.defs.5.id` | disaster | 程序内部标识。 |
+| 1636 | 天灾歉收 | 事件名 | `EVENTS.defs.5.name` | 天灾歉收 | 事件弹窗的标题。 |
+| 1637 | 天灾歉收 | 抽取权重 | `EVENTS.defs.5.weight` | 12 | 越大越容易被抽中；0 表示不会出现。 |
+| 1638 | 天灾歉收 | 发生城池 | `EVENTS.defs.5.target` | rich | 事件落在哪类城池上。 |
+| 1639 | 天灾歉收 | 最早出现日 | `EVENTS.defs.5.when.minDay` | 21 | 开局第几天之后才可能出现。 |
+| 1640 | 天灾歉收 | 事件描述 | `EVENTS.defs.5.text` | 连日霖雨溃堤，禾稼浸水，里正请减赋。 | 事件弹窗里的正文。 |
+| 1641 | 天灾歉收 · 选项 1（减免赋税） | 选项文案 | `EVENTS.defs.5.options.0.text` | 减免赋税 | 按钮上显示的文字。 |
+| 1642 | 天灾歉收 · 选项 1（减免赋税） | 民心变化 | `EVENTS.defs.5.options.0.morale` | 6 | 选择后城池民心的增减（负数为下降）。 |
+| 1643 | 天灾歉收 · 选项 1（减免赋税） · 金币 ×0.75（10 日） | 影响产出 | `EVENTS.defs.5.options.0.mods.0.kind` | gold | 修正金币还是粮草产出。 |
+| 1644 | 天灾歉收 · 选项 1（减免赋税） · 金币 ×0.75（10 日） | 产出倍率 | `EVENTS.defs.5.options.0.mods.0.factor` | 0.75 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
+| 1645 | 天灾歉收 · 选项 1（减免赋税） · 金币 ×0.75（10 日） | 持续天数 | `EVENTS.defs.5.options.0.mods.0.days` | 10 | 该修正持续多少游戏日。 |
+| 1646 | 天灾歉收 · 选项 1（减免赋税） · 粮草 ×0.85（10 日） | 影响产出 | `EVENTS.defs.5.options.0.mods.1.kind` | food | 修正金币还是粮草产出。 |
+| 1647 | 天灾歉收 · 选项 1（减免赋税） · 粮草 ×0.85（10 日） | 产出倍率 | `EVENTS.defs.5.options.0.mods.1.factor` | 0.85 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
+| 1648 | 天灾歉收 · 选项 1（减免赋税） · 粮草 ×0.85（10 日） | 持续天数 | `EVENTS.defs.5.options.0.mods.1.days` | 10 | 该修正持续多少游戏日。 |
+| 1649 | 天灾歉收 · 选项 1（减免赋税） | 结果日志 | `EVENTS.defs.5.options.0.log` | 减免受灾赋税，{city}民心 +6、产出受抑（10 日） | 选择后写入日志的文案，{city} 会替换为城名。 |
+| 1650 | 天灾歉收 · 选项 1（减免赋税） | 默认选项 | `EVENTS.defs.5.options.0.default` | 开启 | 自动或托管处理时选择这一项。 |
+| 1651 | 天灾歉收 · 选项 2（照常征缴） | 选项文案 | `EVENTS.defs.5.options.1.text` | 照常征缴 | 按钮上显示的文字。 |
+| 1652 | 天灾歉收 · 选项 2（照常征缴） | 民心变化 | `EVENTS.defs.5.options.1.morale` | -6 | 选择后城池民心的增减（负数为下降）。 |
+| 1653 | 天灾歉收 · 选项 2（照常征缴） · 粮草 ×0.7（10 日） | 影响产出 | `EVENTS.defs.5.options.1.mods.0.kind` | food | 修正金币还是粮草产出。 |
+| 1654 | 天灾歉收 · 选项 2（照常征缴） · 粮草 ×0.7（10 日） | 产出倍率 | `EVENTS.defs.5.options.1.mods.0.factor` | 0.7 | 1.20 表示该产出 ×1.2，0.85 表示 ×0.85。 |
+| 1655 | 天灾歉收 · 选项 2（照常征缴） · 粮草 ×0.7（10 日） | 持续天数 | `EVENTS.defs.5.options.1.mods.0.days` | 10 | 该修正持续多少游戏日。 |
+| 1656 | 天灾歉收 · 选项 2（照常征缴） | 结果日志 | `EVENTS.defs.5.options.1.log` | 照常征缴，{city}粮草 -30%（10 日）、民心 -6 | 选择后写入日志的文案，{city} 会替换为城名。 |
 
 ### 诸侯决策 · `AI`（22 项 · 即时生效）
 
@@ -1828,28 +1832,28 @@
 
 | # | 所属对象 | 字段中文名 | 配置路径 | 当前值 | 说明 |
 | ---: | --- | --- | --- | --- | --- |
-| 1653 | — | 决战阶段阈值 | `AI.phaseDecisiveMax` | 3 | 领土城数 ≤ 此值进入决战期，倾力出兵。 |
-| 1654 | — | 扩张阶段阈值 | `AI.phaseExpandMax` | 7 | 城数 ≤ 此值进入扩张期，否则蓄力发展。 |
-| 1655 | — | 开局冷却基数 | `AI.initCooldownMin` | 1 | 开局后首次行动的冷却基数。 |
-| 1656 | — | 开局冷却随机 | `AI.initCooldownSpan` | 3 | 在基数上额外随机的天数。 |
-| 1657 | — | 无城冷却 | `AI.noCityCooldown` | 20 | 失去全部城池后的休眠天数。 |
-| 1658 | — | 征兵量基数 | `AI.recruitMin` | 9000 | 发展期一次征兵的兵力基数。 |
-| 1659 | — | 征兵量随机 | `AI.recruitSpan` | 9000 | 在基数上额外随机的兵力。 |
-| 1660 | — | 征兵冷却基数 | `AI.recruitCooldownMin` | 8 | 两次征兵之间的冷却基数。 |
-| 1661 | — | 征兵冷却随机 | `AI.recruitCooldownSpan` | 6 | 在基数上额外随机的天数。 |
-| 1662 | — | 无目标冷却 | `AI.noTargetCooldown` | 10 | 找不到出兵目标后等待的天数。 |
-| 1663 | — | 出兵冷却基数 | `AI.attackCooldownMin` | 12 | 两次出兵之间的冷却基数。 |
-| 1664 | — | 出兵冷却随机 | `AI.attackCooldownSpan` | 8 | 在基数上额外随机的天数。 |
-| 1665 | — | 图谋预警提前 | `AI.intentLeadDays` | 1 | AI 出兵冷却到期前 N 日先「定计」广播意图，地图提前挂灰绿「图谋」角标；到期兑现转「来攻」，生变撤下。 |
-| 1666 | — | 决战冷却 | `AI.decisiveCooldown` | 10 | 决战期的出兵冷却天数。 |
-| 1667 | — | 解围冷却 | `AI.reliefCooldown` | 3 | 己城被围时派援解围的冷却天数。 |
-| 1668 | — | 任命主维门槛 | `AI.talentStatMin` | 80 | 发展期登用在野将后，主维至少达到此值才占用三职之一。 |
-| 1669 | — | 简单·冷却倍率 | `AI.levels.easy.cooldownMult` | 1.4 | 简单档 AI 各类冷却按此倍率拉长，行动更迟缓。 |
-| 1670 | — | 简单·激进度 | `AI.levels.easy.aggression` | 0.75 | 简单档出手门槛按此值抬高（作除数），AI 更保守。 |
-| 1671 | — | 普通·冷却倍率 | `AI.levels.normal.cooldownMult` | 1 | 基准难度，冷却不缩放。 |
-| 1672 | — | 普通·激进度 | `AI.levels.normal.aggression` | 1 | 基准难度，出手门槛不调整。 |
-| 1673 | — | 困难·冷却倍率 | `AI.levels.hard.cooldownMult` | 0.75 | 困难档 AI 各类冷却按此倍率缩短，行动更频繁。 |
-| 1674 | — | 困难·激进度 | `AI.levels.hard.aggression` | 1.3 | 困难档出手门槛按此值放低，AI 更激进。 |
+| 1657 | — | 决战阶段阈值 | `AI.phaseDecisiveMax` | 3 | 领土城数 ≤ 此值进入决战期，倾力出兵。 |
+| 1658 | — | 扩张阶段阈值 | `AI.phaseExpandMax` | 7 | 城数 ≤ 此值进入扩张期，否则蓄力发展。 |
+| 1659 | — | 开局冷却基数 | `AI.initCooldownMin` | 1 | 开局后首次行动的冷却基数。 |
+| 1660 | — | 开局冷却随机 | `AI.initCooldownSpan` | 3 | 在基数上额外随机的天数。 |
+| 1661 | — | 无城冷却 | `AI.noCityCooldown` | 20 | 失去全部城池后的休眠天数。 |
+| 1662 | — | 征兵量基数 | `AI.recruitMin` | 9000 | 发展期一次征兵的兵力基数。 |
+| 1663 | — | 征兵量随机 | `AI.recruitSpan` | 9000 | 在基数上额外随机的兵力。 |
+| 1664 | — | 征兵冷却基数 | `AI.recruitCooldownMin` | 8 | 两次征兵之间的冷却基数。 |
+| 1665 | — | 征兵冷却随机 | `AI.recruitCooldownSpan` | 6 | 在基数上额外随机的天数。 |
+| 1666 | — | 无目标冷却 | `AI.noTargetCooldown` | 10 | 找不到出兵目标后等待的天数。 |
+| 1667 | — | 出兵冷却基数 | `AI.attackCooldownMin` | 12 | 两次出兵之间的冷却基数。 |
+| 1668 | — | 出兵冷却随机 | `AI.attackCooldownSpan` | 8 | 在基数上额外随机的天数。 |
+| 1669 | — | 图谋预警提前 | `AI.intentLeadDays` | 1 | AI 出兵冷却到期前 N 日先「定计」广播意图，地图提前挂灰绿「图谋」角标；到期兑现转「来攻」，生变撤下。 |
+| 1670 | — | 决战冷却 | `AI.decisiveCooldown` | 10 | 决战期的出兵冷却天数。 |
+| 1671 | — | 解围冷却 | `AI.reliefCooldown` | 3 | 己城被围时派援解围的冷却天数。 |
+| 1672 | — | 任命主维门槛 | `AI.talentStatMin` | 80 | 发展期登用在野将后，主维至少达到此值才占用三职之一。 |
+| 1673 | — | 简单·冷却倍率 | `AI.levels.easy.cooldownMult` | 1.4 | 简单档 AI 各类冷却按此倍率拉长，行动更迟缓。 |
+| 1674 | — | 简单·激进度 | `AI.levels.easy.aggression` | 0.75 | 简单档出手门槛按此值抬高（作除数），AI 更保守。 |
+| 1675 | — | 普通·冷却倍率 | `AI.levels.normal.cooldownMult` | 1 | 基准难度，冷却不缩放。 |
+| 1676 | — | 普通·激进度 | `AI.levels.normal.aggression` | 1 | 基准难度，出手门槛不调整。 |
+| 1677 | — | 困难·冷却倍率 | `AI.levels.hard.cooldownMult` | 0.75 | 困难档 AI 各类冷却按此倍率缩短，行动更频繁。 |
+| 1678 | — | 困难·激进度 | `AI.levels.hard.aggression` | 1.3 | 困难档出手门槛按此值放低，AI 更激进。 |
 
 ### 时钟 · `CLOCK`（2 项 · 需刷新页面）
 
@@ -1857,8 +1861,8 @@
 
 | # | 所属对象 | 字段中文名 | 配置路径 | 当前值 | 说明 |
 | ---: | --- | --- | --- | --- | --- |
-| 1675 | — | 一游戏日时长 | `CLOCK.dayMs` | 30000 | 1× 速度下一个游戏日占用的真实毫秒数（30000 = 30 秒；2× 减半）。 |
-| 1676 | — | 帧间隔上限 | `CLOCK.frameDtCap` | 250 | 单帧时间步长的上限，防止切回后台后时间暴走。 |
+| 1679 | — | 一游戏日时长 | `CLOCK.dayMs` | 30000 | 1× 速度下一个游戏日占用的真实毫秒数（30000 = 30 秒；2× 减半）。 |
+| 1680 | — | 帧间隔上限 | `CLOCK.frameDtCap` | 250 | 单帧时间步长的上限，防止切回后台后时间暴走。 |
 
 ## 系统
 
@@ -1868,15 +1872,15 @@
 
 | # | 所属对象 | 字段中文名 | 配置路径 | 当前值 | 说明 |
 | ---: | --- | --- | --- | --- | --- |
-| 1677 | — | 激战场时长 | `FX.siegeMs` | 1600 | 地图上单处交战特效持续多久。 |
-| 1678 | — | 易主脉冲时长 | `FX.flashMs` | 800 | 城池或关隘易主时的势力色闪烁时长。 |
-| 1679 | — | 战损飘字时长 | `FX.floatMs` | 1200 | 战损数字上浮的时长。 |
-| 1680 | — | 撤退回程时长上限 | `FX.retreatMs` | 2600 | 败军沿原路撤回的动画时长上限（多段长路按恒速夹到此值内），须长于激战场时长。 |
-| 1681 | — | 撤退恒速逐格 | `FX.retreatCellMs` | 340 | 回撤每走一路网格耗多少毫秒，时长 = 格数 × 此值再夹下限与上限（#58）。 |
-| 1682 | — | 撤退最短时长 | `FX.retreatMinMs` | 1700 | 相邻一格的短撤也至少走这么久，且不早于激战场收尾（#58）。 |
-| 1683 | — | 来攻预警提前 | `FX.warnLeadDays` | 1 | 敌军预计 N 个游戏日内到达时提前预警。 |
-| 1684 | — | 同屏激战上限 | `FX.maxConcurrent` | 6 | 同屏最多同时渲染几处激战场。 |
-| 1685 | — | 战报排队上限 | `FX.toastQueueCap` | 4 | 同一天的战报提示最多排队几条，超出折叠为「另有 N 处」。 |
+| 1681 | — | 激战场时长 | `FX.siegeMs` | 1600 | 地图上单处交战特效持续多久。 |
+| 1682 | — | 易主脉冲时长 | `FX.flashMs` | 800 | 城池或关隘易主时的势力色闪烁时长。 |
+| 1683 | — | 战损飘字时长 | `FX.floatMs` | 1200 | 战损数字上浮的时长。 |
+| 1684 | — | 撤退回程时长上限 | `FX.retreatMs` | 2600 | 败军沿原路撤回的动画时长上限（多段长路按恒速夹到此值内），须长于激战场时长。 |
+| 1685 | — | 撤退恒速逐格 | `FX.retreatCellMs` | 340 | 回撤每走一路网格耗多少毫秒，时长 = 格数 × 此值再夹下限与上限（#58）。 |
+| 1686 | — | 撤退最短时长 | `FX.retreatMinMs` | 1700 | 相邻一格的短撤也至少走这么久，且不早于激战场收尾（#58）。 |
+| 1687 | — | 来攻预警提前 | `FX.warnLeadDays` | 1 | 敌军预计 N 个游戏日内到达时提前预警。 |
+| 1688 | — | 同屏激战上限 | `FX.maxConcurrent` | 6 | 同屏最多同时渲染几处激战场。 |
+| 1689 | — | 战报排队上限 | `FX.toastQueueCap` | 4 | 同一天的战报提示最多排队几条，超出折叠为「另有 N 处」。 |
 
 ### 操作栏 · `OPS`（36 项 · 即时生效）
 
@@ -1884,42 +1888,42 @@
 
 | # | 所属对象 | 字段中文名 | 配置路径 | 当前值 | 说明 |
 | ---: | --- | --- | --- | --- | --- |
-| 1686 | 税收 | 指令编号 | `OPS.0.type` | tax | 操作栏指令的内部类型，请谨慎修改。 |
-| 1687 | 税收 | 图标 | `OPS.0.sprite` | tax | 操作栏使用的像素图标名。 |
-| 1688 | 税收 | 显示名称 | `OPS.0.label` | 税收 | 操作栏按钮上的文字。 |
-| 1689 | 税收 | 是否开放 | `OPS.0.enable` | 开启 | 关闭后按钮置灰不可点。 |
-| 1690 | 开发 | 指令编号 | `OPS.1.type` | develop | 操作栏指令的内部类型，请谨慎修改。 |
-| 1691 | 开发 | 图标 | `OPS.1.sprite` | farm | 操作栏使用的像素图标名。 |
-| 1692 | 开发 | 显示名称 | `OPS.1.label` | 开发 | 操作栏按钮上的文字。 |
-| 1693 | 开发 | 是否开放 | `OPS.1.enable` | 开启 | 关闭后按钮置灰不可点。 |
-| 1694 | 建造 | 指令编号 | `OPS.2.type` | build | 操作栏指令的内部类型，请谨慎修改。 |
-| 1695 | 建造 | 图标 | `OPS.2.sprite` | build | 操作栏使用的像素图标名。 |
-| 1696 | 建造 | 显示名称 | `OPS.2.label` | 建造 | 操作栏按钮上的文字。 |
-| 1697 | 建造 | 是否开放 | `OPS.2.enable` | 开启 | 关闭后按钮置灰不可点。 |
-| 1698 | 征兵 | 指令编号 | `OPS.3.type` | recruit | 操作栏指令的内部类型，请谨慎修改。 |
-| 1699 | 征兵 | 图标 | `OPS.3.sprite` | recruit | 操作栏使用的像素图标名。 |
-| 1700 | 征兵 | 显示名称 | `OPS.3.label` | 征兵 | 操作栏按钮上的文字。 |
-| 1701 | 征兵 | 是否开放 | `OPS.3.enable` | 开启 | 关闭后按钮置灰不可点。 |
-| 1702 | 出兵 | 指令编号 | `OPS.4.type` | attack | 操作栏指令的内部类型，请谨慎修改。 |
-| 1703 | 出兵 | 图标 | `OPS.4.sprite` | attack | 操作栏使用的像素图标名。 |
-| 1704 | 出兵 | 显示名称 | `OPS.4.label` | 出兵 | 操作栏按钮上的文字。 |
-| 1705 | 出兵 | 是否开放 | `OPS.4.enable` | 开启 | 关闭后按钮置灰不可点。 |
-| 1706 | 防守 | 指令编号 | `OPS.5.type` | defend | 操作栏指令的内部类型，请谨慎修改。 |
-| 1707 | 防守 | 图标 | `OPS.5.sprite` | defend | 操作栏使用的像素图标名。 |
-| 1708 | 防守 | 显示名称 | `OPS.5.label` | 防守 | 操作栏按钮上的文字。 |
-| 1709 | 防守 | 是否开放 | `OPS.5.enable` | 开启 | 关闭后按钮置灰不可点。 |
-| 1710 | 侦察 | 指令编号 | `OPS.6.type` | scout | 操作栏指令的内部类型，请谨慎修改。 |
-| 1711 | 侦察 | 图标 | `OPS.6.sprite` | scout | 操作栏使用的像素图标名。 |
-| 1712 | 侦察 | 显示名称 | `OPS.6.label` | 侦察 | 操作栏按钮上的文字。 |
-| 1713 | 侦察 | 是否开放 | `OPS.6.enable` | 开启 | 关闭后按钮置灰不可点。 |
-| 1714 | 外交 | 指令编号 | `OPS.7.type` | diplomacy | 操作栏指令的内部类型，请谨慎修改。 |
-| 1715 | 外交 | 图标 | `OPS.7.sprite` | diplomacy | 操作栏使用的像素图标名。 |
-| 1716 | 外交 | 显示名称 | `OPS.7.label` | 外交 | 操作栏按钮上的文字。 |
-| 1717 | 外交 | 是否开放 | `OPS.7.enable` | 开启 | 关闭后按钮置灰不可点。 |
-| 1718 | 招揽 | 指令编号 | `OPS.8.type` | talent | 操作栏指令的内部类型，请谨慎修改。 |
-| 1719 | 招揽 | 图标 | `OPS.8.sprite` | talent | 操作栏使用的像素图标名。 |
-| 1720 | 招揽 | 显示名称 | `OPS.8.label` | 招揽 | 操作栏按钮上的文字。 |
-| 1721 | 招揽 | 是否开放 | `OPS.8.enable` | 开启 | 关闭后按钮置灰不可点。 |
+| 1690 | 税收 | 指令编号 | `OPS.0.type` | tax | 操作栏指令的内部类型，请谨慎修改。 |
+| 1691 | 税收 | 图标 | `OPS.0.sprite` | tax | 操作栏使用的像素图标名。 |
+| 1692 | 税收 | 显示名称 | `OPS.0.label` | 税收 | 操作栏按钮上的文字。 |
+| 1693 | 税收 | 是否开放 | `OPS.0.enable` | 开启 | 关闭后按钮置灰不可点。 |
+| 1694 | 开发 | 指令编号 | `OPS.1.type` | develop | 操作栏指令的内部类型，请谨慎修改。 |
+| 1695 | 开发 | 图标 | `OPS.1.sprite` | farm | 操作栏使用的像素图标名。 |
+| 1696 | 开发 | 显示名称 | `OPS.1.label` | 开发 | 操作栏按钮上的文字。 |
+| 1697 | 开发 | 是否开放 | `OPS.1.enable` | 开启 | 关闭后按钮置灰不可点。 |
+| 1698 | 建造 | 指令编号 | `OPS.2.type` | build | 操作栏指令的内部类型，请谨慎修改。 |
+| 1699 | 建造 | 图标 | `OPS.2.sprite` | build | 操作栏使用的像素图标名。 |
+| 1700 | 建造 | 显示名称 | `OPS.2.label` | 建造 | 操作栏按钮上的文字。 |
+| 1701 | 建造 | 是否开放 | `OPS.2.enable` | 开启 | 关闭后按钮置灰不可点。 |
+| 1702 | 征兵 | 指令编号 | `OPS.3.type` | recruit | 操作栏指令的内部类型，请谨慎修改。 |
+| 1703 | 征兵 | 图标 | `OPS.3.sprite` | recruit | 操作栏使用的像素图标名。 |
+| 1704 | 征兵 | 显示名称 | `OPS.3.label` | 征兵 | 操作栏按钮上的文字。 |
+| 1705 | 征兵 | 是否开放 | `OPS.3.enable` | 开启 | 关闭后按钮置灰不可点。 |
+| 1706 | 出兵 | 指令编号 | `OPS.4.type` | attack | 操作栏指令的内部类型，请谨慎修改。 |
+| 1707 | 出兵 | 图标 | `OPS.4.sprite` | attack | 操作栏使用的像素图标名。 |
+| 1708 | 出兵 | 显示名称 | `OPS.4.label` | 出兵 | 操作栏按钮上的文字。 |
+| 1709 | 出兵 | 是否开放 | `OPS.4.enable` | 开启 | 关闭后按钮置灰不可点。 |
+| 1710 | 防守 | 指令编号 | `OPS.5.type` | defend | 操作栏指令的内部类型，请谨慎修改。 |
+| 1711 | 防守 | 图标 | `OPS.5.sprite` | defend | 操作栏使用的像素图标名。 |
+| 1712 | 防守 | 显示名称 | `OPS.5.label` | 防守 | 操作栏按钮上的文字。 |
+| 1713 | 防守 | 是否开放 | `OPS.5.enable` | 开启 | 关闭后按钮置灰不可点。 |
+| 1714 | 侦察 | 指令编号 | `OPS.6.type` | scout | 操作栏指令的内部类型，请谨慎修改。 |
+| 1715 | 侦察 | 图标 | `OPS.6.sprite` | scout | 操作栏使用的像素图标名。 |
+| 1716 | 侦察 | 显示名称 | `OPS.6.label` | 侦察 | 操作栏按钮上的文字。 |
+| 1717 | 侦察 | 是否开放 | `OPS.6.enable` | 开启 | 关闭后按钮置灰不可点。 |
+| 1718 | 外交 | 指令编号 | `OPS.7.type` | diplomacy | 操作栏指令的内部类型，请谨慎修改。 |
+| 1719 | 外交 | 图标 | `OPS.7.sprite` | diplomacy | 操作栏使用的像素图标名。 |
+| 1720 | 外交 | 显示名称 | `OPS.7.label` | 外交 | 操作栏按钮上的文字。 |
+| 1721 | 外交 | 是否开放 | `OPS.7.enable` | 开启 | 关闭后按钮置灰不可点。 |
+| 1722 | 招揽 | 指令编号 | `OPS.8.type` | talent | 操作栏指令的内部类型，请谨慎修改。 |
+| 1723 | 招揽 | 图标 | `OPS.8.sprite` | talent | 操作栏使用的像素图标名。 |
+| 1724 | 招揽 | 显示名称 | `OPS.8.label` | 招揽 | 操作栏按钮上的文字。 |
+| 1725 | 招揽 | 是否开放 | `OPS.8.enable` | 开启 | 关闭后按钮置灰不可点。 |
 
 ### 存档 · `STORAGE`（3 项 · 部分需刷新）
 
@@ -1927,9 +1931,9 @@
 
 | # | 所属对象 | 字段中文名 | 配置路径 | 当前值 | 说明 |
 | ---: | --- | --- | --- | --- | --- |
-| 1722 | — | 存档键名 | `STORAGE.key` | sanguo-save | 浏览器本地存储使用的键名，改动后旧存档将读不到。 |
-| 1723 | — | 自动存档间隔 | `STORAGE.saveEveryDays` | 30 | 每过多少游戏日自动存一次档。 |
-| 1724 | — | 日志保留条数 | `STORAGE.saveLogCap` | 12 | 存档中保留的战报日志条数。 |
+| 1726 | — | 存档键名 | `STORAGE.key` | sanguo-save | 浏览器本地存储使用的键名，改动后旧存档将读不到。 |
+| 1727 | — | 自动存档间隔 | `STORAGE.saveEveryDays` | 30 | 每过多少游戏日自动存一次档。 |
+| 1728 | — | 日志保留条数 | `STORAGE.saveLogCap` | 12 | 存档中保留的战报日志条数。 |
 
 ## 其他
 
@@ -1937,26 +1941,26 @@
 
 | # | 所属对象 | 字段中文名 | 配置路径 | 当前值 | 说明 |
 | ---: | --- | --- | --- | --- | --- |
-| 1725 | — | 科技研发基准天数 | `TECH.baseDays` | 75 | 每级科技在无智力加速时的研发天数。 |
-| 1726 | — | 内政系每级加成 | `TECH.govStep` | 0.1 | 内政系每级提升的金/粮产出比例（0.10 = +10%）。 |
-| 1727 | — | 军事系每级加成 | `TECH.warStep` | 0.05 | 军事系每级提升的攻守战力比例（0.05 = +5%）。 |
-| 1728 | — | 内政系名称 | `TECH.branches.gov.name` | 内政系 | 内政系科技的分支名。 |
-| 1729 | — | 内政系各级名称 | `TECH.branches.gov.steps.0` | 屯田制 | 内政系逐级科技名（屯田制 → 盐铁专营）。 |
-| 1730 | — | 内政系各级名称 | `TECH.branches.gov.steps.1` | 盐铁专营 | 内政系逐级科技名（屯田制 → 盐铁专营）。 |
-| 1731 | — | 军事系名称 | `TECH.branches.war.name` | 军事系 | 军事系科技的分支名。 |
-| 1732 | — | 军事系各级名称 | `TECH.branches.war.steps.0` | 精练兵甲 | 军事系逐级科技名（精练兵甲 → 强弩齐射）。 |
-| 1733 | — | 军事系各级名称 | `TECH.branches.war.steps.1` | 强弩齐射 | 军事系逐级科技名（精练兵甲 → 强弩齐射）。 |
+| 1729 | — | 科技研发基准天数 | `TECH.baseDays` | 75 | 每级科技在无智力加速时的研发天数。 |
+| 1730 | — | 内政系每级加成 | `TECH.govStep` | 0.1 | 内政系每级提升的金/粮产出比例（0.10 = +10%）。 |
+| 1731 | — | 军事系每级加成 | `TECH.warStep` | 0.05 | 军事系每级提升的攻守战力比例（0.05 = +5%）。 |
+| 1732 | — | 内政系名称 | `TECH.branches.gov.name` | 内政系 | 内政系科技的分支名。 |
+| 1733 | — | 内政系各级名称 | `TECH.branches.gov.steps.0` | 屯田制 | 内政系逐级科技名（屯田制 → 盐铁专营）。 |
+| 1734 | — | 内政系各级名称 | `TECH.branches.gov.steps.1` | 盐铁专营 | 内政系逐级科技名（屯田制 → 盐铁专营）。 |
+| 1735 | — | 军事系名称 | `TECH.branches.war.name` | 军事系 | 军事系科技的分支名。 |
+| 1736 | — | 军事系各级名称 | `TECH.branches.war.steps.0` | 精练兵甲 | 军事系逐级科技名（精练兵甲 → 强弩齐射）。 |
+| 1737 | — | 军事系各级名称 | `TECH.branches.war.steps.1` | 强弩齐射 | 军事系逐级科技名（精练兵甲 → 强弩齐射）。 |
 
 ### `SCOUT`（9 项）
 
 | # | 所属对象 | 字段中文名 | 配置路径 | 当前值 | 说明 |
 | ---: | --- | --- | --- | --- | --- |
-| 1734 | — | 侦察耗金 | `SCOUT.goldCost` | 300 | 每次遣探马侦察一座敌城或关隘所耗金币。 |
-| 1735 | — | 情报新鲜天数 | `SCOUT.freshDays` | 5 | 侦察回报在此天数内视为新鲜，超过则按陈旧区间展示。 |
-| 1736 | — | 粗略区间 | `SCOUT.roughPct` | 0.15 | 侦察未得精确回报时，兵力显示的正负浮动比例（0.15 = ±15%）。 |
-| 1737 | — | 陈旧区间 | `SCOUT.stalePct` | 0.35 | 情报陈旧或缺失时，兵力显示的正负浮动比例（0.35 = ±35%）。 |
-| 1738 | — | 精确基础概率 | `SCOUT.baseExact` | 0.25 | 无军师智力加成时，侦察获得精确回报的基础概率（0.25 = 25%）。 |
-| 1739 | — | 智力精确加成 | `SCOUT.intBonus` | 0.55 | 在任最高智力每 100 点带来的精确回报概率增量（0.55 = 55%）。 |
-| 1740 | — | 精确率下限 | `SCOUT.exactMin` | 0.3 | 精确回报概率的最低夹取值。 |
-| 1741 | — | 精确率上限 | `SCOUT.exactMax` | 0.95 | 精确回报概率的最高夹取值。 |
-| 1742 | — | 必精确智力 | `SCOUT.exactInt` | 90 | 在任最高智力达到此值时，侦察必得精确回报。 |
+| 1738 | — | 侦察耗金 | `SCOUT.goldCost` | 300 | 每次遣探马侦察一座敌城或关隘所耗金币。 |
+| 1739 | — | 情报新鲜天数 | `SCOUT.freshDays` | 5 | 侦察回报在此天数内视为新鲜，超过则按陈旧区间展示。 |
+| 1740 | — | 粗略区间 | `SCOUT.roughPct` | 0.15 | 侦察未得精确回报时，兵力显示的正负浮动比例（0.15 = ±15%）。 |
+| 1741 | — | 陈旧区间 | `SCOUT.stalePct` | 0.35 | 情报陈旧或缺失时，兵力显示的正负浮动比例（0.35 = ±35%）。 |
+| 1742 | — | 精确基础概率 | `SCOUT.baseExact` | 0.25 | 无军师智力加成时，侦察获得精确回报的基础概率（0.25 = 25%）。 |
+| 1743 | — | 智力精确加成 | `SCOUT.intBonus` | 0.55 | 在任最高智力每 100 点带来的精确回报概率增量（0.55 = 55%）。 |
+| 1744 | — | 精确率下限 | `SCOUT.exactMin` | 0.3 | 精确回报概率的最低夹取值。 |
+| 1745 | — | 精确率上限 | `SCOUT.exactMax` | 0.95 | 精确回报概率的最高夹取值。 |
+| 1746 | — | 必精确智力 | `SCOUT.exactInt` | 90 | 在任最高智力达到此值时，侦察必得精确回报。 |

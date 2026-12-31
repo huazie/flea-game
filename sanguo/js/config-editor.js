@@ -238,6 +238,11 @@
   D('TALENT.recruitGroups.noble', '诸侯名额', '诸侯组最多列出几人。', { unit: '人' });
   D('TALENT.recruitGroups.serving', '别部名额', '别部在任组最多列出几人。', { unit: '人' });
   G('TALENT.recruitGroups', '分组名额', '分成四组而非共用一个总名额，避免在野将占满挖角入口。');
+  D('TALENT.tierSortBy', '分组排序', '登用页各分组按什么排序列人。');
+  D('TALENT.tierSortBy.sage', '贤才排序', 'statSum=五维总和降序（强者在先）。');
+  D('TALENT.tierSortBy.warlord', '群雄排序', 'statSum=五维总和降序（强者在先）。');
+  D('TALENT.tierSortBy.noble', '诸侯排序', 'statSum=五维总和降序（强者在先）。');
+  D('TALENT.tierSortBy.serving', '别部排序', 'loyalty=忠诚升序（易挖者在先，挖走即补位）。');
   D('TALENT.recruit.base', '基础成功率', '无任何加成时的登用基准（0.35 = 35%）。', { ratio: true });
   D('TALENT.recruit.charmDiff', '魅力差系数', '登用方与目标的魅力差每 1 点带来的成功率修正（0.01 即 1%）。');
   D('TALENT.recruit.compat', '相性加成', '与目标相性契合时额外增加的成功率（0.15 = 15%）。', { ratio: true });

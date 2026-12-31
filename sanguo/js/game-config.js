@@ -250,16 +250,25 @@
     // 候选名额：任命页每职按主维列前 appointTop 人；登用页按归属分层各自取前 N 人（tiers 顺序即页面分组顺序）。
     // 面板与帮助文案同读这几个数（绝不在文案里写第二遍），名册页不受名额限制故全列。
     // 分成四组而非共用一个总名额，是为了让「别部在任」的挖角入口不至于被在野占满（台账 id 39）。
+    // #60 再平衡（44 员池口径）：noble 3 = 开局三诸侯（张鲁/刘璋/公孙度）恰好全列（旧值 2 会裁掉公孙度）；
+    //   sage/warlord 提到 6 —— 灭国清算（§4.1）后整邦文臣/武人转在野，旧值 4 会把涌入的名臣裁在面板外；
+    //   serving 8 —— 36 员在任池按忠诚升序列出（见 tierSortBy），8 个名额覆盖「易挖的中坚将」主价位段。
     appointTop: 6,
     tiers: ['sage', 'warlord', 'noble', 'serving'],
     tierLabels: { sage: '贤才', warlord: '群雄', noble: '诸侯', serving: '别部在任' },
+    // 各层登用页排序主键（#60 再平衡入配置）：statSum = 五维总和降序（强者在前列）；
+    //   loyalty = 忠诚升序（易挖者在前列）——serving 层 36 员若按五维总和排，8 个名额永远被
+    //   曹操/周瑜级 8000 金终局将占据（忠诚 98~100，成功率 5%~35%），1800~3200 金的中坚将
+    //   永远不可见；按忠诚升序则先列忠 78~88 的可挖之人，挖走一人名单即滚动补位，终局级
+    //   人物等他们灭国转在野后自然出现在 sage/warlord 层。
+    tierSortBy: { sage: 'statSum', warlord: 'statSum', noble: 'statSum', serving: 'loyalty' },
     tierNotes: {
       sage: '在野文臣谋士，常态寻访即可登用',
-      warlord: '在野武人豪帅，忠诚较高须靠相性与军师',
+      warlord: '在野武人豪帅（含亡国之君），忠诚较高须靠相性与军师',
       noble: '据城之主，城在他邦则不可登用、须破城令其降附，城已归我邦则随土待登用',
-      serving: '他邦在任之将，可重金挖角（与之交恶则不可挖）'
+      serving: '他邦在任之将，按忠诚升序列易挖者，可重金挖角（与之交恶则不可挖）'
     },
-    recruitGroups: { sage: 4, warlord: 4, noble: 2, serving: 6 },
+    recruitGroups: { sage: 6, warlord: 6, noble: 3, serving: 8 },
     recruit: {
       base: 0.35, charmDiff: 0.01, compat: 0.15, loyaltyK: 0.35,
       pMin: 0.05, pMax: 0.95, cooldownDays: 15, hostileBelow: -50,

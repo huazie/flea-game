@@ -696,7 +696,26 @@ ok('名册主公标记同读 isLord（登用与任命两处取反过滤计数不
   (uiSrc.match(/!T\.isLord\(g\)/g) || []).length === 2);
 ok('候选与登用名额读配置（面板无裸数字）',
   /pool\.slice\(0, CFG\.TALENT\.appointTop\)/.test(uiSrc) && /slice\(0, Q\[tier\]\)/.test(uiSrc) &&
-  /appointTop: 6/.test(cfgSrc) && /recruitGroups: \{ sage: 4, warlord: 4, noble: 2, serving: 6 \}/.test(cfgSrc));
+  /appointTop: 6/.test(cfgSrc) && /recruitGroups: \{ sage: 6, warlord: 6, noble: 3, serving: 8 \}/.test(cfgSrc));
+ok('名额覆盖开局各层人数（#60 再平衡：贤才/群雄/诸侯全列，serving 只列前 N）',
+  (function () {
+    var cnt = { sage: 0, warlord: 0, noble: 0, serving: 0 };
+    CFG.GENERALS.forEach(function (g) { cnt[TL.tierOf({ id: g.id, factionId: g.faction === 'other' ? null : g.faction, kind: g.kind })]++; });
+    return ['sage', 'warlord', 'noble'].every(function (k) { return cnt[k] <= CFG.TALENT.recruitGroups[k]; }) &&
+      cnt.serving > CFG.TALENT.recruitGroups.serving;
+  })());
+ok('各层排序主键读 tierSortBy 且 serving 按忠诚升序（#60：中坚将可见，终局将不再占满名额）',
+  /tierSortBy: \{ sage: 'statSum', warlord: 'statSum', noble: 'statSum', serving: 'loyalty' \}/.test(cfgSrc) &&
+  /CFG\.TALENT\.tierSortBy\[tier\]/.test(uiSrc) &&
+  /key === 'loyalty' \? \(a\.loyalty \|\| 0\) - \(b\.loyalty \|\| 0\) : statSum\(b\) - statSum\(a\)/.test(uiSrc));
+ok('tierSortBy 与 tiers 四表同键且取值合法', (function () {
+  var SB = CFG.TALENT.tierSortBy;
+  return CFG.TALENT.tiers.every(function (k) { return SB[k] === 'statSum' || SB[k] === 'loyalty'; }) &&
+    Object.keys(SB).sort().join(',') === CFG.TALENT.tiers.slice().sort().join(',');
+})());
+ok('亡国之君转在野落群雄层（tierOf：非 civil 即 warlord，warNote 已注明）',
+  TL.tierOf({ id: 'caocao', factionId: null, kind: 'lord' }) === 'warlord' &&
+  /含亡国之君/.test(CFG.TALENT.tierNotes.warlord));
 ok('面板 hint 与帮助层同口径讲名额与名册入口',
   /任命页每职只列主维前 ' \+ CFG\.TALENT\.appointTop/.test(uiSrc) && /<b>名册<\/b>/.test(helpBuild) &&
   /POST_CAND_TOP/.test(helpBuild) && /TA\.appointTop/.test(helpBuild));
@@ -963,7 +982,7 @@ ok('产物内联 lords 派生与主公拦截', html.indexOf('lords: LORDS') >= 0
 ok('产物帮助栏含主公条', /<b>主公<\/b>/.test(html));
 ok('产物内联 unpost 单点与名册页', html.indexOf('function unpost(g, state)') >= 0 && html.indexOf('function rosterSection(') >= 0 && html.indexOf("'roster', '麾下 '") >= 0);
 ok('产物内联名册名额与帮助条', html.indexOf('appointTop: 6') >= 0 && /<b>名册<\/b>/.test(html) && /主维前 6 人/.test(html));
-ok('产物内联诸侯派生与分层参数', html.indexOf('nobles: NOBLES') >= 0 && html.indexOf('recruitGroups: { sage: 4, warlord: 4, noble: 2, serving: 6 }') >= 0 && html.indexOf('surrenderLoyalty: 45') >= 0);
+ok('产物内联诸侯派生与分层参数', html.indexOf('nobles: NOBLES') >= 0 && html.indexOf('recruitGroups: { sage: 6, warlord: 6, noble: 3, serving: 8 }') >= 0 && html.indexOf("tierSortBy: { sage: 'statSum', warlord: 'statSum', noble: 'statSum', serving: 'loyalty' }") >= 0 && html.indexOf('surrenderLoyalty: 45') >= 0);
 ok('产物内联 tierOf 判定与降附单点', html.indexOf('function tierOf(g)') >= 0 && html.indexOf('surrenderNobles: surrenderNobles') >= 0 && html.indexOf('TL.surrenderNobles(tgt, GS.getState())') >= 0);
 ok('产物登用页按组取名额并置灰诸侯', html.indexOf('Q = CFG.TALENT.recruitGroups') >= 0 && html.indexOf("tier === 'noble' ? MIL.nodeName(T.nobleSeat(g))") >= 0);
 ok('产物内联诸侯放行判定与界面同源',
