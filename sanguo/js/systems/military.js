@@ -27,6 +27,7 @@
   var SIEGEP = CFG.SIEGE;                 // 围城相持规则（Wave 5.2）
 
   var armySeq = 0;           // army id 序号：4× 快进连发多路兵防 id 碰撞
+  var rng = Math.random;     // 可注入：setRng(fn) 让回归脚本跑出确定的疫病/夜袭序列（与 events/talent/scout 同约定）
 
   function factionName(id) {
     return (PA && PA.FACTIONS[id] && PA.FACTIONS[id].name) || '中立';
@@ -41,7 +42,8 @@
   /**
    * 战况广播（Wave 5.1）：行军抵达结算与围城终局的每条分支都发一次 'battle'，供视图层在目标节点铺
    * 激战场 / 战损飘字 / 易主脉冲，并决定战况 toast。载荷只描述事实（谁打谁、多少兵、结果），
-   * 不含任何渲染参数；def 为 null 表示中立守军。kind：reinforce 进驻 / capture 攻下 / siege 转入围城 / repel 被击退。
+   * 不含任何渲染参数；def 为 null 表示中立守军。kind：reinforce 进驻 / capture 攻下 / siege 转入围城 /
+   * repel 被击退 / riot 围城民变 / night 守军夜袭。
    * repel 额外带回撤事实：fromId 归建节点、survivors 残部兵力、path 原行军路线（视图沿同一条路倒序退回）；
    * siege 同样带 fromId / path（围军从哪儿来，退兵时视图仍要画同一条路）。
    */
@@ -555,16 +557,49 @@
   }
 
   /**
+   * 围城变数环境（粮道断绝 + 统将技能，settleSiege 与 reliefOutlook 共用同一判定）：
+   * - cut：被围城所有邻节点（城与关）均不属守方 → 粮道断绝。中立城不运粮，守方连一个落脚邻城都没有才断。
+   * - defSkill：守将特技命中 commander.defSkill（守御）→ 守军日损与城墙磨损减免。
+   * - atkRelief / foresight：攻方领将特技命中 atkSkill（统略）/ foresightSkill（神算）→ 攻方日损减免 / 事件概率压低。
+   * 特技一律运行时经 Talent.generalById 读目录，talent.js 缺席或未任命 → 全部退化关闭，数值退回 Wave 5 基线。
+   */
+  function supplyCutOf(state, tgt) {
+    if (!tgt.owner) return false;                        // 中立城无粮道概念
+    var nbs = graph()[tgt.id] || [];
+    for (var i = 0; i < nbs.length; i++) {
+      if (nodeOwner(state, nbs[i].id) === tgt.owner) return false;   // 守方还握着任一邻节点 → 粮道通
+    }
+    return true;
+  }
+  function siegeEnv(state, tgt, generalId) {
+    var C = SIEGEP.commander, T = global.Talent;
+    var skill = (T && generalId && T.generalById(generalId, state) || {}).skill || null;
+    return {
+      cut: supplyCutOf(state, tgt),
+      defSkill: !!tgt.commanderId && (T && T.generalById(tgt.commanderId, state) || {}).skill === C.defSkill,
+      atkRelief: skill === C.atkSkill,
+      foresight: skill === C.foresightSkill
+    };
+  }
+
+  /**
    * 围城一日消耗（settleSiege 逐日结算与 reliefOutlook 抵达日推演共用同一份系数）：
    * 攻方折损（含争城互耗）、守军与布防兵折损、城墙磨损、民心受压。只改数值，不做终局判定。
+   * env（siegeEnv）按路传入：断粮加码守损与民心，守御减免守损与墙磨，统略减免攻损——
+   * 每路围军各算各的特技，reliefOutlook 也按每路 v 逐一生成 env，两侧口径一致。
    */
-  function siegeDailyCost(u, tgt, day, rivals) {
-    u.troops = Math.round(u.troops * (1 - SIEGEP.atkDailyLossPct - SIEGEP.rivalLossPct * (rivals || 0)));
-    tgt.troops = Math.round(tgt.troops * (1 - SIEGEP.defDailyLossPct));
+  function siegeDailyCost(u, tgt, day, rivals, env) {
+    var C = SIEGEP.commander;
+    var atkLoss = SIEGEP.atkDailyLossPct * (env && env.atkRelief ? 1 - C.atkLossRelief : 1);
+    u.troops = Math.round(u.troops * (1 - atkLoss - SIEGEP.rivalLossPct * (rivals || 0)));
+    var defLoss = SIEGEP.defDailyLossPct + (env && env.cut ? SIEGEP.supply.defDailyLossAdd : 0);
+    if (env && env.defSkill) defLoss *= 1 - C.defLossRelief;
+    tgt.troops = Math.round(tgt.troops * (1 - defLoss));
     var held = tgt.defend && tgt.defend.until && day <= tgt.defend.until ? tgt.defend : null;
-    if (held) held.sentries = Math.round(held.sentries * (1 - SIEGEP.defDailyLossPct));   // 布防兵同样消耗
-    tgt.morale = Math.max(0, Math.min(100, (tgt.morale || 0) - SIEGEP.moraleDailyDrop));
-    tgt.siege.wallLeft = Math.max(0, tgt.siege.wallLeft * (1 - SIEGEP.wallWearPct));
+    if (held) held.sentries = Math.round(held.sentries * (1 - defLoss));   // 布防兵同样消耗
+    tgt.morale = Math.max(0, Math.min(100, (tgt.morale || 0) - SIEGEP.moraleDailyDrop - (env && env.cut ? SIEGEP.supply.moraleDailyAdd : 0)));
+    var wear = SIEGEP.wallWearPct * (env && env.defSkill ? 1 - C.wallWearRelief : 1);
+    tgt.siege.wallLeft = Math.max(0, tgt.siege.wallLeft * (1 - wear));
     return held;
   }
 
@@ -624,7 +659,15 @@
       // 1. 本日消耗交换（同一天多路围军各自结算：守军、城墙、民心按路数叠加承压，围得越紧崩得越快）
       //    争城干涉：城下若还有异势力围军，两军互不相让、日夜相攻，本路按对手路数追加折损
       var rivals = rivalBesiegers(state.armies, u, tgt.id);
-      var held = siegeDailyCost(u, tgt, day, rivals);
+      var env = siegeEnv(state, tgt, u.generalId);      // 围城变数环境（断粮 + 双方特技），reliefOutlook 同源
+      var held = siegeDailyCost(u, tgt, day, rivals, env);
+
+      // 1a. 粮道断绝：每轮围城只记一次战报（siege.cut 记发生日），消耗加码已并入 siegeDailyCost
+      if (env.cut && !tgt.siege.cut) {
+        tgt.siege.cut = day;
+        pushLog('第 ' + day + ' 日 · ' + nodeName(tgt.id) + ' 邻境尽失，粮道断绝——守军日损加剧、民心再挫');
+        GS.emit('city:changed', { id: tgt.id, op: 'siege' });
+      }
 
       // 2. 久围民疲（阈值与扣减见 applyRiot，与驰援预判同一份实现）
       if (applyRiot(tgt, day, held)) {
@@ -636,6 +679,31 @@
       }
 
       var days = day - tgt.siege.since;                    // 相持已历日数（抵达当日 0，次日起计）
+      // 2a. 围城变数（相持满 fromDay 日才掷，命中后走同一消耗链路、当日终局照常重判）：
+      //     疫病——每轮最多一次（siege.plague 记发生日），双方无差别折损、守方民心再挫；
+      //     夜袭——守军尚有余力才出城劫营，攻方额外失血、夜袭者小股折损（战况层标记 kind:'night'）。
+      //     攻方领将有神算 → 两种概率同按 eventChanceRelief 压低。概率事件不入 reliefOutlook 推演（非确定项）。
+      var ecRelief = env.foresight ? 1 - SIEGEP.commander.eventChanceRelief : 1;
+      if (!tgt.siege.plague && days >= SIEGEP.plague.fromDay && rng() < SIEGEP.plague.chance * ecRelief) {
+        tgt.siege.plague = day;
+        u.troops = Math.round(u.troops * (1 - SIEGEP.plague.lossPct));
+        tgt.troops = Math.round(tgt.troops * (1 - SIEGEP.plague.lossPct));
+        if (held) held.sentries = Math.round(held.sentries * (1 - SIEGEP.plague.lossPct));
+        tgt.morale = Math.max(0, tgt.morale - SIEGEP.plague.moraleDrop);
+        pushLog('第 ' + day + ' 日 · ' + nodeName(tgt.id) + ' 城中疫病流行，围城营垒亦被波及——双方各折 ' +
+          Math.round(SIEGEP.plague.lossPct * 100) + '%，守方民心再挫');
+        GS.emit('city:changed', { id: tgt.id, op: 'siege' });
+      }
+      if (tgt.troops >= SIEGEP.night.minGuard && days >= SIEGEP.night.fromDay && rng() < SIEGEP.night.chance * ecRelief) {
+        u.troops = Math.round(u.troops * (1 - SIEGEP.night.atkLossPct));
+        tgt.troops = Math.round(tgt.troops * (1 - SIEGEP.night.defLossPct));
+        pushLog('第 ' + day + ' 日 · ' + nodeName(tgt.id) + ' 守军乘夜出城劫营，攻方' + factionName(u.owner) +
+          '营地遭袭折 ' + fmt(u.troops) + ' 前余兵，夜袭者亦有伤亡');
+        emitBattle({ nodeId: tgt.id, nodeKind: 'city', atk: tgt.owner, def: u.owner, kind: 'night',
+          atkTroops: tgt.troops, defTroops: u.troops, day: day });
+        GS.emit('city:changed', { id: tgt.id, op: 'siege' });
+      }
+
       var d = defenseOf(tgt, day, tgt.siege.wallLeft);
       var ratio = atkRatio(atkOf(u, state), d.def);
 
@@ -724,7 +792,8 @@
     }
     var sim = copy(tgt), atk = siegers.map(function (a) { return { troops: a.troops, generalId: a.generalId || null }; });
     function oneDay(probe, atkList, d) {
-      atkList.forEach(function (v) { applyRiot(probe, d, siegeDailyCost(v, probe, d, 0)); });
+      // 每路围军各自生成围城变数环境（断粮看城、特技看领将），与 settleSiege 的 per-army 口径一致
+      atkList.forEach(function (v) { applyRiot(probe, d, siegeDailyCost(v, probe, d, 0, siegeEnv(st, tgt, v.generalId))); });
       return worstRatio(atkList, probe, d);
     }
     var d2 = day, fallen = false;
@@ -748,15 +817,19 @@
     var r0 = ratioAfter(0);
     var need = 1;
     if (r0 >= SIEGEP.withdrawRatio) {
-      // 守方战力随兵力线性（斜率 =（defPct + 布防加成）× 守将统御倍率），据此解出最小增兵；取整与墙/兵合并项再由 ratioAfter 校验收敛
+      // 守方战力随兵力线性（斜率 =（defPct + 布防加成）× 守将统御倍率），据此解出最小增兵；取整与墙/兵合并项再由 ratioAfter 校验收敛。
+      // 斜率里的日损口径必须随围城变数同步（断粮加码守损、守御减免、统略减免攻损），否则 need 与 oneDay 推演漂移
+      var C = SIEGEP.commander, env0 = siegeEnv(st, tgt, null);
+      var defLoss = (SIEGEP.defDailyLossPct + (env0.cut ? SIEGEP.supply.defDailyLossAdd : 0)) * (env0.defSkill ? 1 - C.defLossRelief : 1);
       var worstAtk = 0;
       atk.forEach(function (v) {
-        var t = v.troops * (1 - SIEGEP.atkDailyLossPct) * PARAMS.atkPct * atkMultOf(v.generalId, st);
+        var atkLoss = SIEGEP.atkDailyLossPct * (siegeEnv(st, tgt, v.generalId).atkRelief ? 1 - C.atkLossRelief : 1);
+        var t = v.troops * (1 - atkLoss) * PARAMS.atkPct * atkMultOf(v.generalId, st);
         if (t > worstAtk) worstAtk = t;
       });
       var per = (PARAMS.defPct + (sim.defend && sim.defend.until >= arriveDay ? sim.defend.bonus : 0)) * defMultOf(sim, st);
       var def0 = worstAtk / r0;
-      need = Math.max(1, Math.ceil(def0 * (r0 / SIEGEP.withdrawRatio - 1) / (per * (1 - SIEGEP.defDailyLossPct))));
+      need = Math.max(1, Math.ceil(def0 * (r0 / SIEGEP.withdrawRatio - 1) / (per * (1 - defLoss))));
       for (var tries = 0; tries < 24 && ratioAfter(need) >= SIEGEP.withdrawRatio; tries++) {
         need += Math.max(1, Math.ceil(need * 0.1));
       }
@@ -825,6 +898,10 @@
     atkMultOf: atkMultOf,              // 领将出兵战力倍率（面板标注与结算同源）
     defMultOf: defMultOf,              // 守将统御倍率（同上）
     marchCapOf: marchCapOf,            // 单路带兵上限（面板 max 与出兵校验同一数）
+    siegeEnv: siegeEnv,                // 围城变数环境（断粮/特技判定，settleSiege 与 reliefOutlook 同源）
+    siegeDailyCost: siegeDailyCost,    // 围城一日消耗（校验脚本断言逐项系数；业务层只经 settleSiege/reliefOutlook 调用）
+    supplyCutOf: supplyCutOf,          // 粮道断绝判定（守方邻节点尽失；校验脚本复用）
+    setRng: function (fn) { rng = typeof fn === 'function' ? fn : Math.random; },   // 疫病/夜袭概率注入（回归确定性复现）
     routeTo: routeTo,          // 出兵面板寻路（目标可达性/最短路线）
     sourcesTo: sourcesTo,      // 攻打/驰援某节点的己方出发节点（面板反向出兵与 AI 解围同源）
     attackOptions: attackOptions,  // 势力级可出兵目标（AI 扩张按走廊寻路取目标，不再一跳邻接）

@@ -10,10 +10,11 @@
     var C = CS.CFG, U = CS.Util, W = CS.World;
 
     /* ── 面池与排序索引（模块加载时预分配）── */
-    var MAX_FACES = 96, MAX_VERTS = 8;   /* 96：围墙长面分割后峰值 ~78（3-5 bot + 全墙可见），见 ADR-40 */
+    var MAX_FACES = 288, MAX_VERTS = 8;   /* 288：v3 歼灭战最多 8 Bot 同时在场（~25 面/Bot）+ 地面网格 */
     var faces = [], order = [], floats = [], i;
     for (i = 0; i < MAX_FACES; i++) {
         faces.push({ n: 0, sx: new Float64Array(MAX_VERTS), sy: new Float64Array(MAX_VERTS),
+            uv: new Float64Array(MAX_VERTS * 2),   /* GL 后端：世界坐标派生的纹理坐标 */
             dist: 0, color: '', alpha: 1, stroke: false, tex: -1, shade: 1, fog: 0, mark: 0 });
         order.push(0);
     }
@@ -21,13 +22,15 @@
     /* #9 击杀倒地消散池：预分配 MAX_BOTS(5) 槽，走 ctx 绘制不占面池。
      * 每槽记录击杀点 x/z 与剩余 life；life 从 DEATH_FX_TIME 递减，画一个下沉+淡出的方块。 */
     var deaths = [], deathIdx = 0;
-    for (i = 0; i < 5; i++) deaths.push({ x: 0, z: 0, life: 0, max: C.DEATH_FX_TIME || 0.2 });
+    for (i = 0; i < 8; i++) deaths.push({ x: 0, z: 0, life: 0, max: C.DEATH_FX_TIME || 0.2 });
     var floatIdx = 0, faceCount = 0;
 
     /* 复用的相机/裁剪/投影缓冲 */
     var q = new Float64Array(12);          // 4 顶点世界坐标（submitFace 按引用传入）
     var camIn = new Float64Array(12);      // 4 顶点相机坐标
     var camOut = new Float64Array(24);     // 裁剪后最多 8 顶点
+    var worldIn = new Float64Array(12);    // GL：与相机坐标同步裁剪的世界坐标（求纹理 UV）
+    var worldOut = new Float64Array(24);
     var lineIn = new Float64Array(6), lineOut = new Float64Array(9);
     var holeQx = new Float64Array(4), holeQy = new Float64Array(4);
     var proj = { sx: 0, sy: 0, ok: false };
@@ -44,7 +47,13 @@
         wallX: new Array(3), wallZ: new Array(3)
     };
 
-    var canvas, ctx, stage, cssW = 1, cssH = 1, focal = 1, renderScale = 1;
+    var canvas, ctx, stage, cssW = 1, cssH = 1, focal = 1, renderScale = 1, zoomK = 1;
+    /* ── v3 WebGL 后端（刀1）：几何/裁剪/排序与 2D 完全共用，只替换光栅化。
+     * useGL=true 时墙/Bot/玩家/弹孔/粒子/弹壳/倒地由 CS.GLBatch 一次绘制，
+     * 原 2D canvas 退化为透明叠加层，只画枪械视图模型与击杀浮字（屏幕空间、量小）。
+     * glWanted 记录用户/自动选择，useGL 记录实际生效（上下文丢失会降级回 2D）。 */
+    var glCanvas = null, glWanted = true, useGL = false, glAtlas = null;
+    var colorCache = {};             /* '#rrggbb' → [r,g,b]（0..1），仅主题刷新时重建 */
     var scaleOverride = 0;   /* 自适应降档：0.65（慢帧时先降内部分辨率，恢复不了再降 flat） */
     var camX = 0, camY = 0, camZ = 0;
     var fX = 0, fY = 0, fZ = 1, rX = 1, rY = 0, rZ = 0, uX = 0, uY = 1, uZ = 0;
@@ -164,12 +173,20 @@
         buildPatterns(cur);
     }
 
+    var skyBands = [];               /* GL 天空渐变色带（buildSky 预计算 6 段，逐帧零分配零解析） */
     function buildSky() {
         if (!ctx.createLinearGradient) { skyGrad = null; return; }
         skyGrad = ctx.createLinearGradient(0, 0, 0, cssH * 0.55);
         skyGrad.addColorStop(0, U.shade(palette.sky, 0.62));
         skyGrad.addColorStop(0.75, palette.sky);
         skyGrad.addColorStop(1, U.shade(palette.sky, 1.08));
+        var top = rgbOf(U.shade(palette.sky, 0.62)), mid = rgbOf(palette.sky);
+        skyBands.length = 0;
+        for (i = 0; i < 6; i++) {
+            var t = i / 5;
+            skyBands.push([top[0] + (mid[0] - top[0]) * t,
+                top[1] + (mid[1] - top[1]) * t, top[2] + (mid[2] - top[2]) * t]);
+        }
     }
 
     function refreshPalette() {
@@ -205,10 +222,28 @@
         palette.gunHi = v('--cs-gun-hi') || 'rgba(255,255,255,0.15)';
         palette.gunLo = v('--cs-gun-lo') || 'rgba(0,0,0,0.22)';
         palette.gunSight = palette.accent;
+        /* v3 刀4：地图配色覆盖（厂区冷灰 / 码头暗蓝），只换天空/地面/墙面三组，角色与枪械不变 */
+        var mp = CS.Maps && CS.Maps.palette ? CS.Maps.palette() : null;
+        if (mp) {
+            palette.sky = mp.sky; palette.floor = mp.floor;
+            wa = mp.wall; wb = mp.cover;
+            palette.wallTop = U.shade(wa, 1.18);
+            palette.wallA = wa; palette.wallB = wb;
+            palette.hole = U.shade(U.shade(wa, 0.5), 1);
+        }
         for (i = 0; i < 3; i++) {
             palette.wallX[i] = U.shade(wa || base, 0.84 + i * 0.13);
             palette.wallZ[i] = U.shade(wb || wa || base, 0.84 + i * 0.13);
         }
+    }
+
+    /* 主题/地图切换后统一重建：调色板 → 纹理 → 天空 → GL 图集 */
+    function refreshTheme() {
+        refreshPalette();
+        colorCache = {};
+        buildPatterns(document.documentElement.dataset.theme || 'light');
+        buildSky();
+        if (useGL) buildAtlas();
     }
 
     function resize() {
@@ -224,21 +259,123 @@
         var bh = Math.max(1, Math.round(cssH * ratio));
         if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
         ctx.setTransform(bw / cssW, 0, 0, bh / cssH, 0, 0);
-        focal = (cssW * 0.5) / Math.tan(C.FOV_DEG * Math.PI / 360);  // 水平 FOV 固定 75°
+        if (useGL && global.CS.GLBatch) CS.GLBatch.resize(bw, bh, cssW, cssH);
+        focal = (cssW * 0.5) / Math.tan(C.FOV_DEG * Math.PI / 360) * zoomK;  // 水平 FOV 75° × 开镜倍率
         buildSky();
     }
+
+    /* v3 刀2：开镜变焦——只缩放焦距（视角收窄），投影/遮挡/排序链路零改动；
+     * 面已按屏幕坐标提交，GL 与 2D 后端自动一致。变焦时不再重建天空渐变（渐变只依赖 cssH）。 */
+    function setZoom(z) {
+        if (!(z > 0) || z === zoomK) return;
+        zoomK = z;
+        focal = (cssW * 0.5) / Math.tan(C.FOV_DEG * Math.PI / 360) * zoomK;
+    }
+
+    /* ── GL 后端装配：图集 = 现有 4 张程序化纹理 + 1 格纯白（纯色面复用同一 shader）── */
+    function buildAtlas() {
+        if (!global.CS.GLBatch || !CS.GLBatch.available) return;
+        if (!glAtlas) { glAtlas = document.createElement('canvas'); glAtlas.width = 320; glAtlas.height = 64; }
+        var g = glAtlas.getContext('2d');
+        var t = texCache[document.documentElement.dataset.theme || 'light'];
+        g.clearRect(0, 0, 320, 64);
+        if (t) for (i = 0; i < 4; i++) g.drawImage(t[i], i * 64, 0);
+        g.fillStyle = '#ffffff'; g.fillRect(256, 0, 64, 64);
+        CS.GLBatch.setAtlas(glAtlas);
+    }
+
+    function initGL() {
+        if (!global.CS.GLBatch || !glWanted) { useGL = false; return false; }
+        if (!glCanvas) {
+            glCanvas = document.createElement('canvas');
+            glCanvas.id = 'cs-gl';
+            glCanvas.setAttribute('aria-hidden', 'true');
+            stage.insertBefore(glCanvas, canvas);
+            glCanvas.addEventListener('webglcontextrestored', function () { initGL(); }, false);
+        }
+        if (!CS.GLBatch.init(glCanvas)) {
+            useGL = false; glCanvas.style.display = 'none'; return false;
+        }
+        glCanvas.style.display = 'block';
+        useGL = true;
+        buildAtlas();
+        resize();
+        return true;
+    }
+
+    /* v3 刀4 画质档（设置面板）：auto = GL + 设备默认分辨率（手机 0.8×）；hq = GL + 满分辨率；
+     * compat = 强制 Canvas2D + 0.65× 分辨率（GL 不可用/驱动有问题的机器）。 */
+    function setQuality(q) {
+        if (q === 'compat') {
+            scaleOverride = 0.65;
+            if (useGL || glWanted) { glWanted = false; useGL = false; if (glCanvas) glCanvas.style.display = 'none'; }
+        } else {
+            scaleOverride = q === 'hq' ? 1 : 0;
+            glWanted = true;
+            if (!useGL) initGL();
+        }
+        resize();
+        return useGL ? 'gl' : '2d';
+    }
+
+    /* 手动/设置切换后端：'gl' 优先 WebGL，失败自动落回 2D；'2d' 强制 Canvas 软渲染 */
+    function setBackend(name) {
+        glWanted = name !== '2d';
+        if (glWanted) { if (!initGL()) useGL = false; }
+        else { useGL = false; if (glCanvas) glCanvas.style.display = 'none'; }
+        resize();
+        return useGL ? 'gl' : '2d';
+    }
+
+    /* '#rgb'/'#rrggbb'/'rgba()' → [r,g,b,a]（0..1），结果缓存，逐帧只查表不解析 */
+    function rgbOf(col) {
+        var hit = colorCache[col];
+        if (hit) return hit;
+        var r = 255, g = 255, b = 255, a = 1, m;
+        if (col && col.charAt(0) === '#') {
+            if (col.length === 4) {
+                r = parseInt(col.charAt(1) + col.charAt(1), 16);
+                g = parseInt(col.charAt(2) + col.charAt(2), 16);
+                b = parseInt(col.charAt(3) + col.charAt(3), 16);
+            } else {
+                r = parseInt(col.substr(1, 2), 16); g = parseInt(col.substr(3, 2), 16); b = parseInt(col.substr(5, 2), 16);
+            }
+        } else if (col && (m = /rgba?\(([^)]+)\)/.exec(col))) {
+            var p = m[1].split(',');
+            r = parseFloat(p[0]); g = parseFloat(p[1]); b = parseFloat(p[2]);
+            if (p.length > 3) a = parseFloat(p[3]);
+            if (isNaN(a)) a = 1;
+        }
+        if (isNaN(r)) r = 255; if (isNaN(g)) g = 255; if (isNaN(b)) b = 255;
+        var out = [r / 255, g / 255, b / 255, a];
+        colorCache[col] = out;
+        return out;
+    }
+
+    /* GL 细节块绘制：与 2D 的 fillRect 同语义，供 drawFaceMark/特效双后端共用一份几何 */
+    function dRect(x, y, w, h, col, alpha) {
+        if (w <= 0 || h <= 0) return;
+        if (useGL) {
+            var c = rgbOf(col);
+            var a = (alpha == null ? detailAlpha : alpha) * c[3];
+            CS.GLBatch.texId(4); CS.GLBatch.style(c[0], c[1], c[2], a, 0);
+            CS.GLBatch.rect(x, y, w, h);
+        } else {
+            if (alpha != null) ctx.globalAlpha = alpha;
+            ctx.fillStyle = col; ctx.fillRect(x, y, w, h);
+            if (alpha != null) ctx.globalAlpha = 1;
+        }
+    }
+    var detailAlpha = 1;
 
     function init(canvasEl, stageEl) {
         canvas = canvasEl; stage = stageEl;
         ctx = canvas.getContext('2d');
         refreshPalette();
         buildAllThemes();
+        initGL();                       // v3：优先 WebGL，不可用自动留 2D
         resize();
-        document.addEventListener('themeChanged', function () {
-            refreshPalette();
-            buildPatterns(document.documentElement.dataset.theme || 'light');
-            buildSky();
-        });
+        document.addEventListener('themeChanged', function () { refreshTheme(); });
     }
 
     /* 切镜只改相机位置与模型显隐：纯 yaw/pitch、射线、FOV 全部共用。
@@ -337,6 +474,34 @@
         return m;
     }
 
+    /* GL 专用：与 clipNear 同一套半空间裁剪，但同步插值世界坐标副本。
+     * 只有 GL 需要 UV 时才走这条路径，2D 后端仍用单数组版，零额外开销。 */
+    function clipNearPair(src, wsrc, n, dst, wdst) {
+        var m = 0, k, j, o1, o2, ax, ay, az, bx, by, bz, inA, inB, t;
+        for (k = 0; k < n; k++) {
+            j = (k + 1) % n; o1 = k * 3; o2 = j * 3;
+            ax = src[o1]; ay = src[o1 + 1]; az = src[o1 + 2];
+            bx = src[o2]; by = src[o2 + 1]; bz = src[o2 + 2];
+            inA = az >= C.NEAR; inB = bz >= C.NEAR;
+            if (inA) {
+                dst[m * 3] = ax; dst[m * 3 + 1] = ay; dst[m * 3 + 2] = az;
+                wdst[m * 3] = wsrc[o1]; wdst[m * 3 + 1] = wsrc[o1 + 1]; wdst[m * 3 + 2] = wsrc[o1 + 2];
+                m++;
+            }
+            if (inA !== inB) {
+                t = (C.NEAR - az) / (bz - az);
+                dst[m * 3] = ax + (bx - ax) * t;
+                dst[m * 3 + 1] = ay + (by - ay) * t;
+                dst[m * 3 + 2] = C.NEAR;
+                wdst[m * 3] = wsrc[o1] + (wsrc[o2] - wsrc[o1]) * t;
+                wdst[m * 3 + 1] = wsrc[o1 + 1] + (wsrc[o2 + 1] - wsrc[o1 + 1]) * t;
+                wdst[m * 3 + 2] = wsrc[o1 + 2] + (wsrc[o2 + 2] - wsrc[o1 + 2]) * t;
+                m++;
+            }
+        }
+        return m;
+    }
+
     /* billboard 深度排序的统一参考高度（ADR-55）：与墙中心 WALL_H/2 同高。
      * 竖直 billboard（bot/player 各部件）若各用自身面中心 y 算 depth，低头时 dy·fY
      * 会把头/腿 depth 拉开 0.5m+，墙面 depth 乘隙插入 → 角色被"切碎"（头浮墙前、身埋墙后）。
@@ -358,13 +523,30 @@
             if (z < minZ) minZ = z;
         }
         if (maxZ < C.NEAR || minZ > C.FAR) return;
-        var n = clipNear(camIn, 4, camOut);
+        var n;
+        if (useGL) {
+            for (k = 0; k < 12; k++) worldIn[k] = q[k];
+            n = clipNearPair(camIn, worldIn, 4, camOut, worldOut);
+        } else n = clipNear(camIn, 4, camOut);
         if (n < 3 || n > MAX_VERTS) return;
         var f = faces[faceCount];
         for (k = 0; k < n; k++) {
             o = k * 3; z = camOut[o + 2];
             f.sx[k] = cssW * 0.5 + focal * camOut[o] / z;
             f.sy[k] = cssH * 0.5 - focal * camOut[o + 1] / z;
+        }
+        if (useGL) {
+            /* UV 由世界坐标派生：轴对齐面按朝向选两个轴，0.5 = 每 2m 重复一张 64px 纹理。
+             * 片元内 fract 重复 + 图集格号偏移，砖缝/木纹随透视正确缩放（2D pattern 是屏幕空间）。 */
+            var flatX = q[0] === q[3] && q[0] === q[6] && q[0] === q[9];
+            var flatY = q[1] === q[4] && q[1] === q[7] && q[1] === q[10];
+            for (k = 0; k < n; k++) {
+                o = k * 3;
+                var wx = worldOut[o], wy = worldOut[o + 1], wz = worldOut[o + 2];
+                if (flatY) { f.uv[k * 2] = wx * 0.5; f.uv[k * 2 + 1] = wz * 0.5; }
+                else if (flatX) { f.uv[k * 2] = wz * 0.5; f.uv[k * 2 + 1] = wy * 0.5; }
+                else { f.uv[k * 2] = wx * 0.5; f.uv[k * 2 + 1] = wy * 0.5; }
+            }
         }
         f.n = n; f.color = color; f.alpha = alpha; f.stroke = stroke;
         f.tex = tex; f.shade = shade; f.mark = 0;
@@ -523,6 +705,8 @@
      * 2D 上下文通用，半径超过半宽/半高时自动收敛，保证小尺寸下仍是矩形不塌。 */
     function fillRoundRect(x, y, w, h, r) {
         if (w <= 0 || h <= 0) return;
+        /* GL 后端：小圆角在像素风里不可辨，退化为矩形（省掉 arcTo 三角化，仍是一次批量绘制） */
+        if (useGL) { dRect(x, y, w, h, roundRectColor); return; }
         r = Math.min(r, w * 0.5, h * 0.5);
         if (r < 0.5) { ctx.fillRect(x, y, w, h); return; }
         ctx.beginPath();
@@ -535,8 +719,10 @@
         ctx.fill();
     }
 
+    var roundRectColor = '#000';   /* fillRoundRect 的当前色（dRect 需要显式传色） */
     function drawFaceMark(f) {
         if (f.n !== 4) return;                       // 被近裁剪切过的面不做插值
+        detailAlpha = f.alpha == null ? 1 : f.alpha;
         var lx = f.sx[0] + (f.sx[3] - f.sx[0]) * 0.58;
         var rx = f.sx[1] + (f.sx[2] - f.sx[1]) * 0.58;
         var span = rx - lx;
@@ -546,12 +732,12 @@
         if (f.mark === 2) {
             /* 后脑勺（ADR-48）：从面顶向下用深色覆盖上半作为短发/头盔，浅色只在下半露出
              * （像后颈/耳上皮肤）；再用一条顶部头盔沿强调"这是后脑不是脸"。lastMark 几何不变供 QA。 */
-            ctx.fillStyle = palette.gunDark;
+            roundRectColor = palette.gunDark;
             var bandY = top + Math.abs(hh) * 0.22;
             /* 头发/头盔：覆盖面顶到 0.55 高，两侧和顶部包住，下方留浅色后颈 */
-            ctx.fillRect(lx, top, span, Math.abs(hh) * 0.55);
+            dRect(lx, top, span, Math.abs(hh) * 0.55, palette.gunDark);
             var napeY = top + Math.abs(hh) * 0.62;
-            ctx.fillRect(lx + span * 0.10, napeY, span * 0.80, Math.max(1, Math.abs(hh) * 0.08));
+            dRect(lx + span * 0.10, napeY, span * 0.80, Math.max(1, Math.abs(hh) * 0.08), palette.gunDark);
             lastMark.mark = 2; lastMark.top = top; lastMark.bottom = f.sy[0]; lastMark.y = bandY; lastMark.y2 = napeY; lastMark.y3 = napeY;
         } else if (f.mark === 3) {
             /* 敌人战术背心（改造清单 #1 返工，对照 cs.svg 躯干）：橙色主体上收窄背心，
@@ -559,32 +745,26 @@
              * 纯 ctx 不占面池，不写 lastMark（爆头锚点只由头面 mark=1 维护）。 */
             var vestTop = top + ah * 0.10, vestH = ah * 0.84;
             /* 躯干顶面亮条（cs.svg #c2620c）与右侧暗条（#8a3f08）——仍是橙色系 */
-            ctx.fillStyle = U.shade(palette.bot, 1.18);
-            ctx.fillRect(lx, top, span, Math.max(2, ah * 0.10));
-            ctx.fillStyle = U.shade(palette.bot, 0.82);
-            ctx.fillRect(rx - span * 0.12, top + ah * 0.10, span * 0.12, vestH);
+            dRect(lx, top, span, Math.max(2, ah * 0.10), U.shade(palette.bot, 1.18));
+            dRect(rx - span * 0.12, top + ah * 0.10, span * 0.12, vestH, U.shade(palette.bot, 0.82));
             /* 背心主体居中（cs.svg #3a4654 中层），两侧各留 14% 橙边（36/52 宽） */
             var vx = lx + span * 0.14, vw = span * 0.72;
-            ctx.fillStyle = palette.gunMid;
-            ctx.fillRect(vx, vestTop, vw, vestH);
+            dRect(vx, vestTop, vw, vestH, palette.gunMid);
             /* 中缝亮竖条（cs.svg #55677a），纵贯背心 */
-            ctx.fillStyle = palette.gunBody;
-            ctx.fillRect(vx + vw * 0.46, vestTop + vestH * 0.06, Math.max(2, vw * 0.08), vestH * 0.82);
+            dRect(vx + vw * 0.46, vestTop + vestH * 0.06, Math.max(2, vw * 0.08), vestH * 0.82, palette.gunBody);
             /* 双弹匣袋（cs.svg #2a3545 近黑底 + #55677a 袋盖） */
             var pw = vw * 0.28, ph = vestH * 0.24, py = vestTop + vestH * 0.34;
-            ctx.fillStyle = palette.gunDark;
-            ctx.fillRect(vx + vw * 0.08, py, pw, ph);
-            ctx.fillRect(vx + vw * 0.64, py, pw, ph);
-            ctx.fillStyle = palette.gunBody;
+            dRect(vx + vw * 0.08, py, pw, ph, palette.gunDark);
+            dRect(vx + vw * 0.64, py, pw, ph, palette.gunDark);
             var capH = Math.max(1, ph * 0.16);
-            ctx.fillRect(vx + vw * 0.08, py, pw, capH);
-            ctx.fillRect(vx + vw * 0.64, py, pw, capH);
+            dRect(vx + vw * 0.08, py, pw, capH, palette.gunBody);
+            dRect(vx + vw * 0.64, py, pw, capH, palette.gunBody);
         } else if (f.mark === 4 || f.mark === 5) {
             /* 作战靴（mark=4，腿）/ 战术手套（mark=5，臂）：对照 cs.svg 深色末端。
              * 只覆盖 billboard 底部一段，纯 ctx 不占面池，不写 lastMark。 */
             ctx.fillStyle = palette.gunDark;
             var endH = f.mark === 4 ? 0.20 : 0.18;
-            ctx.fillRect(lx, top + ah * (1 - endH), span, ah * endH + 1);
+            dRect(lx, top + ah * (1 - endH), span, ah * endH + 1, palette.gunDark);
         } else if (f.mark === 6) {
             /* 横向步枪（改造清单 #1 返工，对照 cs.svg 双手横持、枪口朝左）：
              * 枪身本体由宽而扁的 billboard 填 gunDark；此处用其屏幕外接框补
@@ -595,22 +775,17 @@
             var gw = gx1 - gx0, gh = gyB - gyT;
             if (gw < 3 || gh < 1) return;
             /* 上沿高光条（cs.svg #3a4654 描边）+ 下沿暗边，给扁平枪身一点体积 */
-            ctx.fillStyle = palette.gunMid;
-            ctx.fillRect(gx0, gyT, gw, Math.max(1, gh * 0.22));
+            dRect(gx0, gyT, gw, Math.max(1, gh * 0.22), palette.gunMid);
             /* 左端枪口消焰器：枪口朝左，突出一小段（比枪身亮一档） */
-            ctx.fillStyle = palette.gunBody;
-            ctx.fillRect(gx0 - gw * 0.05, gyT + gh * 0.18, gw * 0.09, gh * 0.50);
+            dRect(gx0 - gw * 0.05, gyT + gh * 0.18, gw * 0.09, gh * 0.50, palette.gunBody);
             /* 中部握把 + 弹匣，向下伸出（cs.svg #121a26，用半透明黑压深） */
-            ctx.fillStyle = palette.gunLo;
-            ctx.fillRect(gx0 + gw * 0.40, gyB - gh * 0.1, gw * 0.11, gh * 1.15);
-            ctx.fillRect(gx0 + gw * 0.60, gyB - gh * 0.1, gw * 0.08, gh * 0.95);
+            dRect(gx0 + gw * 0.40, gyB - gh * 0.1, gw * 0.11, gh * 1.15, palette.gunLo);
+            dRect(gx0 + gw * 0.60, gyB - gh * 0.1, gw * 0.08, gh * 0.95, palette.gunLo);
             /* 瞄具：枪身上方中间小突起 */
-            ctx.fillStyle = palette.gunMid;
-            ctx.fillRect(gx0 + gw * 0.45, gyT - gh * 0.30, gw * 0.11, gh * 0.32);
+            dRect(gx0 + gw * 0.45, gyT - gh * 0.30, gw * 0.11, gh * 0.32, palette.gunMid);
             /* 双手战术手套：握在握把处（近黑），盖住握把上端形成握持感 */
-            ctx.fillStyle = palette.gunDark;
-            ctx.fillRect(gx0 + gw * 0.37, gyT + gh * 0.30, gw * 0.13, gh * 0.62);
-            ctx.fillRect(gx0 + gw * 0.57, gyT + gh * 0.32, gw * 0.12, gh * 0.58);
+            dRect(gx0 + gw * 0.37, gyT + gh * 0.30, gw * 0.13, gh * 0.62, palette.gunDark);
+            dRect(gx0 + gw * 0.57, gyT + gh * 0.32, gw * 0.12, gh * 0.58, palette.gunDark);
         } else {
             /* 敌人正脸：严格按 cs.svg 头部比例重画（改造清单 #1 三次返工）。
              * 基准：头盔顶 y116 → 头底 y178 = 62px（记 ah）；头面 x139~181 = 42px（记 span）。
@@ -619,45 +794,38 @@
 
             /* ① 战术头盔：盔体占 0~0.484（y116~146），顶亮沿仅 0~0.081（y116~121），
              * 外突帽檐 0.387~0.5（y140~147，左右各外扩 7/42=0.167span）。以前顶沿过厚、盔体偏矮。 */
-            ctx.fillStyle = palette.gunMid;
-            ctx.fillRect(lx, top, span, ah * 0.484);
-            ctx.fillStyle = palette.gunBody;
-            ctx.fillRect(lx, top, span, Math.max(1, ah * 0.081));
+            dRect(lx, top, span, ah * 0.484, palette.gunMid);
+            dRect(lx, top, span, Math.max(1, ah * 0.081), palette.gunBody);
             var brimOver = span * 0.167;
-            ctx.fillStyle = palette.gunDark;
-            ctx.fillRect(lx - brimOver, top + ah * 0.387, span + brimOver * 2, Math.max(2, ah * 0.113));
+            dRect(lx - brimOver, top + ah * 0.387, span + brimOver * 2, Math.max(2, ah * 0.113), palette.gunDark);
 
             /* ② 护目镜：深色镜带 0.468~0.71（y145~160，左右各外扩 2/42=0.048span），
              * 两片圆角青蓝镜片 0.5~0.677（y147~158，宽 15/42=0.357span）——图标是 rx=2 圆角，
              * 以前画成直角小方块；高光沿镜片左上（y148~151）。 */
             var bandOver = span * 0.048;
-            ctx.fillStyle = palette.gunDark;
-            ctx.fillRect(lx - bandOver, top + ah * 0.468, span + bandOver * 2, ah * 0.242);
+            dRect(lx - bandOver, top + ah * 0.468, span + bandOver * 2, ah * 0.242, palette.gunDark);
             var ew = span * 0.357, eh = ah * 0.177;
             if (ew < 1) ew = 1;
             if (eh < 1) eh = 1;
             var er = Math.min(ew, eh) * 0.16;
             var eyeY = top + ah * 0.5;
             var eyeL = lx + span * 0.071, eyeR = lx + span * 0.571;
-            ctx.fillStyle = palette.playerHead;
+            roundRectColor = palette.playerHead;
             fillRoundRect(eyeL, eyeY, ew, eh, er);
             fillRoundRect(eyeR, eyeY, ew, eh, er);
-            ctx.fillStyle = palette.gunHi;
-            ctx.fillRect(eyeL + ew * 0.05, eyeY + eh * 0.09, ew * 0.40, Math.max(1, eh * 0.27));
-            ctx.fillRect(eyeR + ew * 0.05, eyeY + eh * 0.09, ew * 0.40, Math.max(1, eh * 0.27));
+            dRect(eyeL + ew * 0.05, eyeY + eh * 0.09, ew * 0.40, Math.max(1, eh * 0.27), palette.gunHi);
+            dRect(eyeR + ew * 0.05, eyeY + eh * 0.09, ew * 0.40, Math.max(1, eh * 0.27), palette.gunHi);
 
             /* ③ 战术面罩：中层底 0.71~1.0（y160~178）占满头面宽（图标 x139~181 齐宽，
              * 以前只占 0.72 留空导致脸不对）；近黑呼吸器 0.79~0.952（y165~175，宽 22/42=0.524span，rx=2）；
              * 3 道亮灰蓝格栅 0.823~0.919（y167~173，间距 6/42=0.143span，stroke 1.5/42=0.036span）。 */
-            ctx.fillStyle = palette.gunMid;
-            ctx.fillRect(lx, top + ah * 0.71, span, ah * 0.29);
+            dRect(lx, top + ah * 0.71, span, ah * 0.29, palette.gunMid);
             var bw = span * 0.524, bh = ah * 0.162;
-            ctx.fillStyle = palette.gunDark;
+            roundRectColor = palette.gunDark;
             fillRoundRect(nx - bw * 0.5, top + ah * 0.79, bw, bh, Math.min(bw, bh) * 0.18);
-            ctx.fillStyle = palette.gunBody;
             var gw = Math.max(1, span * 0.036), gy = top + ah * 0.823, gh = ah * 0.096;
             for (var gi = -1; gi <= 1; gi++) {
-                ctx.fillRect(nx + gi * span * 0.143 - gw * 0.5, gy, gw, gh);
+                dRect(nx + gi * span * 0.143 - gw * 0.5, gy, gw, gh, palette.gunBody);
             }
 
             /* lastMark：眼/鼻/嘴锚点（落在头面内即可，爆头所见即所得不变） */
@@ -869,7 +1037,7 @@
             var rx = proj.ok ? proj.sx : ccx + 8;
             var w = Math.max(2, rx - lx);
             var h = Math.max(2, w * 0.45 * (1 - t * 0.6));  // 倒下后变扁
-            ctx.fillRect(ccx - w * 0.5, ccy - h * 0.5, w, h);
+            dRect(ccx - w * 0.5, ccy - h * 0.5, w, h, palette.botHit, (1 - t) * 0.75);
         }
         ctx.globalAlpha = 1;
     }
@@ -927,6 +1095,13 @@
                 holeQx[k] = proj.sx; holeQy[k] = proj.sy;
             }
             if (!okAll) continue;
+            if (useGL) {
+                var hc = rgbOf(palette.hole);
+                CS.GLBatch.texId(4); CS.GLBatch.style(hc[0], hc[1], hc[2], 0.85 * hc[3], 0);
+                CS.GLBatch.quad(holeQx[0], holeQy[0], holeQx[1], holeQy[1],
+                    holeQx[2], holeQy[2], holeQx[3], holeQy[3]);
+                continue;
+            }
             ctx.globalAlpha = 0.85;
             ctx.beginPath();
             ctx.moveTo(holeQx[0], holeQy[0]);
@@ -950,9 +1125,8 @@
             p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
             projectPoint(p.x, p.y, p.z, proj);
             if (!proj.ok) continue;
-            ctx.globalAlpha = p.life / p.lifeMax;
-            ctx.fillStyle = p.kind ? palette.botHit : palette.muzzle;
-            ctx.fillRect(proj.sx - 1.5, proj.sy - 1.5, 3, 3);
+            dRect(proj.sx - 1.5, proj.sy - 1.5, 3, 3,
+                p.kind ? palette.botHit : palette.muzzle, p.life / p.lifeMax);
         }
         ctx.globalAlpha = 1;
     }
@@ -967,8 +1141,7 @@
             if (s.life <= 0) continue;
             s.vy += 750 * dt;
             s.x += s.vx * dt; s.y += s.vy * dt;
-            ctx.globalAlpha = s.life / C.SHELL_LIFE;
-            ctx.fillRect(s.x, s.y, 4, 7);
+            dRect(s.x, s.y, 4, 7, palette.shell, s.life / C.SHELL_LIFE);
         }
         ctx.globalAlpha = 1;
     }
@@ -1019,6 +1192,14 @@
     var RIBS = [[-39, 20, -15, 20], [-42, 36, -21, 36]];      /* 弹匣托弹纹 */
     var GROOVES = [[26, 20, 38, 20], [29, 30, 40, 30]];       /* 握把指槽 */
     var MUZ_X = -180, MUZ_Y = -57;
+    /* v3 刀2 视图模型变形表：sx/sy 拉伸 + 部件开关。同一套多边形复用，零新增几何 */
+    var VM_SHAPE = {
+        rifle:   { sx: 1.00, sy: 1.00, stock: 1, guard: 1, sight: 1, scope: 0, mag: 1, frontSight: 1 },
+        smg:     { sx: 0.72, sy: 0.92, stock: 1, guard: 0, sight: 1, scope: 0, mag: 1, frontSight: 1 },
+        sniper:  { sx: 1.28, sy: 0.94, stock: 1, guard: 1, sight: 0, scope: 2, mag: 1, frontSight: 0 },
+        shotgun: { sx: 1.08, sy: 1.12, stock: 1, guard: 1, sight: 0, scope: 0, mag: 0, frontSight: 1 },
+        pistol:  { sx: 0.52, sy: 0.58, stock: 0, guard: 0, sight: 1, scope: 0, mag: 1, frontSight: 1 }
+    };
 
     function fillPoly(pts, col) {
         ctx.fillStyle = col;
@@ -1063,16 +1244,21 @@
         vm.recoil *= Math.exp(-dt / C.RECOIL_TAU);
         if (vm.recoil < 0.01) vm.recoil = 0;
         if (vm.muzzleT > 0) vm.muzzleT -= dt;
-        /* 换弹动画：下移 40px + 下旋 25°，0.25/0.90/0.25 与计时锁定 */
+        /* 换弹动画：下移 40px + 下旋 25°，0.25/0.90/0.25 与计时锁定；切枪拔枪复用同一下落曲线 */
         var rf = 0;
+        var rw = game.wdef ? game.wdef().reload : C.RELOAD_TIME;
         if (p.reloading) {
-            var el = C.RELOAD_TIME - p.reloadT;
+            var el = rw - p.reloadT;
             if (el < 0) el = 0;
             if (el < C.RELOAD_DOWN) rf = el / C.RELOAD_DOWN;
             else if (el < C.RELOAD_DOWN + C.RELOAD_HOLD) rf = 1;
-            else rf = (C.RELOAD_TIME - el) / C.RELOAD_UP;
+            else rf = (rw - el) / C.RELOAD_UP;
             if (rf < 0) rf = 0; else if (rf > 1) rf = 1;
         }
+        if (p.switchT > 0 && rf < 0.6) rf = 0.6 + 0.4 * (p.switchT / C.SWITCH_TIME);   // 拔枪：从 0.6 落位
+        /* v3 刀2：按武器变形同一套几何——拉伸比例 + 可选部件，不新建模型 */
+        var wdef = game.wdef ? game.wdef() : null;
+        var sh = VM_SHAPE[wdef ? wdef.vm : 'rifle'] || VM_SHAPE.rifle;
         var ax = cssW * C.VM_ANCHOR_X, ay = cssH * C.VM_ANCHOR_Y;
         var vs = cssW / 1100; if (vs > 1) vs = 1; if (vs < 0.5) vs = 0.5;
         var back = C.RECOIL_BACK * vm.recoil;
@@ -1083,7 +1269,7 @@
          * 仅改视图模型屏幕旋转，不碰 hitscan/散布/kick 任何数值。 */
         var bx = cssW * 0.5 - ax, by = cssH * 0.5 - ay;
         var rad = Math.sqrt(bx * bx + by * by) || 1;
-        var k = -MUZ_Y * vs / rad; if (k > 1) k = 1; else if (k < -1) k = -1;
+        var k = -MUZ_Y * sh.sy * vs / rad; if (k > 1) k = 1; else if (k < -1) k = -1;
         var alpha = Math.PI - Math.asin(k) - Math.atan2(-by, bx);
         while (alpha > Math.PI) alpha -= Math.PI * 2;
         while (alpha < -Math.PI) alpha += Math.PI * 2;
@@ -1094,36 +1280,44 @@
         var aimTau = firingNow ? C.VM_AIM_TAU : C.VM_REST_TAU;
         vm.aim += (aimTarget - vm.aim) * (1 - Math.exp(-dt / aimTau));
         if (Math.abs(vm.aim) < 0.0002) vm.aim = 0;
+        /* 开镜：枪身向中心收拢（锚点向屏幕中心靠 22%），与 zoom 同步 */
+        var zk = game.zoomCur && game.zoomCur > 1 ? Math.min(1, (game.zoomCur - 1) / 0.5) : 0;
         ctx.save();
-        ctx.translate(ax + swayX + vm.lagX + back * 0.5, ay - C.RECOIL_UP * vm.recoil + vm.lagY + back * 0.5 + C.VM_DROP * rf);
+        ctx.translate(ax * (1 - 0.22 * zk) + swayX * (1 - 0.7 * zk) + vm.lagX + back * 0.5, ay * (1 - 0.10 * zk) - C.RECOIL_UP * vm.recoil + vm.lagY + back * 0.5 + C.VM_DROP * rf);
         ctx.rotate((C.VM_TILT + C.VM_ROT * rf * Math.PI / 180 + vm.aim));
-        ctx.scale(vs * (1 - 0.05 * vm.recoil), vs * (1 - 0.05 * vm.recoil));
+        var vsK = vs * (1 - 0.05 * vm.recoil);
+        ctx.scale(vsK * sh.sx, vsK * sh.sy);
         /* 枪管组：枪管 → 消焰器 → 准星 */
         fillPoly(GUN_BARREL, palette.gunDark);
         fillPoly(GUN_BRAKE, palette.gunDark);
-        fillPoly(GUN_FRONT_SIGHT, palette.gunDark);
+        if (sh.frontSight) fillPoly(GUN_FRONT_SIGHT, palette.gunDark);
         /* 护木：本体 → 明暗 → 顶部导轨+齿 → 散热槽 */
-        fillPoly(GUN_HANDGUARD, palette.gunBody);
-        fillPoly(GUN_GUARD_HI, palette.gunHi);
-        fillPoly(GUN_GUARD_LO, palette.gunLo);
-        fillPoly(GUN_HAND_RAIL, palette.gunDark);
-        var n;
-        for (n = 0; n < 5; n++) ctx.fillRect(-92 + n * 10, -80, 4, 6);
-        for (n = 0; n < GUARD_VENTS.length; n++) fillPoly(GUARD_VENTS[n], palette.gunLo);
+        if (sh.guard) {
+            fillPoly(GUN_HANDGUARD, palette.gunBody);
+            fillPoly(GUN_GUARD_HI, palette.gunHi);
+            fillPoly(GUN_GUARD_LO, palette.gunLo);
+            fillPoly(GUN_HAND_RAIL, palette.gunDark);
+            var n;
+            for (n = 0; n < 5; n++) ctx.fillRect(-92 + n * 10, -80, 4, 6);
+            for (n = 0; n < GUARD_VENTS.length; n++) fillPoly(GUARD_VENTS[n], palette.gunLo);
+        }
         fillPoly(GUN_FRONT_BLOCK, palette.gunDark);
         /* 枪托：主体 → 受光 → 背光 → 托腮 → 底板 → 镂空；随后画握把/机匣压住前缘 */
-        fillPoly(GUN_STOCK, palette.gunBody);
-        fillPoly(GUN_STOCK_HI, palette.gunHi);
-        fillPoly(GUN_STOCK_LO, palette.gunLo);
-        fillPoly(GUN_CHEEK, palette.gunBody);
-        fillPoly(GUN_BUTT, palette.gunDark);
-        fillPoly(GUN_STOCK_HOLE, palette.gunLo);
+        if (sh.stock) {
+            fillPoly(GUN_STOCK, palette.gunBody);
+            fillPoly(GUN_STOCK_HI, palette.gunHi);
+            fillPoly(GUN_STOCK_LO, palette.gunLo);
+            fillPoly(GUN_CHEEK, palette.gunBody);
+            fillPoly(GUN_BUTT, palette.gunDark);
+            fillPoly(GUN_STOCK_HOLE, palette.gunLo);
+        }
         /* 握把（右侧件先画，被机匣压住上沿） */
         fillPoly(GUN_GRIP, palette.gunDark);
-        for (n = 0; n < GROOVES.length; n++) {
+        var g;
+        for (g = 0; g < GROOVES.length; g++) {
             ctx.strokeStyle = palette.gunLo; ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.moveTo(GROOVES[n][0], GROOVES[n][1]); ctx.lineTo(GROOVES[n][2], GROOVES[n][3]);
+            ctx.moveTo(GROOVES[g][0], GROOVES[g][1]); ctx.lineTo(GROOVES[g][2], GROOVES[g][3]);
             ctx.stroke();
         }
         /* 机匣：本体 → 明暗 → 顶部导轨+齿 → 抛壳窗 */
@@ -1131,24 +1325,38 @@
         fillPoly(GUN_BODY_HI, palette.gunHi);
         fillPoly(GUN_BODY_LO, palette.gunLo);
         fillPoly(GUN_RECV_RAIL, palette.gunDark);
-        for (n = 0; n < 5; n++) ctx.fillRect(-38 + n * 12, -88, 4, 6);
+        var r;
+        for (r = 0; r < 5; r++) ctx.fillRect(-38 + r * 12, -88, 4, 6);
         fillPoly(GUN_EJECT, palette.gunLo);
-        /* red-dot 瞄具：镜体 → 镜片(accent) → 高光点 */
-        fillPoly(GUN_SIGHT, palette.gunDark);
-        fillPoly(GUN_LENS, palette.gunSight);
-        ctx.fillRect(-7, -97, 2, 2);
+        if (sh.scope === 2) {
+            /* 狙击镜：长镜筒 + 前后镜环 + 镜片高光（替代 red-dot） */
+            ctx.fillStyle = palette.gunDark; ctx.fillRect(-70, -104, 110, 14);
+            ctx.fillRect(-74, -108, 12, 22); ctx.fillRect(28, -108, 12, 22);
+            ctx.fillStyle = palette.gunSight; ctx.fillRect(-72, -102, 5, 10);
+            ctx.fillStyle = palette.gunHi; ctx.fillRect(-40, -103, 40, 2);
+        } else if (sh.sight) {
+            /* red-dot 瞄具：镜体 → 镜片(accent) → 高光点 */
+            fillPoly(GUN_SIGHT, palette.gunDark);
+            fillPoly(GUN_LENS, palette.gunSight);
+            ctx.fillRect(-7, -97, 2, 2);
+        }
         /* 扳机护圈（镂空描边）+ 扳机 */
         strokePoly([-6, 7, -6, 29, 14, 29, 16, 7], palette.gunDark, 3.5);
         fillPoly(GUN_TRIGGER, palette.gunDark);
-        /* 弹匣（左侧件最后画，盖住护圈左端）→ 托弹纹 → 背光 */
-        fillPoly(GUN_MAG, palette.gunDark);
-        for (n = 0; n < RIBS.length; n++) {
-            ctx.strokeStyle = palette.gunLo; ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(RIBS[n][0], RIBS[n][1]); ctx.lineTo(RIBS[n][2], RIBS[n][3]);
-            ctx.stroke();
+        /* 弹匣（左侧件最后画，盖住护圈左端）→ 托弹纹 → 背光；霰弹枪为管状弹仓，不画弹匣 */
+        if (sh.mag) {
+            fillPoly(GUN_MAG, palette.gunDark);
+            var q;
+            for (q = 0; q < RIBS.length; q++) {
+                ctx.strokeStyle = palette.gunLo; ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(RIBS[q][0], RIBS[q][1]); ctx.lineTo(RIBS[q][2], RIBS[q][3]);
+                ctx.stroke();
+            }
+            fillPoly(GUN_MAG_LO, palette.gunLo);
+        } else {
+            ctx.fillStyle = palette.gunDark; ctx.fillRect(-120, 4, 150, 12);
         }
-        fillPoly(GUN_MAG_LO, palette.gunLo);
         if (vm.muzzleT > 0) {       // 枪口火光：0.04s 星形面片
             ctx.globalAlpha = vm.muzzleT / C.MUZZLE_TIME;
             ctx.fillStyle = palette.muzzle;
@@ -1163,11 +1371,11 @@
         ctx.restore();
     }
 
-    /* 开火表现入口：后坐 + 火光 + 弹壳（仅 FPS） */
-    function vmFire(game) {
+    /* 开火表现入口：后坐（按武器 kick 缩放）+ 火光 + 弹壳（仅 FPS） */
+    function vmFire(game, w) {
         if (!game || game.viewMode !== 'fps') return;
-        vm.recoil = 1;
-        vm.muzzleT = C.MUZZLE_TIME;
+        vm.recoil = w ? Math.min(1.6, 0.6 + 0.4 * w.kick) : 1;
+        vm.muzzleT = C.MUZZLE_TIME * (w && w.pellets > 1 ? 1.6 : 1);
         spawnShell();
     }
 
@@ -1195,10 +1403,69 @@
     }
 
     function gatherScene(game) {
-        drawSkyFloor();
+        if (useGL) drawSkyFloorGL(); else drawSkyFloor();
         genWalls();
+        if (useGL) genGridGL();
         genBots(game.bots);
         if (lastView === 'tps') genPlayer(game);
+        if (CS.Tactics) CS.Tactics.submitScene({ drawBillboard: drawBillboard });   // 手雷/补给公告板同池排序
+    }
+
+    /* ── GL 场景绘制：与 2D 同一批 face，同一顺序，仅光栅化不同 ──
+     * 2D 每面 = 纹理 fill + 黑色光照 fill + 雾色 fill + 描边 stroke（最多 4 次光栅化）；
+     * GL 每面 = 6~12 个顶点写入，光照乘进顶点色、雾在片元混合，整帧 1 次 drawArrays。 */
+    var WHITE_RGB = [1, 1, 1];
+    function drawSkyFloorGL() {
+        var GL = CS.GLBatch;
+        var hy = cssH * 0.5 + focal * Math.tan(lastPitch);
+        if (hy < 0) hy = 0;
+        if (hy > cssH) hy = cssH;
+        GL.texId(4);
+        if (mode === 0 && skyBands.length) {
+            var k, y0 = 0, seg = hy / skyBands.length;
+            for (k = 0; k < skyBands.length; k++) {
+                var c = skyBands[k];
+                GL.style(c[0], c[1], c[2], 1, 0);
+                GL.rect(0, y0, cssW, seg + 1);   // +1 覆盖段间取整缝
+                y0 += seg;
+            }
+        } else {
+            var sk = rgbOf(palette.sky);
+            GL.style(sk[0], sk[1], sk[2], 1, 0);
+            GL.rect(0, 0, cssW, hy);
+        }
+        var fl = rgbOf(palette.floor);
+        GL.style(fl[0], fl[1], fl[2], 1, 0);
+        GL.rect(0, hy, cssW, cssH - hy);
+    }
+
+    /* 透视地面网格：GL 下不再用屏幕空间 stroke，而是提交窄条世界面，
+     * 于是网格与墙同一套投影/遮挡/排序，不会因视角倾斜而浮在墙上。 */
+    function genGridGL() {
+        var k, hw = 0.025, a = mode === 0 ? 0.18 : 0.35;
+        for (k = -12; k <= 12; k += 4) {
+            setQ(0, k - hw, 0.02, -14); setQ(1, k + hw, 0.02, -14);
+            setQ(2, k + hw, 0.02, 14); setQ(3, k - hw, 0.02, 14);
+            addFace(palette.grid, a, false, -1, 1, k, 0, 0);
+            setQ(0, -14, 0.02, k - hw); setQ(1, 14, 0.02, k - hw);
+            setQ(2, 14, 0.02, k + hw); setQ(3, -14, 0.02, k + hw);
+            addFace(palette.grid, a, false, -1, 1, 0, 0, k);
+        }
+    }
+
+    function drawFacesGL() {
+        var GL = CS.GLBatch;
+        for (i = 0; i < faceCount; i++) {
+            var f = faces[order[i]];
+            var textured = mode === 0 && f.tex >= 0;
+            var c = textured ? WHITE_RGB : rgbOf(f.color);
+            var sh = f.shade;
+            GL.texId(textured ? f.tex : 4);
+            GL.style(c[0] * sh, c[1] * sh, c[2] * sh, f.alpha, mode === 0 ? f.fog : 0);
+            GL.fan(f.sx, f.sy, f.n, textured ? f.uv : null);
+            /* 墙面描边在 GL 下省略：暗色 1px 边对面数与视觉都无关紧要，省去线段三角化 */
+            if (f.mark) drawFaceMark(f);
+        }
     }
 
     function drawFacesTex() {
@@ -1269,6 +1536,23 @@
             gaitPhase += dt * game.moveSpeed / (2 * C.FOOTSTRIDE) * (Math.PI * 2);
             if (gaitPhase > Math.PI * 2) gaitPhase -= Math.PI * 2;
         }
+        if (useGL && global.CS.GLBatch && CS.GLBatch.available) {
+            var fc = rgbOf(palette.sky);
+            CS.GLBatch.begin(fc[0], fc[1], fc[2]);
+            ctx.clearRect(0, 0, cssW, cssH);      // 叠加层只留视图模型与浮字
+            gatherScene(game);
+            sortFaces();
+            drawFacesGL();
+            drawHoles();
+            drawParticles(dt);
+            drawShells(dt);
+            drawDeaths(dt);
+            CS.GLBatch.flush();
+            drawFloats(dt);
+            drawViewmodel(dt, game);
+            return;
+        }
+        if (useGL) { useGL = false; if (glCanvas) glCanvas.style.display = 'none'; }  // 上下文丢失：自动回退 2D
         gatherScene(game);
         sortFaces();
         if (mode === 0) drawFacesTex(); else drawFacesFlat();
@@ -1430,8 +1714,15 @@
     function makeApi(id) {
         return {
             id: id,
-            init: init, resize: resize,
-            beginFrame: beginFrame, aimRay: aimRay, submitFace: submitFace,
+            init: init, resize: resize, refreshTheme: refreshTheme, setQuality: setQuality,
+            setBackend: setBackend,
+            get backend() { return useGL ? 'gl' : '2d'; },
+            /* v3 性能证据：GL 下整帧绘制调用数（目标 ≤2：主批 + 超容分段），2D 为 null */
+            get glStats() {
+                if (!useGL || !global.CS.GLBatch) return null;
+                return { calls: CS.GLBatch.drawCalls, verts: CS.GLBatch.vertCount };
+            },
+            beginFrame: beginFrame, aimRay: aimRay, submitFace: submitFace, setZoom: setZoom,
             drawBillboard: drawBillboard, drawViewmodel: drawViewmodel,
             endFrame: endFrame,
             addFloat: addFloat, clearFloats: clearFloats,

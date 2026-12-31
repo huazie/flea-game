@@ -136,7 +136,10 @@ button { font-family: inherit; cursor: pointer; }
  * HUD / 触控层继续由 z-index 2+ 覆盖。两层 canvas 颜色全部来自 var() 调色板。 */
 .game-container { position: fixed; inset: 0; }
 #cs-stage { position: absolute; inset: 0; overflow: hidden; }
-#cs-canvas { display: block; width: 100%; height: 100%; touch-action: none; position: relative; z-index: 1; }
+/* v3 双 canvas 分层：WebGL 承载 3D 场景（墙/角色/特效），2D 叠加层只画视图模型与浮字。
+ * GL 层 pointer-events:none，输入始终落在原 2D canvas 上，触控/指针锁逻辑零改动。 */
+#cs-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; pointer-events: none; }
+#cs-canvas { display: block; width: 100%; height: 100%; touch-action: none; position: relative; z-index: 1; background: transparent; }
 
 /* ── HUD：6 个信息块 ── */
 .hud { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 0.2s ease; }
@@ -487,3 +490,55 @@ body.cs-in-game #flea-comments-fab { display: none !important; }
     transition: opacity 0.25s ease, transform 0.25s ease;
 }
 #perf-toast.is-show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── v3 刀2：武器栏（弹匣块内）+ 手雷/换枪触控钮 ── */
+.weapon-bar { display: flex; gap: 4px; justify-content: flex-end; margin-top: 5px; }
+.weapon-bar span {
+    min-width: 18px; height: 18px; padding: 0 4px; border-radius: 4px; font-size: 10px; line-height: 18px; text-align: center;
+    color: var(--dim); background-color: var(--ghost-bg); font-weight: bold;
+}
+.weapon-bar span.is-on { color: var(--btn-text); background-color: var(--accent); }
+#nade-value { margin-top: 3px; }
+#btn-nade, #btn-switch { right: 125px; width: 44px; height: 44px; border-radius: 50%; font-size: 13px; }
+#btn-nade { bottom: 314px; }
+#btn-switch { bottom: 366px; }
+@media (pointer: coarse) and (orientation: landscape) {
+    #btn-nade { right: 137px; bottom: 214px; }
+    #btn-switch { right: 137px; bottom: 266px; }
+}
+
+/* ── v3 刀4：开局配置分段钮 / 设置面板 / 小地图 ── */
+.setup-line { display: flex; align-items: center; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.setup-label { min-width: 2.5em; color: var(--dim); font-size: 12px; letter-spacing: 1px; }
+.seg { display: inline-flex; border: 1px solid var(--hud-border, var(--ghost-bg)); border-radius: 8px; overflow: hidden; }
+.seg button {
+    padding: 5px 11px; font-size: 13px; border: 0; background: transparent; color: var(--text-color);
+    cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease;
+}
+.seg button + button { border-left: 1px solid var(--hud-border, var(--ghost-bg)); }
+.seg button.is-on { background-color: var(--accent); color: var(--btn-text, #fff); font-weight: bold; }
+.seg button.is-cfg { transform: none; }
+.panel-narrow { max-width: 420px; }
+.set-row { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; text-align: left; font-size: 13px; }
+.set-row label { display: flex; align-items: center; gap: 8px; }
+.set-row input[type="range"] { width: 100%; accent-color: var(--accent); }
+.set-row select { padding: 5px 8px; border-radius: 6px; border: 1px solid var(--ghost-bg); background: var(--hud-bg, transparent); color: var(--text-color); font-size: 13px; }
+.set-row input[type="checkbox"] { accent-color: var(--accent); }
+#screen-settings { z-index: 6; }
+
+/* 小地图：右上角圆形雷达，仅游戏中显示 */
+.minimap {
+    position: absolute; top: 18px; right: 18px; width: 118px; height: 118px; border-radius: 50%;
+    z-index: 2; pointer-events: none; opacity: 0; transition: opacity 0.2s ease;
+    box-shadow: 0 0 0 2px var(--hud-border, rgba(255,255,255,0.25)), 0 2px 10px rgba(0,0,0,0.35);
+}
+.is-playing .minimap { opacity: 0.92; }
+@media (max-width: 900px) {
+    .minimap { width: 92px; height: 92px; top: 60px; right: 10px; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+    .minimap { width: 84px; height: 84px; top: 56px; right: 10px; }
+}
+@media (max-height: 520px) {
+    .minimap { width: 72px; height: 72px; top: 52px; }
+}

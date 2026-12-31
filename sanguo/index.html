@@ -1444,7 +1444,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           <div class="help-line"><b>围城相持</b> — 兵至城下不再一帧定胜负：战力比 ≥ 1 当日破城，&lt; 0.6 当日退回，其间转入围城（最长 6 日，1× 约 3.0 分钟）。相持期间围军每日损 2%、守军日损 10%、城墙日磨 15%、民心日降 5，时间站在攻方一边；守军援至把战力比压回 0.6 以下则围军自退，期满不克亦退。关隘无民心粮草可耗，仍是当日结算</div>
           <div class="help-line"><b>久围民疲</b> — 民心降到 45 以下，围城之下即生民变（守军逃散 8%、城墙再损 10%，每轮围城只生一次）；继续降到 32 以下且围军仍压得住，城内应开降、不战而得。所以重税或疫病之后被围，城会塌得更快。城下若同时有异势力围军（多家争同一城），彼此不容、每日额外互耗 3%/家</div>
           <div class="help-line"><b>围城表现</b> — 被围城池在地图上挂攻方主色的合围环与城侧营寨，右侧进度牌写「围 n/6」+ 围军合计 + 守军剩余条；信息卡同步「被围 第 n/N 日 · 攻方兵力」与民心标签（将生变 / 将开降），出兵面板按你填的兵数即时预判「可速克 / 围城相持 / 难以得手」。己方城被围时 AI 按同一套公式估援：算得出能压退才派够用的兵，压不退就就地设防拖住相持</div>
-          <div class="help-line"><b>激战表现</b> — 抵达开打当场在目标节点铺约 1.6 秒激战场：城头冲击帧、左右攻守对峙牌、上浮战果条（易主 / 夺关 / 开降 / 击退 / 民变 / 进驻 + 双方兵力），占领瞬间再叠一圈新主色的易主脉冲并即时改旗色；打不下来时残部沿原路退回出发节点（约 2.6 秒的撤回虚线与残兵牌），玩家与 AI 的仗都同一套表现</div>
+          <div class="help-line"><b>围城变数</b> — 相持并非只有磨兵一条线：被围城的邻境（城与关）尽失即<b>粮道断绝</b>，守军日损 +5、民心日降 +3；相持满 2 日起每日掷<b>疫病</b>（15%，每轮最多一次），爆发双方各折 6%、守方民心再降 6；满 2 日起守军尚有余力（≥ 3000 兵）可能<b>夜袭劫营</b>（12%），攻方额外折 5%。统将特技同样入局：守将<b>守御</b>减免守军日损 35% 与墙磨 30%，攻方领将<b>统略</b>减免攻损 30%、<b>神算</b>压低疫病与夜袭概率 40%</div>
+          <div class="help-line"><b>激战表现</b> — 抵达开打当场在目标节点铺约 1.6 秒激战场：城头冲击帧、左右攻守对峙牌、上浮战果条（易主 / 夺关 / 开降 / 击退 / 民变 / 夜袭 / 进驻 + 双方兵力），占领瞬间再叠一圈新主色的易主脉冲并即时改旗色；打不下来时残部沿原路退回出发节点（约 2.6 秒的撤回虚线与残兵牌），玩家与 AI 的仗都同一套表现</div>
           <div class="help-line"><b>来攻预警</b> — 敌军将在 1 日内抵达且目标不是你的地盘时，该城/关右上角挂一枚攻方主色的「来攻」角标，同目标多路合并计数；同屏最多 6 处激战场，战报队列 4 条，超出折叠成「另有 N 处」</div>
           <div class="help-line"><b>侦察</b> — 点敌城/关时目标列表只列该城并默认选中，点己方城则列出全部非己方城池与关隘供挑选；花 300 金 + 1 政令探一座；新鲜 5 日内得精确或 ±15% 约略回报，超时转 ±35% 陈旧并隐藏设防与民心；军师智力 ≥ 90 必精确，精确回报另揭示在途来攻</div>
           <div class="help-line"><b>科技</b> — 内政系每级金粮产出 +10%、军事系每级攻守战力 +5%（屯田制 / 盐铁专营 / 精练兵甲 / 强弩齐射）；研发自动推进，本级约 75 日，麾下最高智力每 100 点再快 20%，研成即入日志；三家各自研发，灭国即冻结，旧档从读档日起零级起步</div>
@@ -1970,7 +1971,44 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     riotWallLossPct: 0.10,  // 民变额外损坏城墙剩余比
     surrenderMorale: 32,    // 民心 ≤ 本值且围军战力比 ≥ withdrawRatio → 内应开降（复用破城链路）
     // 一城下若同时有异势力围军（三方争同一要城），彼此不容、日夜相攻，各按对手数追加损耗
-    rivalLossPct: 0.03      // 每多一路异势力围军，本路每日额外折损比例
+    rivalLossPct: 0.03,     // 每多一路异势力围军，本路每日额外折损比例
+    // ---------- 围城变数（粮道断绝、疫病、夜袭、统将技能） ----------
+    // 全部只作用于相持期逐日结算，不新增终局分支：概率事件命中后仍走既有消耗链路，
+    // 由同一套阈值重判破城/开降/退兵；随机层与 events/talent/scout 同约定，military.js 内 rng 可注入（MIL.setRng）。
+    // 粮道断绝：被围城所有邻节点（城与关）均不属守方 → 城外粮道皆断。守军日损与民心日降各加一档，
+    // 城墙磨损不变（断粮不助破墙）；每轮围城只记一次战报（siege.cut 记发生日）。
+    supply: {
+      defDailyLossAdd: 0.05,  // 断粮时守方每日折损追加（绝对值加在 defDailyLossPct 上，布防兵同折）
+      moraleDailyAdd: 3       // 断粮时民心每日额外下降
+    },
+    // 疫病：围营日久、尸气蒸腾，自第 fromDay 日起每日掷疫（chance），未爆发次日再掷，每轮围城最多一次；
+    // 爆发当日双方各折 lossPct（营中瘟疫无差别），守方民心再降 moraleDrop。攻方领将有神算 → 概率按 eventChanceRelief 压低。
+    plague: {
+      fromDay: 2,             // 相持满 N 日才可能生疫（抵达当日不计）
+      chance: 0.15,           // 每日掷疫概率
+      lossPct: 0.06,          // 爆发当日双方各按本比例折损
+      moraleDrop: 6           // 爆发当日守方民心额外下降
+    },
+    // 夜袭：守军尚有余力（≥ minGuard）且相持满 fromDay 日，每日掷夜袭（chance），
+    // 得手攻方额外折 atkLossPct、夜袭者折 defLossPct（奇兵小股，折损远小于劫营所得）。
+    night: {
+      fromDay: 2,             // 相持满 N 日守军才可能出城夜袭
+      chance: 0.12,           // 每日掷夜袭概率
+      atkLossPct: 0.05,       // 夜袭得手时攻方额外折损
+      defLossPct: 0.01,       // 夜袭者折损
+      minGuard: 3000          // 守军低于本值不再夜袭（残城只求自保）
+    },
+    // 统将技能（复用 TALENT.skills 特技目录，不新增字段）：守御（守将）→ 守军日损与城墙磨损按比例减免；
+    // 统略（攻方领将）→ 攻方日损减免；神算（攻方领将）→ 夜袭与疫病概率按比例压低（料敌先机、营中防疫）。
+    commander: {
+      defSkill: '守御',
+      defLossRelief: 0.35,    // 守御：守军日损 ×(1-本值)，布防兵同折
+      wallWearRelief: 0.30,   // 守御：城墙磨损 ×(1-本值)
+      atkSkill: '统略',
+      atkLossRelief: 0.30,    // 攻方领将有统略 → 攻方日损 ×(1-本值)
+      foresightSkill: '神算',
+      eventChanceRelief: 0.40 // 攻方领将有神算 → 夜袭/疫病概率 ×(1-本值)
+    }
   };
 
   // ---------- EVENTS（旬事件，Wave 5，§3.4）----------
@@ -3746,6 +3784,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   var SIEGEP = CFG.SIEGE;                 // 围城相持规则（Wave 5.2）
 
   var armySeq = 0;           // army id 序号：4× 快进连发多路兵防 id 碰撞
+  var rng = Math.random;     // 可注入：setRng(fn) 让回归脚本跑出确定的疫病/夜袭序列（与 events/talent/scout 同约定）
 
   function factionName(id) {
     return (PA && PA.FACTIONS[id] && PA.FACTIONS[id].name) || '中立';
@@ -3760,7 +3799,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   /**
    * 战况广播（Wave 5.1）：行军抵达结算与围城终局的每条分支都发一次 'battle'，供视图层在目标节点铺
    * 激战场 / 战损飘字 / 易主脉冲，并决定战况 toast。载荷只描述事实（谁打谁、多少兵、结果），
-   * 不含任何渲染参数；def 为 null 表示中立守军。kind：reinforce 进驻 / capture 攻下 / siege 转入围城 / repel 被击退。
+   * 不含任何渲染参数；def 为 null 表示中立守军。kind：reinforce 进驻 / capture 攻下 / siege 转入围城 /
+   * repel 被击退 / riot 围城民变 / night 守军夜袭。
    * repel 额外带回撤事实：fromId 归建节点、survivors 残部兵力、path 原行军路线（视图沿同一条路倒序退回）；
    * siege 同样带 fromId / path（围军从哪儿来，退兵时视图仍要画同一条路）。
    */
@@ -4274,16 +4314,49 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   }
 
   /**
+   * 围城变数环境（粮道断绝 + 统将技能，settleSiege 与 reliefOutlook 共用同一判定）：
+   * - cut：被围城所有邻节点（城与关）均不属守方 → 粮道断绝。中立城不运粮，守方连一个落脚邻城都没有才断。
+   * - defSkill：守将特技命中 commander.defSkill（守御）→ 守军日损与城墙磨损减免。
+   * - atkRelief / foresight：攻方领将特技命中 atkSkill（统略）/ foresightSkill（神算）→ 攻方日损减免 / 事件概率压低。
+   * 特技一律运行时经 Talent.generalById 读目录，talent.js 缺席或未任命 → 全部退化关闭，数值退回 Wave 5 基线。
+   */
+  function supplyCutOf(state, tgt) {
+    if (!tgt.owner) return false;                        // 中立城无粮道概念
+    var nbs = graph()[tgt.id] || [];
+    for (var i = 0; i < nbs.length; i++) {
+      if (nodeOwner(state, nbs[i].id) === tgt.owner) return false;   // 守方还握着任一邻节点 → 粮道通
+    }
+    return true;
+  }
+  function siegeEnv(state, tgt, generalId) {
+    var C = SIEGEP.commander, T = global.Talent;
+    var skill = (T && generalId && T.generalById(generalId, state) || {}).skill || null;
+    return {
+      cut: supplyCutOf(state, tgt),
+      defSkill: !!tgt.commanderId && (T && T.generalById(tgt.commanderId, state) || {}).skill === C.defSkill,
+      atkRelief: skill === C.atkSkill,
+      foresight: skill === C.foresightSkill
+    };
+  }
+
+  /**
    * 围城一日消耗（settleSiege 逐日结算与 reliefOutlook 抵达日推演共用同一份系数）：
    * 攻方折损（含争城互耗）、守军与布防兵折损、城墙磨损、民心受压。只改数值，不做终局判定。
+   * env（siegeEnv）按路传入：断粮加码守损与民心，守御减免守损与墙磨，统略减免攻损——
+   * 每路围军各算各的特技，reliefOutlook 也按每路 v 逐一生成 env，两侧口径一致。
    */
-  function siegeDailyCost(u, tgt, day, rivals) {
-    u.troops = Math.round(u.troops * (1 - SIEGEP.atkDailyLossPct - SIEGEP.rivalLossPct * (rivals || 0)));
-    tgt.troops = Math.round(tgt.troops * (1 - SIEGEP.defDailyLossPct));
+  function siegeDailyCost(u, tgt, day, rivals, env) {
+    var C = SIEGEP.commander;
+    var atkLoss = SIEGEP.atkDailyLossPct * (env && env.atkRelief ? 1 - C.atkLossRelief : 1);
+    u.troops = Math.round(u.troops * (1 - atkLoss - SIEGEP.rivalLossPct * (rivals || 0)));
+    var defLoss = SIEGEP.defDailyLossPct + (env && env.cut ? SIEGEP.supply.defDailyLossAdd : 0);
+    if (env && env.defSkill) defLoss *= 1 - C.defLossRelief;
+    tgt.troops = Math.round(tgt.troops * (1 - defLoss));
     var held = tgt.defend && tgt.defend.until && day <= tgt.defend.until ? tgt.defend : null;
-    if (held) held.sentries = Math.round(held.sentries * (1 - SIEGEP.defDailyLossPct));   // 布防兵同样消耗
-    tgt.morale = Math.max(0, Math.min(100, (tgt.morale || 0) - SIEGEP.moraleDailyDrop));
-    tgt.siege.wallLeft = Math.max(0, tgt.siege.wallLeft * (1 - SIEGEP.wallWearPct));
+    if (held) held.sentries = Math.round(held.sentries * (1 - defLoss));   // 布防兵同样消耗
+    tgt.morale = Math.max(0, Math.min(100, (tgt.morale || 0) - SIEGEP.moraleDailyDrop - (env && env.cut ? SIEGEP.supply.moraleDailyAdd : 0)));
+    var wear = SIEGEP.wallWearPct * (env && env.defSkill ? 1 - C.wallWearRelief : 1);
+    tgt.siege.wallLeft = Math.max(0, tgt.siege.wallLeft * (1 - wear));
     return held;
   }
 
@@ -4343,7 +4416,15 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       // 1. 本日消耗交换（同一天多路围军各自结算：守军、城墙、民心按路数叠加承压，围得越紧崩得越快）
       //    争城干涉：城下若还有异势力围军，两军互不相让、日夜相攻，本路按对手路数追加折损
       var rivals = rivalBesiegers(state.armies, u, tgt.id);
-      var held = siegeDailyCost(u, tgt, day, rivals);
+      var env = siegeEnv(state, tgt, u.generalId);      // 围城变数环境（断粮 + 双方特技），reliefOutlook 同源
+      var held = siegeDailyCost(u, tgt, day, rivals, env);
+
+      // 1a. 粮道断绝：每轮围城只记一次战报（siege.cut 记发生日），消耗加码已并入 siegeDailyCost
+      if (env.cut && !tgt.siege.cut) {
+        tgt.siege.cut = day;
+        pushLog('第 ' + day + ' 日 · ' + nodeName(tgt.id) + ' 邻境尽失，粮道断绝——守军日损加剧、民心再挫');
+        GS.emit('city:changed', { id: tgt.id, op: 'siege' });
+      }
 
       // 2. 久围民疲（阈值与扣减见 applyRiot，与驰援预判同一份实现）
       if (applyRiot(tgt, day, held)) {
@@ -4355,6 +4436,31 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       }
 
       var days = day - tgt.siege.since;                    // 相持已历日数（抵达当日 0，次日起计）
+      // 2a. 围城变数（相持满 fromDay 日才掷，命中后走同一消耗链路、当日终局照常重判）：
+      //     疫病——每轮最多一次（siege.plague 记发生日），双方无差别折损、守方民心再挫；
+      //     夜袭——守军尚有余力才出城劫营，攻方额外失血、夜袭者小股折损（战况层标记 kind:'night'）。
+      //     攻方领将有神算 → 两种概率同按 eventChanceRelief 压低。概率事件不入 reliefOutlook 推演（非确定项）。
+      var ecRelief = env.foresight ? 1 - SIEGEP.commander.eventChanceRelief : 1;
+      if (!tgt.siege.plague && days >= SIEGEP.plague.fromDay && rng() < SIEGEP.plague.chance * ecRelief) {
+        tgt.siege.plague = day;
+        u.troops = Math.round(u.troops * (1 - SIEGEP.plague.lossPct));
+        tgt.troops = Math.round(tgt.troops * (1 - SIEGEP.plague.lossPct));
+        if (held) held.sentries = Math.round(held.sentries * (1 - SIEGEP.plague.lossPct));
+        tgt.morale = Math.max(0, tgt.morale - SIEGEP.plague.moraleDrop);
+        pushLog('第 ' + day + ' 日 · ' + nodeName(tgt.id) + ' 城中疫病流行，围城营垒亦被波及——双方各折 ' +
+          Math.round(SIEGEP.plague.lossPct * 100) + '%，守方民心再挫');
+        GS.emit('city:changed', { id: tgt.id, op: 'siege' });
+      }
+      if (tgt.troops >= SIEGEP.night.minGuard && days >= SIEGEP.night.fromDay && rng() < SIEGEP.night.chance * ecRelief) {
+        u.troops = Math.round(u.troops * (1 - SIEGEP.night.atkLossPct));
+        tgt.troops = Math.round(tgt.troops * (1 - SIEGEP.night.defLossPct));
+        pushLog('第 ' + day + ' 日 · ' + nodeName(tgt.id) + ' 守军乘夜出城劫营，攻方' + factionName(u.owner) +
+          '营地遭袭折 ' + fmt(u.troops) + ' 前余兵，夜袭者亦有伤亡');
+        emitBattle({ nodeId: tgt.id, nodeKind: 'city', atk: tgt.owner, def: u.owner, kind: 'night',
+          atkTroops: tgt.troops, defTroops: u.troops, day: day });
+        GS.emit('city:changed', { id: tgt.id, op: 'siege' });
+      }
+
       var d = defenseOf(tgt, day, tgt.siege.wallLeft);
       var ratio = atkRatio(atkOf(u, state), d.def);
 
@@ -4443,7 +4549,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     }
     var sim = copy(tgt), atk = siegers.map(function (a) { return { troops: a.troops, generalId: a.generalId || null }; });
     function oneDay(probe, atkList, d) {
-      atkList.forEach(function (v) { applyRiot(probe, d, siegeDailyCost(v, probe, d, 0)); });
+      // 每路围军各自生成围城变数环境（断粮看城、特技看领将），与 settleSiege 的 per-army 口径一致
+      atkList.forEach(function (v) { applyRiot(probe, d, siegeDailyCost(v, probe, d, 0, siegeEnv(st, tgt, v.generalId))); });
       return worstRatio(atkList, probe, d);
     }
     var d2 = day, fallen = false;
@@ -4467,15 +4574,19 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     var r0 = ratioAfter(0);
     var need = 1;
     if (r0 >= SIEGEP.withdrawRatio) {
-      // 守方战力随兵力线性（斜率 =（defPct + 布防加成）× 守将统御倍率），据此解出最小增兵；取整与墙/兵合并项再由 ratioAfter 校验收敛
+      // 守方战力随兵力线性（斜率 =（defPct + 布防加成）× 守将统御倍率），据此解出最小增兵；取整与墙/兵合并项再由 ratioAfter 校验收敛。
+      // 斜率里的日损口径必须随围城变数同步（断粮加码守损、守御减免、统略减免攻损），否则 need 与 oneDay 推演漂移
+      var C = SIEGEP.commander, env0 = siegeEnv(st, tgt, null);
+      var defLoss = (SIEGEP.defDailyLossPct + (env0.cut ? SIEGEP.supply.defDailyLossAdd : 0)) * (env0.defSkill ? 1 - C.defLossRelief : 1);
       var worstAtk = 0;
       atk.forEach(function (v) {
-        var t = v.troops * (1 - SIEGEP.atkDailyLossPct) * PARAMS.atkPct * atkMultOf(v.generalId, st);
+        var atkLoss = SIEGEP.atkDailyLossPct * (siegeEnv(st, tgt, v.generalId).atkRelief ? 1 - C.atkLossRelief : 1);
+        var t = v.troops * (1 - atkLoss) * PARAMS.atkPct * atkMultOf(v.generalId, st);
         if (t > worstAtk) worstAtk = t;
       });
       var per = (PARAMS.defPct + (sim.defend && sim.defend.until >= arriveDay ? sim.defend.bonus : 0)) * defMultOf(sim, st);
       var def0 = worstAtk / r0;
-      need = Math.max(1, Math.ceil(def0 * (r0 / SIEGEP.withdrawRatio - 1) / (per * (1 - SIEGEP.defDailyLossPct))));
+      need = Math.max(1, Math.ceil(def0 * (r0 / SIEGEP.withdrawRatio - 1) / (per * (1 - defLoss))));
       for (var tries = 0; tries < 24 && ratioAfter(need) >= SIEGEP.withdrawRatio; tries++) {
         need += Math.max(1, Math.ceil(need * 0.1));
       }
@@ -4544,6 +4655,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     atkMultOf: atkMultOf,              // 领将出兵战力倍率（面板标注与结算同源）
     defMultOf: defMultOf,              // 守将统御倍率（同上）
     marchCapOf: marchCapOf,            // 单路带兵上限（面板 max 与出兵校验同一数）
+    siegeEnv: siegeEnv,                // 围城变数环境（断粮/特技判定，settleSiege 与 reliefOutlook 同源）
+    siegeDailyCost: siegeDailyCost,    // 围城一日消耗（校验脚本断言逐项系数；业务层只经 settleSiege/reliefOutlook 调用）
+    supplyCutOf: supplyCutOf,          // 粮道断绝判定（守方邻节点尽失；校验脚本复用）
+    setRng: function (fn) { rng = typeof fn === 'function' ? fn : Math.random; },   // 疫病/夜袭概率注入（回归确定性复现）
     routeTo: routeTo,          // 出兵面板寻路（目标可达性/最短路线）
     sourcesTo: sourcesTo,      // 攻打/驰援某节点的己方出发节点（面板反向出兵与 AI 解围同源）
     attackOptions: attackOptions,  // 势力级可出兵目标（AI 扩张按走廊寻路取目标，不再一跳邻接）
@@ -5853,7 +5968,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         troops: c.troops, food: c.food, gold: f ? f.gold : 0,
         defend: c.defend ? { until: c.defend.until, bonus: c.defend.bonus, sentries: c.defend.sentries } : null,
         morale: c.morale, posts: postNames(state, c),
-        siege: c.siege ? { since: c.siege.since, riot: !!c.siege.riot } : null,
+        siege: c.siege ? { since: c.siege.since, riot: !!c.siege.riot, cut: !!c.siege.cut, plague: !!c.siege.plague } : null,
         baseTroops: def ? def.troops : c.troops
       };
     }
@@ -5890,7 +6005,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       defend: node.defend ? { until: node.defend.until, bonus: node.defend.bonus, sentries: node.defend.sentries } : null,
       morale: node.morale,
       posts: (node.posts || []).slice(),
-      siege: node.siege ? { since: node.siege.since, riot: !!node.siege.riot } : null,
+      siege: node.siege ? { since: node.siege.since, riot: !!node.siege.riot, cut: !!node.siege.cut, plague: !!node.siege.plague } : null,
       incoming: incomingOf(state, node.id)
     };
   }
@@ -6677,7 +6792,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   var SIEGEP = global.GameConfig.SIEGE;         // 围城日数上限（进度牌只读展示，判定全在 military.js）
   var fxList = [];
   var fxMs = 0;
-  var KIND_RANK = { capture: 3, repel: 2, siege: 2, riot: 1, reinforce: 1 };   // 同节点并发战果取更重的一条
+  var KIND_RANK = { capture: 3, repel: 2, siege: 2, riot: 1, reinforce: 1, night: 1 };   // 同节点并发战果取更重的一条
 
   // ---------- 初始化：创建画布局部资源（从 prototype.js 迁来） ----------
   function prepare(context) {
@@ -7388,11 +7503,12 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       if (age < FXC.floatMs) {
         var rise = (age / FXC.floatMs) * 10;
         var label = f.kind === 'capture' ? (f.via === 'surrender' ? '开降' : (f.nodeKind === 'pass' ? '夺关' : '易主'))
-          : f.kind === 'reinforce' ? '进驻' : f.kind === 'siege' ? '合围' : f.kind === 'riot' ? '民变' : '击退';
+          : f.kind === 'reinforce' ? '进驻' : f.kind === 'siege' ? '合围' : f.kind === 'riot' ? '民变'
+          : f.kind === 'night' ? '夜袭' : '击退';
         var lx = t.x + TILE / 2, ly = t.y - 22 - rise;
         ctx.font = 'bold 10px "Courier New", monospace';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        var w = (f.kind === 'reinforce' || f.kind === 'riot') ? 46 : 76;
+        var w = (f.kind === 'reinforce' || f.kind === 'riot' || f.kind === 'night') ? 46 : 76;
         ctx.globalAlpha = age > FXC.floatMs * 0.6 ? 0.55 : 1;
         ctx.fillStyle = P['0'];
         ctx.fillRect(lx - w / 2, ly - 8, w, 16);
@@ -8230,8 +8346,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
             siegeAtk[u.owner] = 1; siegeTroops += u.troops;
           });
           var atkNames = Object.keys(siegeAtk).map(facName).join('、');
+          // 围城变数（粮道断绝/疫病）：siege.cut / siege.plague 记发生日，命中即加标记（随情报卡同源展示）
           chips.push('<span class="ic-tag st-siege">被围 第 ' + (day - dyn.siege.since) + '/' +
-            CFG.SIEGE.maxDays + ' 日 · ' + atkNames + ' ' + fmt(siegeTroops) + ' 围城</span>');
+            CFG.SIEGE.maxDays + ' 日 · ' + atkNames + ' ' + fmt(siegeTroops) + ' 围城' +
+            (dyn.siege.cut ? ' · 断粮' : '') + (dyn.siege.plague ? ' · 疫' : '') + '</span>');
           // 民心是围城的第三条时间线（生变/开降阈值都在 CFG.SIEGE），标签直接从 dyn.morale 派生
           var SPG = CFG.SIEGE, mor = Math.round(dyn.morale || 0);
           chips.push('<span class="ic-tag st-morale">民心 ' + mor + (dyn.siege.riot ? ' · 已生变'
@@ -10098,6 +10216,24 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   D('SIEGE.riotWallLossPct', '民变城墙损毁', '民变时额外损坏的城墙比例（0.10 = 10%）。', { ratio: true });
   D('SIEGE.surrenderMorale', '开城投降线', '民心降到或低于此值且围军仍占优，城中开城投降。');
   D('SIEGE.rivalLossPct', '争城额外折损', '每多一路异势力围军，本路每日额外折损的比例（0.03 = 3%）。', { ratio: true });
+  D('SIEGE.supply.defDailyLossAdd', '断粮守军日损追加', '粮道断绝（守方邻节点尽失）时守军每日折损追加的绝对值，布防兵同折。');
+  D('SIEGE.supply.moraleDailyAdd', '断粮民心日降追加', '粮道断绝时被围城民心每天额外下降值。');
+  D('SIEGE.plague.fromDay', '疫病起始日', '围城相持满此日数后才可能爆发疫病。', { unit: '日' });
+  D('SIEGE.plague.chance', '疫病日概率', '相持期间每天掷疫的概率（0.15 = 15%），每轮围城最多爆发一次。', { ratio: true });
+  D('SIEGE.plague.lossPct', '疫病双方折损', '疫病爆发当日双方各折损的兵力比例（0.06 = 6%）。', { ratio: true });
+  D('SIEGE.plague.moraleDrop', '疫病民心下降', '疫病爆发当日守方额外下降的民心。');
+  D('SIEGE.night.fromDay', '夜袭起始日', '围城相持满此日数后守军才可能出城夜袭。', { unit: '日' });
+  D('SIEGE.night.chance', '夜袭日概率', '相持期间每天掷夜袭的概率（0.12 = 12%）。', { ratio: true });
+  D('SIEGE.night.atkLossPct', '夜袭攻方折损', '夜袭得手时攻方额外折损的兵力比例（0.05 = 5%）。', { ratio: true });
+  D('SIEGE.night.defLossPct', '夜袭者折损', '出城夜袭的守军自身折损的兵力比例（0.01 = 1%）。', { ratio: true });
+  D('SIEGE.night.minGuard', '夜袭守军下限', '守军低于此值不再出城夜袭（残城只求自保）。');
+  D('SIEGE.commander.defSkill', '守御特技名', '守将命中此特技（默认「守御」）时减免守军日损与城墙磨损。');
+  D('SIEGE.commander.defLossRelief', '守御守损减免', '守御特技使守军日损乘以（1 - 此值）。', { ratio: true });
+  D('SIEGE.commander.wallWearRelief', '守御墙磨减免', '守御特技使城墙磨损乘以（1 - 此值）。', { ratio: true });
+  D('SIEGE.commander.atkSkill', '统略特技名', '攻方领将命中此特技（默认「统略」）时减免攻方日损。');
+  D('SIEGE.commander.atkLossRelief', '统略攻损减免', '统略特技使攻方日损乘以（1 - 此值）。', { ratio: true });
+  D('SIEGE.commander.foresightSkill', '神算特技名', '攻方领将命中此特技（默认「神算」）时压低夜袭与疫病概率。');
+  D('SIEGE.commander.eventChanceRelief', '神算概率减免', '神算特技使夜袭/疫病概率乘以（1 - 此值）。', { ratio: true });
 
   // --- SCOUT ---
   D('SCOUT.goldCost', '侦察耗金', '每次遣探马侦察一座敌城或关隘所耗金币。', { unit: '金' });

@@ -57,12 +57,17 @@
                     <div id="hp-value" class="hud-big">100</div>
                 </div>
                 <div id="hud-ammo" class="hud-block hud-ammo">
-                    <div class="hud-label">弹匣</div>
-                    <div id="ammo-value" class="hud-big">8 / ∞</div>
+                    <div class="hud-label" id="weapon-name">突击步枪</div>
+                    <div id="ammo-value" class="hud-big">30 / 120</div>
                     <div id="reload-progress" class="reload-progress"><div id="reload-fill"></div></div>
                     <div id="reload-text" class="hud-tiny">换弹中</div>
+                    <div id="weapon-bar" class="weapon-bar" aria-hidden="true">
+                        <span data-slot="0" class="is-on">1</span><span data-slot="1">2</span><span data-slot="2">3</span><span data-slot="3">4</span><span data-slot="4">5</span>
+                    </div>
+                    <div id="nade-value" class="hud-tiny">手雷 ×2</div>
                 </div>
                 <div id="hud-view" class="hud-block hud-view"><span id="view-mode">FPS</span><span class="hud-dot">·</span><span id="fps-value" class="hud-tiny">--</span><div id="perf-probe" class="perf-probe"></div></div>
+                <canvas id="cs-minimap" class="minimap" width="236" height="236" aria-hidden="true"></canvas>
                 <div id="cs-crosshair" class="crosshair">
                     <i class="ch ch-t"></i><i class="ch ch-b"></i><i class="ch ch-l"></i><i class="ch ch-r"></i>
                 </div>
@@ -89,20 +94,48 @@
                     <svg class="tbtn-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2" /><path d="M12 1.8v4M12 18.2v4M1.8 12h4M18.2 12h4" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>
                 </button>
                 <button id="btn-pause" class="tbtn tbtn-sm">暂停</button>
+                <button id="btn-nade" class="tbtn tbtn-sm" aria-label="手雷" title="手雷">雷</button>
+                <button id="btn-switch" class="tbtn tbtn-sm" aria-label="切换武器" title="切换武器">枪</button>
             </div>
 
             <!-- 主菜单 -->
             <div id="screen-menu" class="overlay is-active">
                 <div class="panel">
                     <h1>反恐突袭</h1>
-                    <p class="subtitle">3 波清场 · 掩体即战术 · 点击瞄准镜头，精准点射</p>
-                    <div class="menu-line">最高分 <b id="menu-best">0</b></div>
-                    <div class="menu-line">起始视角 <button id="menu-view-btn" class="mini-btn">FPS</button></div>
+                    <p class="subtitle">掩体即战术 · 五枪两雷 · 点击瞄准镜头，精准点射</p>
+                    <div class="menu-line setup-line"><span class="setup-label">地图</span>
+                        <span class="seg" id="seg-map"><button type="button" data-v="0">仓库</button><button type="button" data-v="1">厂区</button><button type="button" data-v="2">码头</button></span>
+                    </div>
+                    <div class="menu-line setup-line"><span class="setup-label">模式</span>
+                        <span class="seg" id="seg-mode"><button type="button" data-v="wave">波次防守</button><button type="button" data-v="elim">歼灭战</button><button type="button" data-v="rush">计时挑战</button></span>
+                    </div>
+                    <div class="menu-line setup-line"><span class="setup-label">难度</span>
+                        <span class="seg" id="seg-diff"><button type="button" data-v="0">新兵</button><button type="button" data-v="1">老兵</button><button type="button" data-v="2">精英</button></span>
+                    </div>
+                    <div class="menu-line" id="menu-map-desc">随机布局 · 三线掩体</div>
+                    <div class="menu-line">最高分 <b id="menu-best">0</b> · 场次 <b id="menu-games">0</b> · 胜场 <b id="menu-wins">0</b> · 累计击杀 <b id="menu-kills">0</b></div>
+                    <div class="menu-line">起始视角 <button id="menu-view-btn" class="mini-btn">FPS</button> · <button id="btn-settings" class="mini-btn">设置</button></div>
                     <div class="menu-line" id="menu-touch-line">按钮布局 <button id="menu-touch-btn" class="mini-btn">设置</button></div>
                     <div class="panel-actions">
                         <button id="btn-start" class="primary-btn">开始任务</button>
                         <button id="btn-help" class="ghost-btn">操作说明</button>
                     </div>
+                </div>
+            </div>
+
+            <!-- 设置（v3 刀4） -->
+            <div id="screen-settings" class="overlay">
+                <div class="panel panel-narrow">
+                    <h2>设置</h2>
+                    <div class="set-row"><label for="set-sens">视角灵敏度 <b id="set-sens-val">1.0×</b></label><input id="set-sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></div>
+                    <div class="set-row"><label for="set-invert"><input id="set-invert" type="checkbox"> Y 轴反转</label></div>
+                    <div class="set-row"><label for="set-vol">音量 <b id="set-vol-val">50%</b></label><input id="set-vol" type="range" min="0" max="1" step="0.05" value="0.5"></div>
+                    <div class="set-row"><label for="set-cap">帧率上限</label>
+                        <select id="set-cap"><option value="0">不限（跟随屏幕）</option><option value="60">60</option><option value="30">30（省电）</option></select></div>
+                    <div class="set-row"><label for="set-quality">渲染画质</label>
+                        <select id="set-quality"><option value="auto">自动（推荐）</option><option value="hq">高清（满分辨率）</option><option value="compat">兼容模式（旧设备）</option></select></div>
+                    <p class="hud-tiny">手机发烫或掉帧时，把帧率上限设为 60 或 30、画质设为兼容模式。</p>
+                    <div class="panel-actions"><button id="btn-settings-close" class="primary-btn">返回</button></div>
                 </div>
             </div>
 
@@ -115,7 +148,9 @@
                             <h3>PC 键鼠</h3>
                             <p>W A S D 移动 · 鼠标转视角 · 左键按住射击</p>
                             <p>Space 跳（空中散布 ±12°）· Ctrl/C 按住蹲</p>
-                            <p>R 换弹 · V 切 FPS/TPS · 右键按住瞄准（散布 0）</p>
+                            <p>R 换弹 · V 切 FPS/TPS · 右键按住瞄准（开镜变焦，散布收敛）</p>
+                            <p>1-5 直选武器 · Q / 滚轮轮换 · G 投掷手雷 · H 操作说明</p>
+                            <p>五把枪各有短板：步枪全能、冲锋枪近战、狙击站桩、霰弹贴脸、手枪备弹无限</p>
                             <p>Shift 加速跑（6 m/s，跑动散布 ±3°）</p>
                             <p>P / Esc 暂停 · 窗口失焦自动暂停</p>
                             <p>点击画面锁定鼠标；恢复须点「继续」</p>
@@ -205,6 +240,11 @@
     <script src="../assets/js/sound.js"></script>
     <script src="js/config.js"></script>
     <script src="js/world.js"></script>
+    <script src="js/maps.js"></script>
+    <script src="js/gl.js"></script>
+    <script src="js/weapons.js"></script>
+    <script src="js/tactics.js"></script>
+    <script src="js/ai.js"></script>
     <script src="js/entities.js"></script>
     <script src="js/renderer.js"></script>
     <script src="js/sfx.js"></script>
@@ -212,6 +252,8 @@
     <script src="js/hud.js"></script>
     <script src="js/orientation.js"></script>
     <script src="js/touchcfg.js"></script>
+    <script src="js/minimap.js"></script>
+    <script src="js/settings.js"></script>
     <script src="js/game.js"></script>
 
     <script src="../assets/js/comments.js"></script>

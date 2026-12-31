@@ -90,7 +90,20 @@
         /* 兼容 v1 惯例：init 在模块加载后由游戏显式调用一次（首次手势链路里 resume） */
         init: function () { resume(); },
         resume: resume,
-        shoot: function () { noise(0.09, 0.5, 900, 'lowpass'); tone(150, 0.12, 'triangle', 0.4, 55); },
+        /* v3 刀2：按武器音色——步枪 中频冲击｜冲锋枪 短促高频｜狙击 长低频回响｜霰弹 宽爆｜手枪 清脆 */
+        shoot: function (kind) {
+            switch (kind) {
+                case 'smg': noise(0.06, 0.42, 1400, 'lowpass'); tone(190, 0.08, 'triangle', 0.3, 80); break;
+                case 'sniper': noise(0.22, 0.6, 600, 'lowpass'); tone(110, 0.3, 'triangle', 0.5, 40); noise(0.4, 0.12, 240, 'lowpass', 0.05); break;
+                case 'shotgun': noise(0.16, 0.6, 800, 'lowpass'); tone(90, 0.2, 'sine', 0.5, 45); break;
+                case 'pistol': noise(0.05, 0.4, 1800, 'highpass'); tone(260, 0.07, 'square', 0.22, 120); break;
+                default: noise(0.09, 0.5, 900, 'lowpass'); tone(150, 0.12, 'triangle', 0.4, 55);
+            }
+        },
+        switchW: function () { tone(420, 0.03, 'square', 0.14); tone(640, 0.03, 'square', 0.14, 0, 0.06); },
+        throwNade: function () { noise(0.08, 0.14, 900, 'bandpass'); tone(300, 0.08, 'sine', 0.12, 480); },
+        explosion: function () { noise(0.5, 0.9, 260, 'lowpass'); tone(60, 0.5, 'sine', 0.7, 28); noise(0.25, 0.4, 1200, 'lowpass', 0.02); },
+        pickup: function () { tone(740, 0.05, 'sine', 0.16); tone(1100, 0.07, 'sine', 0.16, 0, 0.06); },
         empty: function () { tone(1300, 0.03, 'square', 0.14); },
         reload: function () { tone(520, 0.03, 'square', 0.18); tone(760, 0.03, 'square', 0.18, 0, 0.12); },
         reloadDone: function () { tone(880, 0.05, 'square', 0.2); tone(1320, 0.06, 'square', 0.16, 0, 0.07); },
@@ -115,6 +128,12 @@
             if (master) master.gain.value = muted ? 0 : VOL;
             return !muted;
         },
-        isEnabled: function () { return !muted; }
+        isEnabled: function () { return !muted; },
+        /* v3 刀4：音量 0~1（设置面板），静音状态不变 */
+        setVolume: function (v) {
+            VOL = Math.max(0, Math.min(1, +v || 0));
+            if (master && !muted) master.gain.value = VOL;
+        },
+        getVolume: function () { return VOL; }
     };
 })(window);

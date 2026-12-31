@@ -48,7 +48,7 @@
   var SIEGEP = global.GameConfig.SIEGE;         // 围城日数上限（进度牌只读展示，判定全在 military.js）
   var fxList = [];
   var fxMs = 0;
-  var KIND_RANK = { capture: 3, repel: 2, siege: 2, riot: 1, reinforce: 1 };   // 同节点并发战果取更重的一条
+  var KIND_RANK = { capture: 3, repel: 2, siege: 2, riot: 1, reinforce: 1, night: 1 };   // 同节点并发战果取更重的一条
 
   // ---------- 初始化：创建画布局部资源（从 prototype.js 迁来） ----------
   function prepare(context) {
@@ -759,11 +759,12 @@
       if (age < FXC.floatMs) {
         var rise = (age / FXC.floatMs) * 10;
         var label = f.kind === 'capture' ? (f.via === 'surrender' ? '开降' : (f.nodeKind === 'pass' ? '夺关' : '易主'))
-          : f.kind === 'reinforce' ? '进驻' : f.kind === 'siege' ? '合围' : f.kind === 'riot' ? '民变' : '击退';
+          : f.kind === 'reinforce' ? '进驻' : f.kind === 'siege' ? '合围' : f.kind === 'riot' ? '民变'
+          : f.kind === 'night' ? '夜袭' : '击退';
         var lx = t.x + TILE / 2, ly = t.y - 22 - rise;
         ctx.font = 'bold 10px "Courier New", monospace';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        var w = (f.kind === 'reinforce' || f.kind === 'riot') ? 46 : 76;
+        var w = (f.kind === 'reinforce' || f.kind === 'riot' || f.kind === 'night') ? 46 : 76;
         ctx.globalAlpha = age > FXC.floatMs * 0.6 ? 0.55 : 1;
         ctx.fillStyle = P['0'];
         ctx.fillRect(lx - w / 2, ly - 8, w, 16);

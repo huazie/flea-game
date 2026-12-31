@@ -8,6 +8,11 @@
     var Sfx = CS.Sfx;
 
     var BEST_KEY = 'cs_best';
+    function fmtClock(sec) {
+        var s = Math.max(0, Math.ceil(sec)), m = Math.floor(s / 60);
+        s -= m * 60;
+        return m + ':' + (s < 10 ? '0' : '') + s;
+    }
     function getBest() { try { return parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { return 0; } }
     function setBest(v) { try { localStorage.setItem(BEST_KEY, String(v)); } catch (e) { /* 忽略 */ } }
 
@@ -21,6 +26,10 @@
             eyeT: 0, eyePend: -1,
             hp: C.PLAYER_HP, ammo: C.MAG, reloading: false, reloadT: 0, fireT: 0 };
         this.bots = E.createBots();
+        this.weapons = CS.Weapons.createState();   /* v3 刀2：五槽弹药状态（resetRun 会重建） */
+        this.difficulty = 1;                         /* v3 刀3：0 新兵 / 1 老兵 / 2 精英，主菜单可改 */
+        this.mode = 'wave';                          /* v3 刀4：wave / elim / rush，主菜单可改 */
+        this.zoomCur = 1;
         this.state = 'menu';
         this.viewMode = 'fps';
         this.last = 0;
@@ -50,9 +59,12 @@
         });
         CS.Input.init(this.canvas, this.stage, this.boundAction);
         if (global.CS.TouchCfg) global.CS.TouchCfg.init();   /* 触屏：加载并应用已保存的按钮布局 */
+        if (CS.Settings) CS.Settings.init();                 /* v3 刀4：读设置/战绩并推到各模块（含地图/模式/难度） */
+        if (CS.Minimap) CS.Minimap.init();
 
         this.resetRun();
         CS.HUD.showMenu(this.best, this.viewMode);
+        if (CS.Settings) CS.HUD.showSetup(CS.Settings.get(), CS.Settings.getStats());
         this.bindGlobal();
         /* 评论懒加载兜底：主菜单停留 5s 未开局也加载（浏览评论区）；已开局则跳过，留给结算触发 */
         global.setTimeout(function () {
@@ -70,16 +82,28 @@
         p.onGround = true; p.crouch = false;
         p.eyeCur = p.eyeFrom = p.eyeTarget = C.EYE_STAND;
         p.eyeT = 0; p.eyePend = -1;
-        p.hp = C.PLAYER_HP; p.ammo = C.MAG;
+        p.hp = C.PLAYER_HP;
         p.reloading = false; p.reloadT = 0; p.fireT = 0;
+        p.switchT = 0;                           // 切枪拔枪时间，期间不能开火
+        this.firePrev = false;                   // 半自动边沿检测：上一帧扳机状态
+        this.weapons = CS.Weapons.createState(); // 每局五槽满弹、2 颗手雷
+        p.ammo = this.wdef().mag;
+        if (CS.Tactics) CS.Tactics.reset();
         this.waveIdx = 0; this.intermission = 0;
+        this.mode = this.mode || 'wave';
+        this.rushLeft = C.RUSH_TIME; this.rushSpawnT = 0; this.rushSupplyT = C.RUSH_SUPPLY * 0.5;
         this.score = 0; this.kills = 0; this.shotsFired = 0; this.shotsHit = 0;
         this.elapsed = 0; this.moveSpeed = 0; this.spreadDeg = 0;
         this.landT = 0; this.stepAccum = 0;
         this.pendingDamage = 0; this.shooterSlots = 0; this.botFired = false; this.botFirePan = 0;
         this.best = getBest();
-        W.randomize();                     // #13：每局重新随机布局（位置 + 4 矮 4 高），原地复用 box 对象
-        E.spawnWave(this.bots, 0);
+        W.randomize();                     // #13：每局重新随机布局（位置 + 4 矮 4 高），原地复用 box 对象（固定地图直接采用）
+        if (CS.AI) CS.AI.buildNav();       // v3 刀3：新布局 → 重建导航栅格与掩体格
+        this.lastShot = null; this.shotId = 0;
+        if (this.mode === 'elim') E.spawnWave(this.bots, 0, C.ELIM_COUNTS[this.difficulty | 0]);
+        else if (this.mode === 'rush') E.spawnWave(this.bots, 0, Math.min(C.RUSH_MAX_ALIVE, C.WAVE_COUNTS[0]));
+        else E.spawnWave(this.bots, 0);
+        if (this.mode !== 'wave' && CS.Tactics) CS.Tactics.stockWave(1);   // 无整备的模式开局先给一组补给
         CS.Renderer.clearFx();             // 清掉上一局布局的弹孔/弹壳/特效，避免贴花悬浮在新墙上
         CS.Renderer.resetPerf();           // #16：新局重置档位试探/锁定，重新试探当前设备可用档位
         CS.HUD.reset();
@@ -163,6 +187,7 @@
         var best = getBest(), isNew = this.score > best;
         if (isNew) { setBest(this.score); best = this.score; }
         this.best = best;
+        if (CS.Settings) CS.Settings.record(win, this.kills, this.score);   /* v3 刀4：战绩累计（场次/胜场/击杀/最高分） */
         CS.HUD.showResult(this, win, isNew);
         if (win) Sfx.win(); else Sfx.lose();
         if (global.__csCommentsLazy) global.__csCommentsLazy();   // 结算时才加载评论（弱机游玩期间不抢主线程）
@@ -173,6 +198,13 @@
             case 'jump': if (this.state === 'playing') this.tryJump(); break;
             case 'reload': if (this.state === 'playing') this.startReload(false); break;
             case 'view': this.toggleView(); break;
+            case 'grenade': if (this.state === 'playing') CS.Tactics.throwGrenade(this); break;
+            case 'nextWeapon': if (this.state === 'playing') this.cycleWeapon(1); break;
+            case 'prevWeapon': if (this.state === 'playing') this.cycleWeapon(-1); break;
+            case 'slot1': case 'slot2': case 'slot3': case 'slot4': case 'slot5':
+                if (this.state === 'playing') this.switchWeapon(+code.slice(4) - 1);
+                break;
+            case 'help': if (CS.HUD.toggleHelp) CS.HUD.toggleHelp(); break;
             case 'pauseToggle':
                 if (this.state === 'playing') this.pause();
                 else if (this.state === 'paused') this.resume();
@@ -197,7 +229,7 @@
 
     /* ── 逐帧逻辑 ── */
     Game.prototype.applyLook = function () {
-        var dx = CS.Input.lookDX, dy = CS.Input.lookDY;
+        var dx = CS.Input.lookDX / this.zoomCur, dy = CS.Input.lookDY / this.zoomCur;   // 开镜后等比降灵敏，转屏弧度一致
         this.lastLookDX = dx; this.lastLookDY = dy;   // 供视图模型 lag 采样
         CS.Input.lookDX = 0; CS.Input.lookDY = 0;
         if (dx || dy) {
@@ -215,6 +247,7 @@
         if (mag > 1) { ix /= mag; iz /= mag; mag = 1; }
         var yaw = p.yaw, sy = Math.sin(yaw), cy = Math.cos(yaw);
         var spd = CS.Input.aim ? C.AIM_WALK : (p.crouch ? C.CROUCH_SPEED : (CS.Input.sprint ? C.SPRINT : C.WALK));
+        spd *= this.wdef().moveMul;             // 冲锋枪 +5% / 狙击 -10%：武器改变手感
         if (p.onGround) {
             var vx = (sy * iz + cy * ix) * spd * mag;
             var vz = (cy * iz - sy * ix) * spd * mag;
@@ -274,28 +307,33 @@
         }
     };
 
-    /* 散布模型：空中 ±12（Shift 无效）＞落地 ±10→0（0.30s 线性）＞蹲/步行/Shift 档位 */
+    /* 散布模型（v3 刀2 武器化）：空中 ±12（Shift 无效）＞落地 ±10→0（0.30s 线性）＞武器基础 + 移动附加。
+     * 每把枪自带 spread（站桩）与 moveSpread（跑动满速附加），开镜 ×0.35 且不随移动放宽；
+     * 狙击 moveSpread 8° 让它"站桩才有效"，冲锋枪基础散布大但跑动附加小。 */
     Game.prototype.updateSpread = function (dt) {
-        var p = this.player;
+        var p = this.player, w = this.wdef();
         if (!p.onGround) { this.spreadDeg = C.AIR_SPREAD; return; }
         if (this.landT > 0) {
             this.landT -= dt;
             if (this.landT < 0) this.landT = 0;
         }
-        var base;
-        if (CS.Input.aim) base = 0;
-        else if (p.crouch) base = this.moveSpeed > C.MOVE_EPS ? C.CROUCH_SPREAD : 0;
-        else base = this.moveSpeed > C.MOVE_EPS ? C.SPREAD_DEG : 0;
+        var moving = this.moveSpeed > C.MOVE_EPS;
+        var base = CS.Input.aim ? w.spread * 0.35 : w.spread;
+        if (moving && !CS.Input.aim) {
+            var runK = Math.min(1, this.moveSpeed / C.SPRINT);
+            base += w.moveSpread * runK * (p.crouch ? 0.4 : 1);
+        }
         if (p.eyeT > 0) base += C.CROUCH_SPREAD;    // 蹲起过渡 +1.0
         var landS = this.landT > 0 ? C.LAND_SPREAD * (this.landT / C.LAND_DECAY) : 0;
         this.spreadDeg = base > landS ? base : landS;
     };
 
     Game.prototype.tickTimers = function (dt) {
-        var p = this.player;
+        var p = this.player, w = this.wdef();
+        if (p.switchT > 0) p.switchT -= dt;
         if (p.fireT > 0) p.fireT -= dt;
         if (!CS.Input.firing && p.fireT < 0) p.fireT = 0;
-        if (p.fireT < -C.FIRE_INTERVAL) p.fireT = -C.FIRE_INTERVAL;
+        if (p.fireT < -w.interval) p.fireT = -w.interval;
         if (p.kickT > 0) {                          // 后坐视觉状态 0.15s 线性回落（不进命中射线）
             p.kickT -= dt;
             if (p.kickT <= 0) { p.kickT = 0; p.kick = 0; }
@@ -304,50 +342,96 @@
         if (p.reloading) {                          // 跳中换弹允许，计时继续
             p.reloadT -= dt;
             if (p.reloadT <= 0) {
-                p.reloading = false; p.reloadT = 0; p.ammo = C.MAG;
+                p.reloading = false; p.reloadT = 0;
+                CS.Weapons.finishReload(this.weapons);
+                p.ammo = CS.Weapons.slot(this.weapons).ammo;
                 Sfx.reloadDone();
             }
         }
     };
 
-    Game.prototype.startReload = function (auto) {
+    /* ── v3 刀2：武器切换 ── */
+    Game.prototype.wdef = function () { return CS.Weapons.def(this.weapons); };
+    Game.prototype.cancelReload = function () {
         var p = this.player;
+        p.reloading = false; p.reloadT = 0;
+    };
+    Game.prototype.switchWeapon = function (idx) {
+        if (!CS.Weapons.select(this.weapons, idx)) return false;
+        this.afterSwitch();
+        return true;
+    };
+    Game.prototype.cycleWeapon = function (dir) {
+        CS.Weapons.cycle(this.weapons, dir);
+        this.afterSwitch();
+    };
+    Game.prototype.afterSwitch = function () {
+        var p = this.player;
+        this.cancelReload();                        // 切枪打断换弹（弹药不动，切回再换）
+        p.switchT = C.SWITCH_TIME;
+        p.fireT = Math.max(p.fireT, C.SWITCH_TIME);
+        p.ammo = CS.Weapons.slot(this.weapons).ammo;
+        Sfx.switchW();
+        CS.HUD.setWeapon(this.wdef(), this.weapons);
+    };
+
+    Game.prototype.startReload = function (auto) {
+        var p = this.player, s = CS.Weapons.slot(this.weapons), w = this.wdef();
         if (p.reloading) return;              // 换弹期间重复输入不排队第二次计时
-        if (p.ammo >= C.MAG) return;          // 弹匣已满忽略
-        p.reloading = true; p.reloadT = C.RELOAD_TIME;
+        if (s.ammo >= w.mag) return;          // 弹匣已满忽略
+        if (s.reserve !== Infinity && s.reserve <= 0) {   // 备弹耗尽：提示换枪，不进入空换弹
+            if (auto) { CS.HUD.flashAmmo(); Sfx.empty(); CS.HUD.toast('备弹耗尽，切换武器'); }
+            return;
+        }
+        p.reloading = true; p.reloadT = w.reload;
         if (auto) { CS.HUD.flashAmmo(); Sfx.empty(); }
         else Sfx.reload();
     };
 
+    /* 扳机：全自动按住连发，半自动（狙击/霰弹/手枪）需松开再扣——边沿检测防按住连打。
+     * 备弹为 0 时自动换弹无效（startReload 已拦截），改提示切枪。 */
     Game.prototype.tryShoot = function () {
-        var p = this.player;
-        if (!CS.Input.firing || p.reloading) return;
-        if (p.ammo <= 0) { this.startReload(true); return; }   // 空仓：不发射/不消耗/不计空枪分
+        var p = this.player, w = this.wdef(), s = CS.Weapons.slot(this.weapons);
+        var trig = CS.Input.firing;
+        var edge = trig && !this.firePrev;
+        this.firePrev = trig;
+        if (!trig || p.reloading) return;
+        if (!w.auto && !edge) return;
+        if (p.switchT > 0) return;
+        if (s.ammo <= 0) { if (edge) this.startReload(true); return; }   // 空仓：不发射/不消耗/不计空枪分
         if (p.fireT > 0) return;
-        p.fireT += C.FIRE_INTERVAL;
-        p.ammo--;
+        p.fireT += w.interval;
+        s.ammo--;
+        p.ammo = s.ammo;
         this.shotsFired++;
-        p.kickT = C.KICK_TIME; p.kick = C.KICK_RAD;   // 后坐状态保留（仅视图模型视觉，不进命中射线）
-        this.doHitscan();
-        Sfx.shoot();
+        p.kickT = C.KICK_TIME; p.kick = C.KICK_RAD * w.kick;   // 后坐视觉按武器 kick 放大
+        var anyHit = false, k;
+        for (k = 0; k < w.pellets; k++) { if (this.firePellet(w)) anyHit = true; }
+        if (anyHit) this.shotsHit++;                           // 霰弹按"扳机"计命中率，不按丸
+        /* 枪声暴露位置（刀3 听觉）：16m 内的 Bot 会来查探；狙击/霰弹更响 */
+        this.lastShot = { x: p.x, z: p.z, t: this.elapsed, id: ++this.shotId };
+        Sfx.shoot(w.sfx);
         CS.HUD.flashMuzzle();
-        CS.Renderer.vmFire(this);
+        CS.Renderer.vmFire(this, w);
     };
 
     /* hitscan：沿屏幕中心准星射线发出（相机位 + 相机前向，含 pitch + 散布，不含后坐 kick）。
      * 此前从「眼位 + yaw/pitch」发出与相机解耦，但 TPS 相机在右后上方看向 FOCUS 聚焦点，
      * 近距离准星与弹道有 0.16~0.25m 垂直视差——准星瞄头、弹道落脖子甚至打空。
      * 改用 Renderer.aimRay 使所见即所得：后坐 kick 不进射线，远距离不再上飘打飞头、
-     * 打墙弹孔不再偏高；后坐视觉由 viewmodel 独立承担（ADR-45）。 */
-    Game.prototype.doHitscan = function () {
+     * 打墙弹孔不再偏高；后坐视觉由 viewmodel 独立承担（ADR-45）。
+     * v3：伤害由 Weapons.damage(w, 距离, 爆头) 计算（含距离衰减），返回是否命中 Bot。 */
+    Game.prototype.firePellet = function (w) {
         var ray = CS.Renderer.aimRay(this.player, this.viewMode);
         var fx = ray.dx, fy = ray.dy, fz = ray.dz;
         var rx = ray.rx, ry = ray.ry, rz = ray.rz;
         var ux = ray.ux, uy = ray.uy, uz = ray.uz;
         var dx = fx, dy = fy, dz = fz;
-        if (this.spreadDeg > 0) {
-            var a = (Math.random() * 2 - 1) * this.spreadDeg * Math.PI / 180;
-            var b = (Math.random() * 2 - 1) * this.spreadDeg * Math.PI / 180;
+        /* 霰弹固定锥角（w.spread 当作固定散布，不随移动放宽）：每丸在锥内随机 */
+        var spread = w.pellets > 1 ? w.spread : this.spreadDeg;
+        if (spread > 0) {
+            var a = (Math.random() * 2 - 1) * spread * Math.PI / 180;
+            var b = (Math.random() * 2 - 1) * spread * Math.PI / 180;
             var ta = Math.tan(a), tb = Math.tan(b);
             dx = fx + rx * ta + ux * tb;
             dy = fy + ry * ta + uy * tb;
@@ -368,26 +452,32 @@
                 CS.Renderer.spawnParticles(hx, hy, hz, hnx, hny, hnz, 8, 0);
                 Sfx.hitWall();
             }
-            return;
+            return false;
         }
-        this.shotsHit++;
         this.score += C.SCORE_HIT;
         var b = this.bots[idx];
-        /* 部位伤害：头部（py ≥ BOT_SPLIT）走 DMG_HEAD，≥ BOT_HP 一枪击杀 */
-        b.hp -= E.hitHead ? C.DMG_HEAD : C.DMG;
+        var head = E.hitHead;
+        var dist = E.hitT;
+        b.hp -= CS.Weapons.damage(w, dist, head);
         b.hitFlash = 0.12;
         if (b.hp > 0) E.notifyHit(b, this.player);   /* #8 未击杀才侧移，避免静止靶；击杀后 bot 直接消失 */
         CS.Renderer.spawnParticles(ox + dx * E.hitT, oy + dy * E.hitT, oz + dz * E.hitT,
             -dx, 0.2, -dz, 10, 1);
         Sfx.hitBot();
-        if (b.hp <= 0) {
-            b.hp = 0; b.alive = false;
-            this.kills++; this.score += C.SCORE_KILL;
-            CS.Renderer.addFloat(b.x, C.BOT_SPLIT, b.z);
-            CS.Renderer.addDeath(b.x, b.z);   /* #9 倒地消散，纯 ctx 不占面池 */
-            Sfx.kill();
-            if (E.hitHead) CS.HUD.toast('爆头击杀');
-        }
+        if (b.hp <= 0) this.killBot(b, head);
+        return true;
+    };
+
+    /* 统一击杀入口：枪械 / 手雷共用（计分、播报、掉落、特效） */
+    Game.prototype.killBot = function (b, head) {
+        if (!b.alive) return;
+        b.hp = 0; b.alive = false;
+        this.kills++; this.score += C.SCORE_KILL;
+        CS.Renderer.addFloat(b.x, C.BOT_SPLIT, b.z);
+        CS.Renderer.addDeath(b.x, b.z);   /* #9 倒地消散，纯 ctx 不占面池 */
+        Sfx.kill();
+        CS.HUD.killFeed(head ? '爆头击杀' : '击杀');
+        if (CS.Tactics) CS.Tactics.dropOnKill(b.x, b.z);
     };
 
     Game.prototype.applyDamage = function (dmg) {
@@ -399,7 +489,28 @@
         if (p.hp <= 0) this.finish(false);
     };
 
-    Game.prototype.checkWave = function (dt) {
+    /* ── v3 刀4 模式目标 ──
+     * wave 波次防守：3 波，波间整备；rush 计时挑战：坚持 RUSH_TIME，敌人打完 3s 内补员；
+     * elim 歼灭战：一次性放出全部敌人（数量随难度），清场即胜，无整备。 */
+    Game.prototype.checkObjective = function (dt) {
+        if (this.mode === 'rush') {
+            this.rushLeft -= dt;
+            if (this.rushLeft <= 0) { this.rushLeft = 0; this.finish(true); return; }
+            this.rushSpawnT -= dt;
+            this.rushSupplyT -= dt;
+            if (E.aliveCount(this.bots) < C.RUSH_MAX_ALIVE && this.rushSpawnT <= 0) {
+                if (E.spawnReinforcement(this.bots, this.player)) this.rushSpawnT = C.RUSH_RESPAWN;
+            }
+            if (this.rushSupplyT <= 0) {             /* 每 25s 在随机巡逻点投放一组补给 */
+                this.rushSupplyT = C.RUSH_SUPPLY;
+                if (CS.Tactics) CS.Tactics.stockWave(1);
+            }
+            return;
+        }
+        if (this.mode === 'elim') {
+            if (E.aliveCount(this.bots) === 0) this.finish(true);
+            return;
+        }
         if (this.intermission > 0) {
             this.intermission -= dt;
             if (this.intermission <= 0) {
@@ -413,25 +524,46 @@
         if (E.aliveCount(this.bots) > 0) return;
         if (this.waveIdx >= 2) { this.finish(true); return; }   // 3 波清场 = 通关
         this.intermission = C.WAVE_GAP;
-        var p = this.player;
-        p.ammo = C.MAG;                       // 整备：补满弹匣
+        var p = this.player, k, s;
+        /* 整备：各枪从备弹补满弹匣（不凭空造弹），再投放一组战场补给；+20 HP 上限 100，不重置位置 */
+        for (k = 0; k < this.weapons.slots.length; k++) {
+            s = this.weapons.slots[k];
+            if (s.reserve === Infinity) s.ammo = CS.Weapons.list[k].mag;
+            else { var need = CS.Weapons.list[k].mag - s.ammo, take = need < s.reserve ? need : s.reserve; s.ammo += take; s.reserve -= take; }
+        }
+        p.ammo = CS.Weapons.slot(this.weapons).ammo;
         p.reloading = false; p.reloadT = 0;
-        p.hp = Math.min(C.PLAYER_HP, p.hp + C.WAVE_HEAL);  // +20 上限 100，不重置位置
+        p.hp = Math.min(C.PLAYER_HP, p.hp + C.WAVE_HEAL);
+        if (CS.Tactics) CS.Tactics.stockWave(this.waveIdx + 1);
+        CS.HUD.setWeapon(this.wdef(), this.weapons);
         Sfx.wave();
     };
 
     Game.prototype.update = function (dt) {
         this.elapsed += dt;
+        /* 开镜变焦：指数趋近（τ=0.08s），狙击 2.6× / 步枪 1.15×；松开回落。只改相机焦距与灵敏度 */
+        var zoomTarget = CS.Input.aim ? this.wdef().zoom : 1;
+        this.zoomCur += (zoomTarget - this.zoomCur) * (1 - Math.exp(-dt / 0.08));
+        if (Math.abs(this.zoomCur - zoomTarget) < 0.002) this.zoomCur = zoomTarget;
+        CS.Renderer.setZoom(this.zoomCur);
         this.applyLook();
         this.applyMove(dt);
         this.tickTimers(dt);
+        if (CS.Tactics) CS.Tactics.update(dt, this);
         this.shooterSlots = 0; this.pendingDamage = 0; this.botFired = false; this.botFirePan = 0;
-        E.updateBots(this.bots, this.player, this, dt);
+        CS.AI.updateBots(this.bots, this.player, this, dt);   /* v3：A* 寻路 + 战术状态机 */
         if (this.botFired) Sfx.botFire(this.botFirePan);
         if (this.pendingDamage > 0) this.applyDamage(this.pendingDamage); // 同帧伤害统一判定
         if (this.state !== 'playing') return;   // 死亡立即冻结输入与波次生成
         this.tryShoot();
-        this.checkWave(dt);
+        this.checkObjective(dt);
+    };
+
+    /* 结算/HUD 用的目标描述 */
+    Game.prototype.objectiveText = function () {
+        if (this.mode === 'rush') return '坚持 ' + fmtClock(C.RUSH_TIME);
+        if (this.mode === 'elim') return '歼灭 ' + this.kills + '/' + C.ELIM_COUNTS[this.difficulty | 0];
+        return '到达波次 ' + Math.min(3, this.waveIdx + 1) + '/3';
     };
 
     Game.prototype.frame = function (now) {
@@ -443,6 +575,9 @@
          * 8ms 让 60/75/90/120Hz 各跑满原生刷新率；极端 144Hz(6.9ms) 跳成 72fps 仍流畅。
          * 负载兜底交 checkPerf：<45fps 自动降分辨率→Flat，无需靠限帧牺牲高刷体验。 */
         if (this.lastPaint && now - this.lastPaint < 8) return;
+        /* v3 刀4 帧率上限（设置）：手机默认 60 省电；留 1.5ms 容差，避免 60Hz 屏被误跳成 30 */
+        var cap = this.fpsCap | 0;
+        if (cap > 0 && this.lastPaint && now - this.lastPaint < 1000 / cap - 1.5) return;
         if (this.lastPaint) {
             this.deltaRing[this.deltaIdx] = now - this.lastPaint;
             this.deltaIdx = (this.deltaIdx + 1) % this.deltaRing.length;
