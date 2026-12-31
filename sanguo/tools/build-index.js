@@ -105,6 +105,7 @@ var DIP_INIT = Object.keys(DIP.init).map(function (k) {
 var FX = global.GameConfig.FX;
 var FX_SIEGE_SEC = (FX.siegeMs / 1000).toFixed(1);
 var FX_WARN_DAYS = FX.warnLeadDays;
+var AI_INTENT_DAYS = global.GameConfig.AI.intentLeadDays;   // #57 意图广播提前量（与 ai.js 同源）
 var FX_RETREAT_SEC = (FX.retreatMs / 1000).toFixed(1);
 // Wave 5.2 围城相持：判定阈值与每日损耗同样派生自配置，调参后说明不漂移
 var SP = global.GameConfig.SIEGE;
@@ -279,7 +280,7 @@ var body = [
   '          <div class="help-line"><b>围城表现</b> — 被围城池在地图上挂攻方主色的合围环与城侧营寨，右侧进度牌写「围 n/' + SP.maxDays + '」+ 围军合计 + 守军剩余条；信息卡同步「被围 第 n/N 日 · 攻方兵力」与民心标签（将生变 / 将开降），出兵面板按你填的兵数即时预判「可速克 / 围城相持 / 难以得手」。己方城被围时 AI 按同一套公式估援：算得出能压退才派够用的兵，压不退就就地设防拖住相持</div>',
   '          <div class="help-line"><b>围城变数</b> — 相持并非只有磨兵一条线：被围城的邻境（城与关）尽失即<b>粮道断绝</b>，守军日损 +' + Math.round(SP.supply.defDailyLossAdd * 100) + '、民心日降 +' + SP.supply.moraleDailyAdd + '；相持满 ' + SP.plague.fromDay + ' 日起每日掷<b>疫病</b>（' + Math.round(SP.plague.chance * 100) + '%，每轮最多一次），爆发双方各折 ' + Math.round(SP.plague.lossPct * 100) + '%、守方民心再降 ' + SP.plague.moraleDrop + '；满 ' + SP.night.fromDay + ' 日起守军尚有余力（≥ ' + SP.night.minGuard + ' 兵）可能<b>夜袭劫营</b>（' + Math.round(SP.night.chance * 100) + '%），攻方额外折 ' + Math.round(SP.night.atkLossPct * 100) + '%。统将特技同样入局：守将<b>' + SP.commander.defSkill + '</b>减免守军日损 ' + Math.round(SP.commander.defLossRelief * 100) + '% 与墙磨 ' + Math.round(SP.commander.wallWearRelief * 100) + '%，攻方领将<b>' + SP.commander.atkSkill + '</b>减免攻损 ' + Math.round(SP.commander.atkLossRelief * 100) + '%、<b>' + SP.commander.foresightSkill + '</b>压低疫病与夜袭概率 ' + Math.round(SP.commander.eventChanceRelief * 100) + '%</div>',
   '          <div class="help-line"><b>激战表现</b> — 抵达开打当场在目标节点铺约 ' + FX_SIEGE_SEC + ' 秒激战场：城头冲击帧、左右攻守对峙牌、上浮战果条（易主 / 夺关 / 开降 / 击退 / 民变 / 夜袭 / 进驻 + 双方兵力），占领瞬间再叠一圈新主色的易主脉冲并即时改旗色；打不下来时残部沿原路退回出发节点（约 ' + FX_RETREAT_SEC + ' 秒的撤回虚线与残兵牌），玩家与 AI 的仗都同一套表现</div>',
-  '          <div class="help-line"><b>来攻预警</b> — 敌军将在 ' + FX_WARN_DAYS + ' 日内抵达且目标不是你的地盘时，该城/关右上角挂一枚攻方主色的「来攻」角标，同目标多路合并计数；同屏最多 ' + FX.maxConcurrent + ' 处激战场，战报队列 ' + FX.toastQueueCap + ' 条，超出折叠成「另有 N 处」</div>',
+  '          <div class="help-line"><b>来攻预警</b> — 敌军将在 ' + FX_WARN_DAYS + ' 日内抵达且目标不是你的地盘时，该城/关右上角挂一枚攻方主色的「来攻」角标，同目标多路合并计数；另有<b>图谋预警</b>：诸侯出兵冷却到期前 ' + AI_INTENT_DAYS + ' 日先露「图谋」（灰绿角标，不闪烁），到期兑现即转「来攻」、局势生变则自行撤下；同屏最多 ' + FX.maxConcurrent + ' 处激战场，战报队列 ' + FX.toastQueueCap + ' 条，超出折叠成「另有 N 处」</div>',
   '          <div class="help-line"><b>侦察</b> — 点敌城/关时目标列表只列该城并默认选中，点己方城则列出全部非己方城池与关隘供挑选；花 ' + SCOUT.goldCost + ' 金 + 1 政令探一座；新鲜 ' + SCOUT_FRESH + ' 日内得精确或 ±' + SCOUT_ROUGH + '% 约略回报，超时转 ±' + SCOUT_STALE + '% 陈旧并隐藏设防与民心；军师智力 ≥ ' + SCOUT_EXACT_INT + ' 必精确，精确回报另揭示在途来攻</div>',
   '          <div class="help-line"><b>AI 情报公平</b> — AI 攻城评分与设防威胁同样经 Scout.intelOf 取情报快照：己方节点实时，敌城按精确 / 约略 / 陈旧三档，不窥真实兵力；军情陈旧时亦按同一条侦察指令遣探马刷新（同耗 ' + SCOUT.goldCost + ' 金 + 1 政令、同军师精度）</div>',
   '          <div class="help-line"><b>科技</b> — 内政系每级金粮产出 +' + TECH_GOVPCT + '%、军事系每级攻守战力 +' + TECH_WARPCT + '%（' + TECH_STEPS + '）；研发自动推进，本级约 ' + TECH_DAYS + ' 日，麾下最高智力每 100 点再快 ' + TECH_SPEED + '%，研成即入日志；三家各自研发，灭国即冻结，旧档从读档日起零级起步</div>',

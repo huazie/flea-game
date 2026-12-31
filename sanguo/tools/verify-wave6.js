@@ -424,6 +424,92 @@ ok('产物内联 Main 与兼容门面且顺序一致',
   html.indexOf('global.Main = {') > 0 && html.indexOf('global.Prototype = {') > html.indexOf('global.Main = {') &&
   html.indexOf('global.Prototype = {') < html.indexOf('global.ViewUI = {'));
 
+// ---------------------------------------------------------------- 13. 意图广播（#57 两拍决策）
+section('13. 意图广播：冷却到期前定计（aiIntent），到期日执行并清，非出兵分支一律清');
+ok('CFG.AI.intentLeadDays 为正数', typeof CFG.AI.intentLeadDays === 'number' && CFG.AI.intentLeadDays > 0,
+  String(CFG.AI.intentLeadDays));
+ok('ai.js 定计走同一条 planAttack（预测与执行同源）',
+  /function prePlanIntent/.test(src('js/systems/ai.js')) &&
+  (src('js/systems/ai.js').match(/planAttack\(state, self, phase\)/g) || []).length >= 2);
+
+// 第一拍：冷却临近到期 → 广播意图，不派兵不改冷却（吴 5 城开局即扩张期；魏 9 城发展期本就不定计）
+s = reset();
+day = s.clock.day;
+var wu = faction(s, 'wu');
+wu.aiCooldown = day + CFG.AI.intentLeadDays;           // 临近到期窗口内
+wu.aiIntent = null;
+var armies0 = s.armies.length, log0 = s.log.length;
+AI.tick(s);
+ok('临近到期（窗口内）触发定计', typeof wu.aiIntent === 'object' && !!wu.aiIntent &&
+  typeof wu.aiIntent.toId === 'string' && !!wu.aiIntent.toId,
+  wu.aiIntent ? 'toId=' + wu.aiIntent.toId : 'null');
+ok('第一拍不派兵', s.armies.length === armies0);
+ok('第一拍不改冷却', wu.aiCooldown === day + CFG.AI.intentLeadDays);
+ok('定计记战报（虎视）', s.log.length > log0 && s.log.slice(log0).some(function (t) { return t.indexOf('虎视') >= 0; }));
+function nodeDef(id) { return GD.cityById(id) || GD.passById(id); }
+ok('定计目标不是自家城', !!wu.aiIntent &&
+  nodeDef(wu.aiIntent.toId).owner !== 'wu');
+
+// 同一窗口只定一次；窗口外不定
+var intentKept = wu.aiIntent;
+AI.tick(s);
+eq('窗口内已定计不重复定（保留原意图）', wu.aiIntent, intentKept);
+var s2 = reset();
+var wei2 = faction(s2, 'wei');
+wei2.aiCooldown = s2.clock.day + CFG.AI.intentLeadDays + 3;   // 窗口外
+AI.tick(s2);
+ok('冷却窗口外不定计', !wei2.aiIntent);
+
+// 第二拍：到期日执行（真出兵或重评估），意图撤下（默认局魏是玩家，AI 用吴）
+s = reset();
+day = s.clock.day;
+wu = faction(s, 'wu');
+wu.aiCooldown = day;                                     // 到期
+wu.aiIntent = { toId: 'ruxu', fromId: 'jianye', day: day - 1 };
+AI.tick(s);
+ok('到期日执行后意图撤下', wu.aiIntent === null);
+ok('到期日真出兵或重进冷却', s.armies.length > 0 || wu.aiCooldown > day,
+  'armies=' + s.armies.length + ' cd=' + wu.aiCooldown);
+
+// 非出兵分支一律清：防守接管 / 发展期 / 扩张无目标
+s = reset();
+day = s.clock.day;
+wu = faction(s, 'wu');
+city('jianye').siege = { since: day, wallLeft: 1, guard0: 999999 };  // 吴城被围 → 防守接管（siege 形状与 beginSiege 同构）
+wu.aiIntent = { toId: 'ruxu', fromId: 'jianye', day: day - 1 };
+wu.aiCooldown = day;
+AI.tick(s);
+eq('防守接管清意图', wu.aiIntent, null);
+ok('防守接管本轮确有动作（aiPhase=防守）', wu.aiPhase === '防守');
+s = reset();
+wu = faction(s, 'wu');
+wu.aiIntent = { toId: 'ruxu', fromId: 'jianye', day: 1 };
+wu.aiCooldown = s.clock.day;                             // 到期；吴临时扩到 8 城 → 发展期
+['xiangyang', 'xuchang', 'chengdu'].forEach(function (id) { city(id).owner = 'wu'; });   // 吴开局已据江陵，取三座非吴城凑 8 城
+// 扩城后邻境（原魏军）会触发 threatsOf 设防线把本轮拉进防守——清情报快照兵力，令威胁计为 0，确保落到发展分支
+Object.keys(s.intel.wu).forEach(function (id) { s.intel.wu[id].troops = 0; });
+AI.tick(s);
+eq('发展期清旧意图', wu.aiIntent, null);
+eq('发展期 aiPhase', wu.aiPhase, '发展');
+
+// 旧档补默认：无 aiIntent 字段的档读入补 null（不升状态版本）
+s = reset();
+var rawNoIntent = JSON.parse(JSON.stringify(s));
+rawNoIntent.factions.forEach(function (f) { delete f.aiIntent; });
+ok('旧档 restoreState 成功且 aiIntent 补 null',
+  GS.restoreState(rawNoIntent) !== null &&
+  GS.getState().factions.every(function (f) { return f.aiIntent === null; }));
+
+// 预警层接线：图谋角标并入 drawApproachWarn，来攻优先
+var vmSrc = src('js/view-map.js');
+ok('预警层并入意图角标（aiIntent 派生）',
+  /f\.aiIntent/.test(vmSrc) && /图谋/.test(vmSrc) && /drawApproachWarn/.test(vmSrc));
+ok('同一目标已挂来攻则不重复画图谋（seen 去重）',
+  /if \(!it \|\| !it\.toId \|\| seen\[it\.toId\]\) return;/.test(vmSrc));
+ok('图谋角标稳定不闪（与来攻硬边闪烁区分）', /s\.intent \? 0 : Math\.floor\(fxMs \/ 420\) % 2/.test(vmSrc));
+ok('攻方灭国不画图谋', /eliminatedDay != null\) return;/.test(vmSrc));
+ok('game-state 旧档补 aiIntent 默认', /f\.aiIntent === undefined\) f\.aiIntent = null/.test(src('js/game-state.js')));
+
 // ---------------------------------------------------------------- 汇总
 console.log('\n========================================');
 console.log('Wave 6 校验：' + pass + ' PASS / ' + fail + ' FAIL');

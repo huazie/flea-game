@@ -1446,7 +1446,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           <div class="help-line"><b>围城表现</b> — 被围城池在地图上挂攻方主色的合围环与城侧营寨，右侧进度牌写「围 n/6」+ 围军合计 + 守军剩余条；信息卡同步「被围 第 n/N 日 · 攻方兵力」与民心标签（将生变 / 将开降），出兵面板按你填的兵数即时预判「可速克 / 围城相持 / 难以得手」。己方城被围时 AI 按同一套公式估援：算得出能压退才派够用的兵，压不退就就地设防拖住相持</div>
           <div class="help-line"><b>围城变数</b> — 相持并非只有磨兵一条线：被围城的邻境（城与关）尽失即<b>粮道断绝</b>，守军日损 +5、民心日降 +3；相持满 2 日起每日掷<b>疫病</b>（15%，每轮最多一次），爆发双方各折 6%、守方民心再降 6；满 2 日起守军尚有余力（≥ 3000 兵）可能<b>夜袭劫营</b>（12%），攻方额外折 5%。统将特技同样入局：守将<b>守御</b>减免守军日损 35% 与墙磨 30%，攻方领将<b>统略</b>减免攻损 30%、<b>神算</b>压低疫病与夜袭概率 40%</div>
           <div class="help-line"><b>激战表现</b> — 抵达开打当场在目标节点铺约 1.6 秒激战场：城头冲击帧、左右攻守对峙牌、上浮战果条（易主 / 夺关 / 开降 / 击退 / 民变 / 夜袭 / 进驻 + 双方兵力），占领瞬间再叠一圈新主色的易主脉冲并即时改旗色；打不下来时残部沿原路退回出发节点（约 2.6 秒的撤回虚线与残兵牌），玩家与 AI 的仗都同一套表现</div>
-          <div class="help-line"><b>来攻预警</b> — 敌军将在 1 日内抵达且目标不是你的地盘时，该城/关右上角挂一枚攻方主色的「来攻」角标，同目标多路合并计数；同屏最多 6 处激战场，战报队列 4 条，超出折叠成「另有 N 处」</div>
+          <div class="help-line"><b>来攻预警</b> — 敌军将在 1 日内抵达且目标不是你的地盘时，该城/关右上角挂一枚攻方主色的「来攻」角标，同目标多路合并计数；另有<b>图谋预警</b>：诸侯出兵冷却到期前 1 日先露「图谋」（灰绿角标，不闪烁），到期兑现即转「来攻」、局势生变则自行撤下；同屏最多 6 处激战场，战报队列 4 条，超出折叠成「另有 N 处」</div>
           <div class="help-line"><b>侦察</b> — 点敌城/关时目标列表只列该城并默认选中，点己方城则列出全部非己方城池与关隘供挑选；花 300 金 + 1 政令探一座；新鲜 5 日内得精确或 ±15% 约略回报，超时转 ±35% 陈旧并隐藏设防与民心；军师智力 ≥ 90 必精确，精确回报另揭示在途来攻</div>
           <div class="help-line"><b>AI 情报公平</b> — AI 攻城评分与设防威胁同样经 Scout.intelOf 取情报快照：己方节点实时，敌城按精确 / 约略 / 陈旧三档，不窥真实兵力；军情陈旧时亦按同一条侦察指令遣探马刷新（同耗 300 金 + 1 政令、同军师精度）</div>
           <div class="help-line"><b>科技</b> — 内政系每级金粮产出 +10%、军事系每级攻守战力 +5%（屯田制 / 盐铁专营 / 精练兵甲 / 强弩齐射）；研发自动推进，本级约 75 日，麾下最高智力每 100 点再快 20%，研成即入日志；三家各自研发，灭国即冻结，旧档从读档日起零级起步</div>
@@ -2110,6 +2110,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     noTargetCooldown: 10,      // 扩张无目标冷却
     attackCooldownMin: 12,     // 出兵冷却 12 + rand(8)
     attackCooldownSpan: 8,
+    intentLeadDays: 1,         // #57 意图广播：出兵冷却到期前 N 日先「定计」广播意图（预警层提前挂「图谋」角标），到期日才真出兵
     decisiveCooldown: 10,      // 决战期冷却
     reliefCooldown: 3,         // 己方城池被围 → 解围优先，每 3 日一次调援（短于常规出兵冷却）
     talentStatMin: 80,         // 发展期登用在野将后，该职主维达此值才占位任命（不够就别浪费三职之一）
@@ -3332,6 +3333,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       if (!f.relations) f.relations = {};
       if (!f.truces) f.truces = {};
       if (f.eliminatedDay === undefined) f.eliminatedDay = null;   // 灭国清算（Wave 4 遗留）：旧档补「存续」
+      if (f.aiIntent === undefined) f.aiIntent = null;             // #57 意图广播：旧档补「无定计」
       state.factions.forEach(function (o) {
         if (o.id !== f.id && f.relations[o.id] === undefined) f.relations[o.id] = initRelation(f.id, o.id);
       });
@@ -6337,6 +6339,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
  *   - 难度档（Wave 6 步骤②）：CFG.AI.levels[state.difficulty] 给冷却与激进度系数，缺省 normal 全 1 保基线；
  *   - 侦察公平化（§3.16 遗留收口）：AI 决策评分前一律经 Scout.intelOf 取快照（己方城实时、敌城按情报时效），
  *     复用精确/粗略/陈旧三档精度与同一条 Command.issue('scout') 刷新情报，不新增状态；
+ *   - 意图广播（#57 两拍决策）：出兵冷却到期前 CFG.AI.intentLeadDays 日先定计（planAttack 同一套评分）
+ *     写 self.aiIntent 入档，供预警层提前挂「图谋」角标；到期日重新评估执行，防守/发展/无目标等
+ *     非出兵分支一律先清意图，出兵即撤广播；
  *   - 本文件无 DOM 依赖，可在 Node 中 require 做逻辑校验。
  */
 (function (global) {
@@ -6728,59 +6733,93 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
    * 到期的势力各做一次决策（防守/发展/扩张/决战）。
    * 遍历全部非玩家势力（按 isPlayer 跳过玩家）——不能按固定名单，否则选蜀时魏不在名单里就彻底不动。
    */
+  /**
+   * #57 意图广播（两拍决策·第一拍）：出兵冷却到期前 CFG.AI.intentLeadDays 日先「定计」——
+   * 用与真出兵同一条 planAttack 评分选最可能目标，写入 self.aiIntent 供预警层提前挂「图谋」角标，
+   * 并记一条战报；不派兵、不改冷却。语义是「预测」：到期日 actOnCooldown 会用当日情报重新评估，
+   * 局势生变改打别处或不出手，角标随之消失。
+   */
+  function prePlanIntent(state, self, day) {
+    var ai = CFG.AI;
+    var mine = GD.CITY_DEFS.filter(function (def) {
+      var c = GS.cityById(def.id);
+      return c && c.owner === self.id;
+    });
+    if (!mine.length) return;
+    if (mine.some(function (def) { return !!GS.cityById(def.id).siege; })) return;   // 被围走解围链，不生攻意
+    var phase = mine.length <= ai.phaseDecisiveMax ? '决战' : (mine.length <= ai.phaseExpandMax ? '扩张' : '发展');
+    if (phase === '发展') return;                                                    // 发展期不出兵，无意图可广播
+    var pick = planAttack(state, self, phase);
+    if (!pick) return;
+    self.aiIntent = { toId: pick.o.toId, fromId: pick.o.fromId, day: day };
+    pushLog(state, '第 ' + day + ' 日 · ' + factionName(self.id) + ' 虎视 ' + pick.o.toName + '，其志不小');
+  }
+
   function tick(state) {
     var ai = CFG.AI;
     state.factions.forEach(function (self) {
       if (self.isPlayer) return;
       var day = state.clock.day;
-      if (day < (self.aiCooldown || 0)) return;
-      var fn = factionName(self.id);
-      var mine = GD.CITY_DEFS.filter(function (def) {
-        var c = GS.cityById(def.id);
-        return c && c.owner === self.id;
-      });
-      if (!mine.length) { self.aiCooldown = day + cd(state, ai.noCityCooldown); return; }
-      // Wave 5.2 围城相持：自家城池被围 → 解围优先于一切常规决策；压不退先试围魏救赵，再就地死守。
-      var underSiege = mine.filter(function (def) { return !!GS.cityById(def.id).siege; })
-        .sort(function (a, b) { return GS.cityById(a.id).troops - GS.cityById(b.id).troops; });  // 最危急的先救
-      var threatened = underSiege.length ? [] : threatsOf(state, self, mine);
-      if (underSiege.length || threatened.length) {
-        self.aiPhase = '防守';
-        actDefend(state, self, mine, underSiege, threatened);
+      var cdUntil = self.aiCooldown || 0;
+      if (day >= cdUntil) { actOnCooldown(state, self, day); return; }
+      // #57 两拍决策·第一拍：冷却临近到期且尚未定计 → 广播意图（每轮只定一次，到期日执行时清）
+      if (self.aiIntent) return;
+      if (cdUntil - day > ai.intentLeadDays) return;
+      prePlanIntent(state, self, day);
+    });
+  }
+
+  /** 两拍决策·第二拍：冷却到期日的完整决策（原 tick 主体原样迁入，所有分支先清意图再落冷却） */
+  function actOnCooldown(state, self, day) {
+    var ai = CFG.AI;
+    var fn = factionName(self.id);
+    var mine = GD.CITY_DEFS.filter(function (def) {
+      var c = GS.cityById(def.id);
+      return c && c.owner === self.id;
+    });
+    if (!mine.length) { self.aiIntent = null; self.aiCooldown = day + cd(state, ai.noCityCooldown); return; }
+    // Wave 5.2 围城相持：自家城池被围 → 解围优先于一切常规决策；压不退先试围魏救赵，再就地死守。
+    var underSiege = mine.filter(function (def) { return !!GS.cityById(def.id).siege; })
+      .sort(function (a, b) { return GS.cityById(a.id).troops - GS.cityById(b.id).troops; });  // 最危急的先救
+    var threatened = underSiege.length ? [] : threatsOf(state, self, mine);
+    if (underSiege.length || threatened.length) {
+      self.aiPhase = '防守';
+      self.aiIntent = null;                                   // 防守接管本轮决策，此前的攻意作废
+      actDefend(state, self, mine, underSiege, threatened);
+      return;
+    }
+    aiScout(state, self);                         // 决策前按玩家同口径派遣探马刷新陈旧情报
+    var phase = mine.length <= ai.phaseDecisiveMax ? '决战' : (mine.length <= ai.phaseExpandMax ? '扩张' : '发展');
+    self.aiPhase = phase;
+    if (phase === '发展') {
+      // 发展期：征兵 + 寻访在野将（滞留地在自家者优先），全部走 Command.issue 与玩家同校验。
+      // #56 兵源补偿：单城单次上限有限（baseMax 12000），大势力（魏 9 城）一轮只征一城补不上
+      // 互攻战损（模拟实测 30 日 ×0.70），改为驻军最厚的两城各征一次，城数不足两城时退化为单城。
+      var TL = global.Talent;
+      aiRecruitCities(state, self, mine, 2, day, fn, false);
+      aiUseTalent(state, self, mine, day, fn, TL);
+      self.aiIntent = null;
+      self.aiCooldown = day + cd(state, ai.recruitCooldownMin + Math.floor(Math.random() * ai.recruitCooldownSpan));
+    } else {
+      // 扩张/决战：加权评分选目标（收益 − 风险，邦交打折）；无目标或全不过线进冷却，绝不硬打盟约
+      var pick = planAttack(state, self, phase);
+      // #56 兵源补偿：扩张/决战期同样要补员——此前只有发展期征兵，蜀吴开局 ≤7 城永远扩张，
+      // 30 日零征兵、兵力只出不入，模拟对照实测三家兵力 30 日掉 24%~33%。选驻军最厚的城补员。
+      aiRecruitCities(state, self, mine, 1, day, fn, false);
+      if (!pick) {
+        if (phase === '决战') pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 集中兵力，伺机决战（' + mine.length + ' 城）');
+        self.aiIntent = null;
+        self.aiCooldown = day + cd(state, ai.noTargetCooldown);
         return;
       }
-      aiScout(state, self);                         // 决策前按玩家同口径派遣探马刷新陈旧情报
-      var phase = mine.length <= ai.phaseDecisiveMax ? '决战' : (mine.length <= ai.phaseExpandMax ? '扩张' : '发展');
-      self.aiPhase = phase;
-      if (phase === '发展') {
-        // 发展期：征兵 + 寻访在野将（滞留地在自家者优先），全部走 Command.issue 与玩家同校验。
-        // #56 兵源补偿：单城单次上限有限（baseMax 12000），大势力（魏 9 城）一轮只征一城补不上
-        // 互攻战损（模拟实测 30 日 ×0.70），改为驻军最厚的两城各征一次，城数不足两城时退化为单城。
-        var TL = global.Talent;
-        // #56 兵源补偿：单城单次上限有限（baseMax 12000），大势力（魏 9 城）一轮只征一城补不上
-        // 互攻战损（模拟实测 30 日 ×0.70），改为驻军最厚的两城各征一次，城数不足两城时退化为单城。
-        aiRecruitCities(state, self, mine, 2, day, fn, false);
-        aiUseTalent(state, self, mine, day, fn, TL);
-        self.aiCooldown = day + cd(state, ai.recruitCooldownMin + Math.floor(Math.random() * ai.recruitCooldownSpan));
-      } else {
-        // 扩张/决战：加权评分选目标（收益 − 风险，邦交打折）；无目标或全不过线进冷却，绝不硬打盟约
-        var pick = planAttack(state, self, phase);
-        // #56 兵源补偿：扩张/决战期同样要补员——此前只有发展期征兵，蜀吴开局 ≤7 城永远扩张，
-        // 30 日零征兵、兵力只出不入，模拟对照实测三家兵力 30 日掉 24%~33%。选驻军最厚的城补员。
-        aiRecruitCities(state, self, mine, 1, day, fn, false);
-        if (!pick) {
-          if (phase === '决战') pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 集中兵力，伺机决战（' + mine.length + ' 城）');
-          self.aiCooldown = day + cd(state, ai.noTargetCooldown);
-          return;
-        }
-        var rr = CMD.issue('attack', { cityId: pick.o.fromId, toId: pick.o.toId, troops: pick.troops }, self.id);
-        if (rr.ok && phase === '决战') {
-          pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 倾力一击：自 ' + MIL.nodeName(pick.o.fromId) +
-            ' 出兵 ' + fmt(pick.troops) + ' 直取 ' + pick.o.toName);
-        }
-        self.aiCooldown = day + cd(state, ai.attackCooldownMin + Math.floor(Math.random() * ai.attackCooldownSpan));
+      var rr = CMD.issue('attack', { cityId: pick.o.fromId, toId: pick.o.toId, troops: pick.troops }, self.id);
+      self.aiIntent = null;                                   // #57 出兵即意图兑现，广播撤下
+      if (rr.ok && phase === '决战') {
+        pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 倾力一击：自 ' + MIL.nodeName(pick.o.fromId) +
+          ' 出兵 ' + fmt(pick.troops) + ' 直取 ' + pick.o.toName);
       }
-    });
+      self.aiCooldown = day + cd(state, ai.attackCooldownMin + Math.floor(Math.random() * ai.attackCooldownSpan));
+    }
   }
 
   /** AI 用人（Wave 3 子批③口径原样迁入）：发展期寻访在野将，登用后补一个空缺职位 */
@@ -7630,6 +7669,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
    * 来攻预警：ETA 落在 FX.warnLeadDays 之内的敌军，在目标节点右上角挂一枚攻方主色的「来攻」角标。
    * 完全从 GS.armies 的 eta/accumulator 派生（与行军插值同源），不新增任何状态字段；
    * 同目标多路并成一条并标倍数，免得三城围攻时角标糊成一团。
+   * #57 意图广播：AI 出兵冷却到期前 intentLeadDays 日先「定计」（ai.js prePlanIntent 写 factions[].aiIntent），
+   * 同点位提前挂灰绿「图谋」角标（不闪烁，与橙色闪烁的「来攻」区分）；同一目标已挂「来攻」则不再重复；
+   * 攻方已灭国或目标已入其手则意图作废不画。
    */
   function drawApproachWarn(GS) {
     var P = PA.PALETTE;
@@ -7643,13 +7685,21 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       var s = seen[u.to];
       if (s) s.n++; else seen[u.to] = { n: 1, atk: u.owner };
     });
+    (GS.factions || []).forEach(function (f) {
+      if (f.isPlayer || f.eliminatedDay != null) return;
+      var it = f.aiIntent;
+      if (!it || !it.toId || seen[it.toId]) return;
+      var dyn = GS_API.cityById(it.toId) || (GS_API.passById ? GS_API.passById(it.toId) : null);
+      if (!dyn || dyn.owner === f.id) return;         // 目标已入己手 → 定计作废
+      seen[it.toId] = { n: 1, atk: f.id, intent: true };
+    });
     Object.keys(seen).forEach(function (id) {
       var t = nodeTile(id);
       if (!t) return;
       var s = seen[id];
       var main = (PA.FACTIONS[s.atk] || {}).main || 'd';
       var bx = t.x + TILE - 30, by = t.y - 10;
-      var blink = Math.floor(fxMs / 420) % 2;          // 硬边闪烁（换色不用 alpha），保持像素风
+      var blink = s.intent ? 0 : Math.floor(fxMs / 420) % 2;   // 意图角标稳定不闪，与来攻的硬边闪烁区分
       ctx.fillStyle = P['0'];
       ctx.fillRect(bx - 1, by - 1, 32 + 1, 15);
       ctx.fillStyle = P[main];
@@ -7658,8 +7708,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       ctx.fillRect(bx, by + 2, 30, 11);
       ctx.font = 'bold 9px "Courier New", monospace';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = P['8'];                          // 橙 = 敌情
-      var txt = s.n > 1 ? '来攻×' + s.n : '来攻';
+      ctx.fillStyle = s.intent ? P['3'] : P['8'];      // 橙 = 敌情（来攻）；灰绿 = 传闻（图谋）
+      var txt = s.intent ? '图谋' : (s.n > 1 ? '来攻×' + s.n : '来攻');
       ctx.fillText(txt, bx + 15, by + 8);
     });
   }
@@ -10588,6 +10638,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   D('AI.noTargetCooldown', '无目标冷却', '找不到出兵目标后等待的天数。', { unit: '日' });
   D('AI.attackCooldownMin', '出兵冷却基数', '两次出兵之间的冷却基数。', { unit: '日' });
   D('AI.attackCooldownSpan', '出兵冷却随机', '在基数上额外随机的天数。', { unit: '日' });
+  D('AI.intentLeadDays', '图谋预警提前', 'AI 出兵冷却到期前 N 日先「定计」广播意图，地图提前挂灰绿「图谋」角标；到期兑现转「来攻」，生变撤下。', { unit: '日' });
   D('AI.decisiveCooldown', '决战冷却', '决战期的出兵冷却天数。', { unit: '日' });
     D('AI.reliefCooldown', '解围冷却', '己城被围时派援解围的冷却天数。', { unit: '日' });
     D('AI.talentStatMin', '任命主维门槛', '发展期登用在野将后，主维至少达到此值才占用三职之一。');

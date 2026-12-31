@@ -538,6 +538,7 @@
     noTargetCooldown: 10,      // 扩张无目标冷却
     attackCooldownMin: 12,     // 出兵冷却 12 + rand(8)
     attackCooldownSpan: 8,
+    intentLeadDays: 1,         // #57 意图广播：出兵冷却到期前 N 日先「定计」广播意图（预警层提前挂「图谋」角标），到期日才真出兵
     decisiveCooldown: 10,      // 决战期冷却
     reliefCooldown: 3,         // 己方城池被围 → 解围优先，每 3 日一次调援（短于常规出兵冷却）
     talentStatMin: 80,         // 发展期登用在野将后，该职主维达此值才占位任命（不够就别浪费三职之一）

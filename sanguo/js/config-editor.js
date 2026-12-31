@@ -460,6 +460,7 @@
   D('AI.noTargetCooldown', '无目标冷却', '找不到出兵目标后等待的天数。', { unit: '日' });
   D('AI.attackCooldownMin', '出兵冷却基数', '两次出兵之间的冷却基数。', { unit: '日' });
   D('AI.attackCooldownSpan', '出兵冷却随机', '在基数上额外随机的天数。', { unit: '日' });
+  D('AI.intentLeadDays', '图谋预警提前', 'AI 出兵冷却到期前 N 日先「定计」广播意图，地图提前挂灰绿「图谋」角标；到期兑现转「来攻」，生变撤下。', { unit: '日' });
   D('AI.decisiveCooldown', '决战冷却', '决战期的出兵冷却天数。', { unit: '日' });
     D('AI.reliefCooldown', '解围冷却', '己城被围时派援解围的冷却天数。', { unit: '日' });
     D('AI.talentStatMin', '任命主维门槛', '发展期登用在野将后，主维至少达到此值才占用三职之一。');

@@ -608,6 +608,9 @@
    * 来攻预警：ETA 落在 FX.warnLeadDays 之内的敌军，在目标节点右上角挂一枚攻方主色的「来攻」角标。
    * 完全从 GS.armies 的 eta/accumulator 派生（与行军插值同源），不新增任何状态字段；
    * 同目标多路并成一条并标倍数，免得三城围攻时角标糊成一团。
+   * #57 意图广播：AI 出兵冷却到期前 intentLeadDays 日先「定计」（ai.js prePlanIntent 写 factions[].aiIntent），
+   * 同点位提前挂灰绿「图谋」角标（不闪烁，与橙色闪烁的「来攻」区分）；同一目标已挂「来攻」则不再重复；
+   * 攻方已灭国或目标已入其手则意图作废不画。
    */
   function drawApproachWarn(GS) {
     var P = PA.PALETTE;
@@ -621,13 +624,21 @@
       var s = seen[u.to];
       if (s) s.n++; else seen[u.to] = { n: 1, atk: u.owner };
     });
+    (GS.factions || []).forEach(function (f) {
+      if (f.isPlayer || f.eliminatedDay != null) return;
+      var it = f.aiIntent;
+      if (!it || !it.toId || seen[it.toId]) return;
+      var dyn = GS_API.cityById(it.toId) || (GS_API.passById ? GS_API.passById(it.toId) : null);
+      if (!dyn || dyn.owner === f.id) return;         // 目标已入己手 → 定计作废
+      seen[it.toId] = { n: 1, atk: f.id, intent: true };
+    });
     Object.keys(seen).forEach(function (id) {
       var t = nodeTile(id);
       if (!t) return;
       var s = seen[id];
       var main = (PA.FACTIONS[s.atk] || {}).main || 'd';
       var bx = t.x + TILE - 30, by = t.y - 10;
-      var blink = Math.floor(fxMs / 420) % 2;          // 硬边闪烁（换色不用 alpha），保持像素风
+      var blink = s.intent ? 0 : Math.floor(fxMs / 420) % 2;   // 意图角标稳定不闪，与来攻的硬边闪烁区分
       ctx.fillStyle = P['0'];
       ctx.fillRect(bx - 1, by - 1, 32 + 1, 15);
       ctx.fillStyle = P[main];
@@ -636,8 +647,8 @@
       ctx.fillRect(bx, by + 2, 30, 11);
       ctx.font = 'bold 9px "Courier New", monospace';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = P['8'];                          // 橙 = 敌情
-      var txt = s.n > 1 ? '来攻×' + s.n : '来攻';
+      ctx.fillStyle = s.intent ? P['3'] : P['8'];      // 橙 = 敌情（来攻）；灰绿 = 传闻（图谋）
+      var txt = s.intent ? '图谋' : (s.n > 1 ? '来攻×' + s.n : '来攻');
       ctx.fillText(txt, bx + 15, by + 8);
     });
   }
