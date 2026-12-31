@@ -894,6 +894,53 @@ ok('帮助层四组释义直接抄 tierNotes（不复述诸侯规则）',
   /TIER_NOTES = TA\.tiers\.map/.test(helpBuild) && /TIER_NOTES \+/.test(helpBuild) &&
   !/诸侯为据城之主/.test(helpBuild));
 
+// ============ 13b. 势力灭国清算（Wave 4 遗留：君主被俘/灭国的势力后果） ============
+section('13b. 灭国清算 onFactionFall：存续判定 / 任命链 / 残部溃散 / 亡国之君可登用');
+var sf = fresh('wei');
+sf.clock.day = 42;
+var shuF = sf.factions.filter(function (f) { return f.id === 'shu'; })[0];
+var shuGenerals = sf.generals.filter(function (g) { return g.factionId === 'shu'; });
+ok('测试前提：shu 有麾下武将', shuGenerals.length > 0, shuGenerals.length + ' 人');
+var shuLord = sf.generals.filter(function (g) { return g.id === P.lords.shu; })[0];
+ok('测试前提：shu 主公在池且 isLord', !!shuLord && TL.isLord(shuLord), shuLord && shuLord.name);
+/* 布置：主公挂军师职 + 一支在途军团 */
+var shuCity = sf.cities.filter(function (c) { return c.owner === 'shu'; })[0];
+TL.appoint({ generalId: shuLord.id, post: 'advisor', cityId: shuCity.id }, shuF);
+sf.armies.push({ owner: 'shu', troops: 700, from: shuCity.id, to: 'wei1', eta: sf.clock.day + 3, phase: 'march' });
+var fellPayload = null;
+GS.on('faction:fell', function (e) { fellPayload = e; });
+var logLen = sf.log.length;
+var fallen = TL.onFactionFall(sf, 'shu');
+ok('清算返回流落名单（含主公）', fallen.length === shuGenerals.length && fallen.indexOf(shuLord.name) >= 0,
+  fallen.length + ' 人');
+eq('faction.eliminatedDay 记入覆灭日', shuF.eliminatedDay, 42);
+ok('麾下全员转在野（factionId=null）', sf.generals.every(function (g) { return g.factionId !== 'shu'; }));
+ok('任命链摘除：post/cityId/城槽三清',
+  shuLord.post === null && shuLord.cityId === null && shuCity.advisorId === null);
+eq('在途残部全数溃散', sf.armies.filter(function (a) { return a.owner === 'shu'; }).length, 0);
+ok('战报一条：覆灭/溃散/亡国之君齐备',
+  sf.log.length === logLen + 1 && /势力覆灭/.test(sf.log[sf.log.length - 1]) &&
+  /700 人溃散/.test(sf.log[sf.log.length - 1]) && /亡国之君/.test(sf.log[sf.log.length - 1]),
+  sf.log[sf.log.length - 1]);
+ok('faction:fell 事件载荷齐备', fellPayload && fellPayload.factionId === 'shu' &&
+  fellPayload.day === 42 && fellPayload.generals === shuGenerals.length && fellPayload.troops === 700);
+ok('主公失去邦主身份（isLord 自动解除）', !TL.isLord(shuLord));
+var weiF = sf.factions.filter(function (f) { return f.id === 'wei'; })[0];
+var weiCity = sf.cities.filter(function (c) { return c.owner === 'wei'; })[0];
+var chk = TL.canRecruit(sf, weiF, shuLord, weiCity);
+ok('亡国之君可被普通登用（拦截解除）', chk.ok, chk.ok ? 'cost=' + chk.cost : chk.msg);
+ok('清算幂等：重复调用返回 []', TL.onFactionFall(sf, 'shu').length === 0 && shuF.eliminatedDay === 42);
+/* 存档补默认：旧档无 eliminatedDay 字段 → restoreState 补 null */
+var rawOld = JSON.parse(JSON.stringify(sf));
+rawOld.factions.forEach(function (f) { delete f.eliminatedDay; });
+var back = GS.restoreState(rawOld);
+ok('旧档 restoreState 补 eliminatedDay=null（存续）',
+  back && back.factions.every(function (f) { return f.eliminatedDay === null; }));
+/* military 接线源码断言：末城易主即触发清算 */
+var milSrc = readSrc('js/systems/military.js');
+ok('captureCity 末城归零触发 onFactionFall',
+  /onFactionFall/.test(milSrc) && /leftCities/.test(milSrc) && /TLZ\.onFactionFall\(stNow, defOwner\)/.test(milSrc));
+
 // ============ 14. 构建产物接线 ============
 section('14. 构建产物接线');
 var build = require('fs').readFileSync(require('path').join(__dirname, 'build-index.js'), 'utf8');

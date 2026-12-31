@@ -227,6 +227,7 @@
     state.factions.forEach(function (f) {
       if (!f.relations) f.relations = {};
       if (!f.truces) f.truces = {};
+      if (f.eliminatedDay === undefined) f.eliminatedDay = null;   // 灭国清算（Wave 4 遗留）：旧档补「存续」
       state.factions.forEach(function (o) {
         if (o.id !== f.id && f.relations[o.id] === undefined) f.relations[o.id] = initRelation(f.id, o.id);
       });

@@ -391,6 +391,46 @@
   CMD.register('talent', recruit);
   CMD.register('appoint', appoint);
 
+  // ---------- 势力灭国清算（Wave 4 遗留 · 君主被俘/灭国的势力后果，2026-12-31）----------
+  /**
+   * 末城易主时对该势力的一次性清算（由 military.captureCity 在城池归零时调用，幂等）：
+   *   1) 存续判定：faction.eliminatedDay 记入覆灭日（旧档由 restoreState 补 null），此后 AI/外交不再视其为对手；
+   *   2) 任命链：麾下全员（含主公）unpost 摘除在任并转在野——主公 factionId 置空后自动失去
+   *      「邦主」身份（isLord 按 lords[factionId] 派生），亡国之君由此可被普通登用，拦截自动解除；
+   *   3) 残部：在途军团全数溃散，杜绝「无国之师」破城复活已灭势力的歧义。
+   * 返回流落武将名单（供战报文案）；重复调用直接返回 []。
+   */
+  function onFactionFall(state, factionId) {
+    if (!state || !factionId) return [];
+    var f = null;
+    state.factions.forEach(function (x) { if (x.id === factionId) f = x; });
+    if (!f || f.eliminatedDay) return [];                      // 幂等：已清算过不再重复
+    var day = state.clock.day;
+    f.eliminatedDay = day;
+    var fallen = [], lordName = null;
+    var lordId = PARAMS.lords[factionId] || null;
+    state.generals.forEach(function (g) {
+      if (g.factionId !== factionId) return;
+      unpost(g, state);
+      g.factionId = null;
+      if (g.id === lordId) lordName = g.name;
+      fallen.push(g.name);
+    });
+    var lost = 0;
+    for (var i = state.armies.length - 1; i >= 0; i--) {
+      if (state.armies[i].owner === factionId) {
+        lost += state.armies[i].troops || 0;
+        state.armies.splice(i, 1);
+      }
+    }
+    GS.emit('faction:fell', { factionId: factionId, day: day, generals: fallen.length, troops: lost });
+    pushLog('第 ' + day + ' 日 · ' + factionName(factionId) + ' 末城易主，势力覆灭：在途残部' +
+      (lost ? ' ' + fmt(lost) + ' 人溃散' : '并无') +
+      '，麾下 ' + fallen.length + ' 人流落在野' +
+      (lordName ? '（含亡国之君 ' + lordName + '）' : '') + '。');
+    return fallen;
+  }
+
   global.Talent = {
     PARAMS: PARAMS,
     COSTS: { talent: CMD.costOf('talent'), appoint: CMD.costOf('appoint') },
@@ -402,6 +442,7 @@
     developMult: developMult, adviceChance: adviceChance,
     recruitCharm: recruitCharm, advisorOf: advisorOf, recruitChance: recruitChance, canRecruit: canRecruit,
     recruit: recruit, appoint: appoint, releaseCity: releaseCity, surrenderNobles: surrenderNobles, unpost: unpost,
+    onFactionFall: onFactionFall,
     setRng: function (fn) { rng = typeof fn === 'function' ? fn : Math.random; }
   };
 })(typeof window !== 'undefined' ? window : global);

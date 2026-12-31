@@ -36,6 +36,9 @@ var SCOUT_FRESH = SCOUT.freshDays;
 var SCOUT_ROUGH = Math.round(SCOUT.roughPct * 100);
 var SCOUT_STALE = Math.round(SCOUT.stalePct * 100);
 var SCOUT_EXACT_INT = SCOUT.exactInt;
+// Wave 4 遗留③ 限期次级指标帮助文案派生自配置（并列居首时依次比的指标链）
+var VICTORY = global.GameConfig.VICTORY;
+var VICT_TIEBREAK = VICTORY.tiebreak.map(function (k) { return VICTORY.tiebreakNames[k] || k; }).join('→');
 // Wave 6 步骤③ 科技帮助文案同样派生自配置（两系步进 / 基准天数 / 智力加速，帮助层不写死数值）
 var TH = global.GameConfig.TECH;
 var TECH_GOVPCT = Math.round(TH.govStep * 100);
@@ -336,7 +339,7 @@ var body = [
   '          <div class="help-line"><b>自动存档</b> — 每 ' + SAVE_EVERY_DAYS + ' 游戏日、城池/关隘易主、势力覆灭/终局、返回主菜单与离开页面（刷新/关标签）时自动写入浏览器本地；写不进去会当场告诉你，不会假称已保存</div>',
   '          <div class="help-line"><b>返回主菜单</b> — 对局中点右上「←」回到标题画面：时间暂停并即时存档，之后可「继续作战」接回，或换势力重开；要回站点游戏中心，在标题画面点「游戏中心」</div>',
   '          <div class="help-line"><b>继续 / 删除</b> — 标题画面「继续作战」读取存档（读档后默认暂停），可随时删除存档</div>',
-  '          <div class="help-line"><b>胜负判定</b> — 占满 18 城即胜；领地尽失判负；第 365 日仍未分胜负按城池数定胜</div>',
+  '          <div class="help-line"><b>胜负判定</b> — 占满 ' + VICTORY.totalCities + ' 城即胜；领地尽失判负；第 ' + VICTORY.dayLimit + ' 日仍未分胜负按城池数定胜，并列居首依次比' + VICT_TIEBREAK + '，仍全并列判玩家落败；势力覆灭后残部溃散、麾下武将流落在野（亡国之君亦可登用）</div>',
   '          <div class="help-line"><b>版本校验</b> — 存档版本与当前不一致会拒绝读取并提示，不会污染本局</div>',
   '          <div class="help-line"><b>结算界面</b> — 终局弹出三家版图统计，可「再来一局」或回标题画面换势力</div>',
   '        </div>',
