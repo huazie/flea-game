@@ -11,6 +11,8 @@
  *   - 一切改状态动作走 Command.issue 与玩家同一校验（政令点/金粮/兵力下限），指令失败静默放弃本轮进冷却；
  *   - 日志写 state.log（scout 同法，上限 12 条），不碰 DOM；
  *   - 难度档（Wave 6 步骤②）：CFG.AI.levels[state.difficulty] 给冷却与激进度系数，缺省 normal 全 1 保基线；
+ *   - 侦察公平化（§3.16 遗留收口）：AI 决策评分前一律经 Scout.intelOf 取快照（己方城实时、敌城按情报时效），
+ *     复用精确/粗略/陈旧三档精度与同一条 Command.issue('scout') 刷新情报，不新增状态；
  *   - 本文件无 DOM 依赖，可在 Node 中 require 做逻辑校验。
  */
 (function (global) {
@@ -21,8 +23,9 @@
   var GS = global.GameState;
   var CMD = global.Command;
   var MIL = global.Military;
-  if (!CFG || !GD || !GS || !CMD || !MIL) {
-    throw new Error('game-config.js / game-data.js / game-state.js / command.js / systems/military.js must load first');
+  var SC = global.Scout;
+  if (!CFG || !GD || !GS || !CMD || !MIL || !SC) {
+    throw new Error('game-config.js / game-data.js / game-state.js / command.js / systems/military.js / systems/scout.js must load first');
   }
 
   // ---------- 评分权重（Wave 6 调参面：改这里，不进配置中心） ----------
@@ -56,6 +59,54 @@
     return meta ? meta.name : (id || '未知');
   }
   function nodeDyn(state, id) { return findIn(state.cities, id) || findIn(state.passes, id); }
+
+  // ---------- 侦察公平化（§3.16）：AI 只读情报快照，不读真实敌城 ----------
+  /** AI 情报唯一读口：己方节点实时精确、非己方按新鲜度落精确/粗略/陈旧三档 */
+  function intelOf(state, self, id) { return SC.intelOf(state, self.id, id); }
+
+  /** 把 intelOf 快照折成军事层 defenseOf 可用的只读目标视图（绝不引用实时敌方对象） */
+  function intelTarget(state, toId, it) {
+    var def = GD.cityById(toId);
+    var isPass = !!GD.passById(toId);
+    var pIdx = (CFG.TALENT.posts || []).indexOf('commander');
+    var cname = pIdx >= 0 && it.posts ? it.posts[pIdx] : null;
+    var commanderId = null;
+    if (cname) {
+      for (var i = 0; i < (state.generals || []).length; i++) {
+        if (state.generals[i].name === cname) { commanderId = state.generals[i].id; break; }
+      }
+    }
+    return {
+      id: toId, owner: it.owner, troops: it.troops,
+      // 己方城实时建筑；敌城只取静态初始建筑，不读实时营建状态
+      buildings: it.live ? ((GS.cityById(toId) || {}).buildings || []) : ((def && def.buildings) || []),
+      commanderId: commanderId,
+      defend: it.defend || null,
+      siege: it.siege || null
+    };
+  }
+
+  /** 与出兵面板同公式的战力预判，但目标取 intelOf 快照（三档精度同源，不另算一套） */
+  function outlookOfIntel(state, self, o, troops) {
+    var it = intelOf(state, self, o.toId);
+    if (!it) return null;
+    return {
+      intel: it,
+      out: MIL.assaultOutlook(state, o.fromId, o.toId, troops, self.id, intelTarget(state, o.toId, it))
+    };
+  }
+
+  /** AI 模拟侦察：与玩家同走 Command.issue('scout')，同扣政令点/金、同军师智力精度 */
+  function aiScout(state, self) {
+    var best = null, bestScore = -1;
+    MIL.attackOptions(state, self.id).forEach(function (o) {
+      var it = intelOf(state, self, o.toId);
+      if (!it || it.live || it.quality === 'exact') return;
+      var val = gainOf(state, o.toId) + (it.quality === 'stale' ? 20 : 0) - o.days;
+      if (val > bestScore) { bestScore = val; best = o; }
+    });
+    return best ? CMD.issue('scout', { targetId: best.toId }, self.id) : null;
+  }
 
   /** 邦交权重（diplomacy 缺省按中立 1 处理）：盟友 0、停战打折、交兵加权 */
   function dipW(state, self, ownerId) {
@@ -144,8 +195,8 @@
       // 出兵量 = 出发节点兵力与随行指挥带兵上限取小：超过上限的指令会被 march 直接拒绝，白耗一次决策
       var troops = Math.min(srcNode.troops, MIL.marchCapOf(state, o.fromId));
       if (troops < CFG.MILITARY.minTroops) return;
-      var out = MIL.assaultOutlook(state, o.fromId, toId, troops, self.id);
-      var s = scoreOption(state, self, o, troops, out);
+      var out = outlookOfIntel(state, self, o, troops);   // 决策评分只吃情报快照
+      var s = scoreOption(state, self, o, troops, out ? out.out : null);
       if (phase === '决战' && (GD.cityById(toId) || {}).big) s += W.gainBig;   // 决战偏好大城
       scored.push({ o: o, troops: troops, score: s });
     });
@@ -173,10 +224,12 @@
         var n = nodeDyn(state, nid);
         if (!n || n.owner === self.id) return;
         if (dipW(state, self, n.owner) <= 0) return;                // 盟友城不算威胁
-        threat += n.troops || 0;
+        var nit = intelOf(state, self, nid);                        // 邻境敌军按情报时效，不读真实兵力
+        threat += (nit ? nit.troops : 0) || 0;
       });
-      (state.armies || []).forEach(function (u) {
-        if (u.to === def.id && u.owner !== self.id && u.phase === 'march') threat += u.troops || 0;
+      var own = intelOf(state, self, def.id);                       // 己方城实时含在途来攻
+      ((own && own.incoming) || []).forEach(function (u) {
+        if (u.owner !== self.id) threat += u.troops || 0;
       });
       if (threat < W.defendThreat) return;
       def._threat = threat;                                         // 档位选择用（静态定义上的临时挂载）
@@ -327,6 +380,7 @@
         actDefend(state, self, mine, underSiege, threatened);
         return;
       }
+      aiScout(state, self);                         // 决策前按玩家同口径派遣探马刷新陈旧情报
       var phase = mine.length <= ai.phaseDecisiveMax ? '决战' : (mine.length <= ai.phaseExpandMax ? '扩张' : '发展');
       self.aiPhase = phase;
       if (phase === '发展') {
@@ -390,6 +444,10 @@
     W: W,                        // 评分权重（测试/调参读口，改值请改顶部常量）
     tick: tick,
     resetTimers: resetTimers,
+    intelOf: intelOf,            // 情报视角唯一读口（§3.16 公平化）
+    intelTarget: intelTarget,    // intelOf 快照 → 军事层只读目标视图
+    outlookOfIntel: outlookOfIntel, // 情报版战力预判（与出兵面板同公式）
+    aiScout: aiScout,            // 模拟侦察（同一条 Command.issue）
     scoreOption: scoreOption,    // 单项评分（verify-wave6 断言用）
     planAttack: planAttack,      // 加权选目标（断言：盟友出局、风险惩罚、决战放宽）
     threatsOf: threatsOf,        // 主动设防候选（断言：邻接敌军超线才触发）

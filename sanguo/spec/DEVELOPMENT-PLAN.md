@@ -70,8 +70,8 @@
 | `js/storage.js` | 新增·Wave 4 已交付 | 对外 `GameSave`（不覆盖原生 `window.Storage`）：定时/关键操作存档、版本校验、存档摘要 |
 | `js/view-map.js` | 新增（从 prototype 抽） | 地形/道路/桥/领土/城关/选中角标/装裱绘制 |
 | `js/view-ui.js` | 新增 | HUD/城池面板/操作面板/主菜单（选势力·继续·删除存档）/终局结算/武将面板/外交面板/事件日志 |
-| `js/main.js` | 新增 | 装配：建状态 → 挂系统 → 订阅视图 → 启动时钟 |
-| `js/prototype.js` | 临时兼容层 | Wave 0–1 保留代理；**（2026-12-15 修正）Wave 5 未移除**——它仍是实际装配层（`Clock` 钩子注入、HUD/信息卡/日志/toast、`settleEconomy` 与 `renderCard`），拆到 `main.js` 的收敛留待后续波次，避免与本波玩法改动混成一次大重构 |
+| `js/main.js` | 新增·独立装配入口 | 装配：建状态 → 挂系统 → 订阅视图 → 启动时钟；承担 `Clock` 钩子注入、HUD/信息卡/日志/toast、`settleEconomy` 与 `renderCard`、存档与胜负播报（Wave 6 由 `prototype.js` 整体迁入） |
+| `js/prototype.js` | Wave 0 兼容门面 | Wave 0–1 保留代理；Wave 5 仍未移除（见 2026-12-15 修正）；**（2026-12-28 收敛）**仅保留 `window.Prototype` 历史门面与 `state` 兼容对象，全部转调 `Main`，不再持有装配职责 |
 | `tools/build-index.js` | 改造 | 登记上述模块；移除硬编码操作按钮的 toast 占位 |
 
 ---
@@ -348,7 +348,7 @@ function frame(now) {
   - `Command.issue('scout', { targetId })`：耗政令点 1 + 金币 `SCOUT.goldCost`；目标须存在且非己方（己方节点实时，拒绝并提示）；校验失败不扣点不扣金。
   - 精度取玩家势力在任军师（缺省取全势力在任将）最高智力 `int`：`pExact = clamp(baseExact + int/100 × intBonus, exactMin, exactMax)`，`int ≥ exactInt` 时必精确；随机源可注入以便回归复现。命中写 `quality='exact'`，否则 `'rough'`。
   - 快照内容：`{ day, troops, food, gold, defend, morale, posts, siege, incoming, quality }`，其中 `incoming` 从当日 `state.armies` 中 `to === targetId` 的在途部队派生，是侦察的独家情报。写入后 `s.log.push('探马回报：…')`、`GS.emit('intel:changed', { factionId, targetId })`，视图重绘。
-  - **AI 边界**：本波次 AI 仍读真实状态，不模拟侦察；后续 `ai.js` 若要公平化可直接复用 `intelOf`。
+  - **AI 边界**：本波次 AI 仍读真实状态，不模拟侦察；后续 `ai.js` 若要公平化可直接复用 `intelOf`（已于 2026-12-28 收口，见下方实施记录）。
 - **配置与落点**（遵循 §3.8 配置中心原则，新增第 24 分区 `SCOUT`）：
 
   | 字段 | 建议默认值 | 含义 |
@@ -376,6 +376,7 @@ function frame(now) {
   - 界面：`view-ui.js` 新增两步侦察面板 `scoutSection`（按钮势力级亮起，目标按当前选中节点收敛：敌城只列该城并默认选中，己方城列全表），出兵目标行、`outlookBar` 与信息卡 `renderCard` 同走 `Scout.intelOf`；情报三档显示为实数 / `low~high` 区间 +「N 日前 · 军情陈旧」，陈旧隐藏设防、在任、民心与在途；精确回报另显「在途来攻」标签；CSS 仅增 4 条 `var()` 情报标签样式。
   - 配置与文档：`config-editor.js` 补 `SCOUT` 中文分区与 9 字段说明并归入「军事」类；`build-index.js` 内联 `scout.js` 并同步帮助面板；`verify-config-editor` 74 项、`verify-diplomacy` 与 `verify-talent` 的分区数/内联顺序/待开放文案断言同步更新。
   - 验证：`tools/verify-scout.js` **98 项全绿**（快照深拷贝与过期派生、己方实时、开局基线、精确/粗略概率与注入 rng、非法目标与资源不足不扣点、在途揭示、易主与势力隔离、旧档补默认、源码同源与产物内联顺序）；十套基线全 exit=0，单文件产物 490,266 chars；浏览器实测（800×600）：开局点成都显示「军情精确 · 第 1 日」，侦察面板两步选中成都并确认后扣 300 金 + 1 政令、日志出现「遣探马侦察 成都（−300 金，军情精确）」，刷新页面「继续作战」后情报与存档保留，调参台搜索「情报新鲜」命中「侦察 · 情报新鲜天数」。
+  - **AI 侦察公平化实施记录（2026-12-28，改造项 #52）**：`ai.js` 新增 `intelOf` / `intelTarget` / `outlookOfIntel` / `aiScout`，扩张评分的战力预判把 `intelOf` 快照折成只读目标视图传给 `Military.assaultOutlook`（`military.js` 增可选第 6 参 `intelTgt`，守方公式单点不改），`threatsOf` 的邻境敌军与在途来攻改读情报，己方节点仍实时精确；情报陈旧时 `aiScout` 与玩家同走 `Command.issue('scout')` 刷新，复用三档精度与 `state.intel`，不新增状态与每日结算步。`tools/verify-wave6.js` 增分区 12 共 26 项，十三套全绿。
 
 ---
 
@@ -656,6 +657,8 @@ function frame(now) {
 > - **实施记录 · 刀3 科技（2026-12-27）**：新增 `js/systems/tech.js`（`Tech.tick/stateOf/daysFor/remainingDays/bestInt/govMult/warMult` 单点）与 `CFG.TECH` 分区（`baseDays` 75、`govStep` 0.10、`warStep` 0.05，两系各 2 级：内政「屯田制/盐铁专营」、军事「精练兵甲/强弩齐射」）；研发全自动——`Clock` 结算链第 11 步 `techTick` 每日推进，到期升级、刷新开工日并写播报「研成「名」（金粮产出 +10%）」；速度复用 §4.5 既有 `TALENT.effects.techSpeed`（麾下最高智力每 100 点研发天数 −20%，蜀 100 智 → 60 日），不新增系数；加成接入：`settleEconomy` 乘 `govMult = 1 + govStep×等级`（金粮产出），`military.js` 攻守两侧乘 `techWarMult`（每级 +5%），灭国势力冻结；`state.tech[fid]`（gov/war/govStart/warStart）随存档保留、旧档补默认从读档日起零级，**不升状态版本**。帮助层数值派生 `CFG.TECH`、配置编辑器新增 TECH 分区 7 条、侦察断言改「仅新增 techTick：结算链 12 步 / 10 钩」口径。`verify-wave6` 增至 99 项（分区 10 科技 22 项）；十二套全绿，对照表刷新至 1700 字段 25 分区，产物 508,548 chars。未提交。
 
 > - **实施记录 · 刀4 围城变数（2026-12-28，补 Wave 5.2 遗留①）**：`CFG.SIEGE` 新增 `supply / plague / night / commander` 四子块，military.js 落地四类围城变数——**粮道断绝**（`supplyCutOf`：守方邻节点城+关尽失才断，中立城不判粮，守军日损 +5%、民心日降 +3）、**疫病**（第 2 日起 15%、整轮一次，守军 −6% 民心 −6）、**夜袭**（第 2 日起 12%、守军 ≥3000 才出城，攻军 −5% 守军 −1%，战果条 `night` 分支）、**统将技能**（复用 `TALENT.skills` 不新增字段：守将「守御」守损 −35%/墙磨 −30%、领军「统略」攻损 −30%、「神算」疫病概率 ×0.6）。概率经 `MIL.setRng` 注入口可确定性复现；变数插在 `settleSiege` 内部民变判定之后，**结算链不加步、状态版本仍 v5**；`Military.siegeEnv` 单点判定供 `settleSiege` 与 `reliefOutlook` 同源（推演副本携带 `commanderId` 与双方 `generalId`，AI 解围不吃暗亏）；视图/侦察接线：信息卡 `· 断粮 / · 疫` 后缀、战果条夜袭、侦察快照 `cut/plague`、帮助层「围城变数」条目（数值派生 CFG）、配置编辑器 19 条中文名。`tools/verify-siege.js` 220 → **285 项**（§14–§18 五个新区段），旧区段因断粮/变数默认开启补了保粮道通的前置（§5/§11）与 `setRng` 压制（verify-wave5 同步补 stub，修掉「死守撑成相持后破城日数」的真随机抖动），`verify-talent` 一条源码断言随 per-army 改写更精确；十二套全绿，对照表刷新至 **1718 字段**，产物 **519,055 chars**。OPERATIONS 升 v1.29（§6.6 变数段 + §14 三条问答 + §16 收口）。
+
+> - **实施记录 · 装配层收敛（2026-12-28，Wave 5 遗留⑤）**：`js/main.js` 作为独立装配入口承接原 `prototype.js` 全部装配职责（`Clock` 11 钩注入、DOM 拖动/缩放/点选、HUD/信息卡/日志/toast、`settleEconomy`、`renderCard`、战况播报与存档胜负）；`js/prototype.js` 瘦身为 958 字符的 Wave 0 兼容门面，仅导出 `window.Prototype` 并复用 `Main.state`，对外 API（`boot`/`applyLoadedState`/`ensureWired`/`state`/`renderTopbar`/`saveNow`/`toastStat`/`setSelectHook` 等）逐项转调 `Main`，`view-ui.js` 与 `build-index.js` 引导零改动。`build-index.js` 按 `view-map → main → prototype → view-ui` 内联；六套 verify 脚本的装配层源码断言改指 `main.js`，`verify-wave6` 新增分区 11 拆层断言（`106 PASS`）；十一套全绿（1582 项），产物 **520,052 chars**。
 
 ---
 

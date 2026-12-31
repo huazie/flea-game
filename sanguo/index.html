@@ -1448,6 +1448,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           <div class="help-line"><b>激战表现</b> — 抵达开打当场在目标节点铺约 1.6 秒激战场：城头冲击帧、左右攻守对峙牌、上浮战果条（易主 / 夺关 / 开降 / 击退 / 民变 / 夜袭 / 进驻 + 双方兵力），占领瞬间再叠一圈新主色的易主脉冲并即时改旗色；打不下来时残部沿原路退回出发节点（约 2.6 秒的撤回虚线与残兵牌），玩家与 AI 的仗都同一套表现</div>
           <div class="help-line"><b>来攻预警</b> — 敌军将在 1 日内抵达且目标不是你的地盘时，该城/关右上角挂一枚攻方主色的「来攻」角标，同目标多路合并计数；同屏最多 6 处激战场，战报队列 4 条，超出折叠成「另有 N 处」</div>
           <div class="help-line"><b>侦察</b> — 点敌城/关时目标列表只列该城并默认选中，点己方城则列出全部非己方城池与关隘供挑选；花 300 金 + 1 政令探一座；新鲜 5 日内得精确或 ±15% 约略回报，超时转 ±35% 陈旧并隐藏设防与民心；军师智力 ≥ 90 必精确，精确回报另揭示在途来攻</div>
+          <div class="help-line"><b>AI 情报公平</b> — AI 攻城评分与设防威胁同样经 Scout.intelOf 取情报快照：己方节点实时，敌城按精确 / 约略 / 陈旧三档，不窥真实兵力；军情陈旧时亦按同一条侦察指令遣探马刷新（同耗 300 金 + 1 政令、同军师精度）</div>
           <div class="help-line"><b>科技</b> — 内政系每级金粮产出 +10%、军事系每级攻守战力 +5%（屯田制 / 盐铁专营 / 精练兵甲 / 强弩齐射）；研发自动推进，本级约 75 日，麾下最高智力每 100 点再快 20%，研成即入日志；三家各自研发，灭国即冻结，旧档从读档日起零级起步</div>
         </div>
       </div>
@@ -4497,11 +4498,12 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
    * 双方将领加成一并走同一条链路（攻方 = 出发城指挥，守方 = 目标城指挥），所以面板上看到的
    * 战力比与抵达当日结算、与 AI 驰援预判完全一致；mult 回传给面板标注「指挥战力 +x%」。
    * 目标城已在围时（同势力）再派兵只会合围，标记 merged=true，面板据此说明「与城下军合围」。
+   * intelTgt 可选：AI 公平化时传入 Scout.intelOf 派生的只读目标视图，公式与面板完全一致而不读真实敌城。
    */
-  function assaultOutlook(state, fromId, toId, troops, factionId) {
+  function assaultOutlook(state, fromId, toId, troops, factionId, intelTgt) {
     var st = state || GS.getState();
     var isPass = !!GD.passById(toId);
-    var tgt = isPass ? GS.passById(toId) : GS.cityById(toId);
+    var tgt = intelTgt || (isPass ? GS.passById(toId) : GS.cityById(toId));
     if (!tgt) return null;
     var src = GS.cityById(fromId) || GS.passById(fromId);
     var mult = atkMultOf(src && src.commanderId, st);
@@ -6164,6 +6166,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
  *   - 一切改状态动作走 Command.issue 与玩家同一校验（政令点/金粮/兵力下限），指令失败静默放弃本轮进冷却；
  *   - 日志写 state.log（scout 同法，上限 12 条），不碰 DOM；
  *   - 难度档（Wave 6 步骤②）：CFG.AI.levels[state.difficulty] 给冷却与激进度系数，缺省 normal 全 1 保基线；
+ *   - 侦察公平化（§3.16 遗留收口）：AI 决策评分前一律经 Scout.intelOf 取快照（己方城实时、敌城按情报时效），
+ *     复用精确/粗略/陈旧三档精度与同一条 Command.issue('scout') 刷新情报，不新增状态；
  *   - 本文件无 DOM 依赖，可在 Node 中 require 做逻辑校验。
  */
 (function (global) {
@@ -6174,8 +6178,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   var GS = global.GameState;
   var CMD = global.Command;
   var MIL = global.Military;
-  if (!CFG || !GD || !GS || !CMD || !MIL) {
-    throw new Error('game-config.js / game-data.js / game-state.js / command.js / systems/military.js must load first');
+  var SC = global.Scout;
+  if (!CFG || !GD || !GS || !CMD || !MIL || !SC) {
+    throw new Error('game-config.js / game-data.js / game-state.js / command.js / systems/military.js / systems/scout.js must load first');
   }
 
   // ---------- 评分权重（Wave 6 调参面：改这里，不进配置中心） ----------
@@ -6209,6 +6214,54 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     return meta ? meta.name : (id || '未知');
   }
   function nodeDyn(state, id) { return findIn(state.cities, id) || findIn(state.passes, id); }
+
+  // ---------- 侦察公平化（§3.16）：AI 只读情报快照，不读真实敌城 ----------
+  /** AI 情报唯一读口：己方节点实时精确、非己方按新鲜度落精确/粗略/陈旧三档 */
+  function intelOf(state, self, id) { return SC.intelOf(state, self.id, id); }
+
+  /** 把 intelOf 快照折成军事层 defenseOf 可用的只读目标视图（绝不引用实时敌方对象） */
+  function intelTarget(state, toId, it) {
+    var def = GD.cityById(toId);
+    var isPass = !!GD.passById(toId);
+    var pIdx = (CFG.TALENT.posts || []).indexOf('commander');
+    var cname = pIdx >= 0 && it.posts ? it.posts[pIdx] : null;
+    var commanderId = null;
+    if (cname) {
+      for (var i = 0; i < (state.generals || []).length; i++) {
+        if (state.generals[i].name === cname) { commanderId = state.generals[i].id; break; }
+      }
+    }
+    return {
+      id: toId, owner: it.owner, troops: it.troops,
+      // 己方城实时建筑；敌城只取静态初始建筑，不读实时营建状态
+      buildings: it.live ? ((GS.cityById(toId) || {}).buildings || []) : ((def && def.buildings) || []),
+      commanderId: commanderId,
+      defend: it.defend || null,
+      siege: it.siege || null
+    };
+  }
+
+  /** 与出兵面板同公式的战力预判，但目标取 intelOf 快照（三档精度同源，不另算一套） */
+  function outlookOfIntel(state, self, o, troops) {
+    var it = intelOf(state, self, o.toId);
+    if (!it) return null;
+    return {
+      intel: it,
+      out: MIL.assaultOutlook(state, o.fromId, o.toId, troops, self.id, intelTarget(state, o.toId, it))
+    };
+  }
+
+  /** AI 模拟侦察：与玩家同走 Command.issue('scout')，同扣政令点/金、同军师智力精度 */
+  function aiScout(state, self) {
+    var best = null, bestScore = -1;
+    MIL.attackOptions(state, self.id).forEach(function (o) {
+      var it = intelOf(state, self, o.toId);
+      if (!it || it.live || it.quality === 'exact') return;
+      var val = gainOf(state, o.toId) + (it.quality === 'stale' ? 20 : 0) - o.days;
+      if (val > bestScore) { bestScore = val; best = o; }
+    });
+    return best ? CMD.issue('scout', { targetId: best.toId }, self.id) : null;
+  }
 
   /** 邦交权重（diplomacy 缺省按中立 1 处理）：盟友 0、停战打折、交兵加权 */
   function dipW(state, self, ownerId) {
@@ -6297,8 +6350,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       // 出兵量 = 出发节点兵力与随行指挥带兵上限取小：超过上限的指令会被 march 直接拒绝，白耗一次决策
       var troops = Math.min(srcNode.troops, MIL.marchCapOf(state, o.fromId));
       if (troops < CFG.MILITARY.minTroops) return;
-      var out = MIL.assaultOutlook(state, o.fromId, toId, troops, self.id);
-      var s = scoreOption(state, self, o, troops, out);
+      var out = outlookOfIntel(state, self, o, troops);   // 决策评分只吃情报快照
+      var s = scoreOption(state, self, o, troops, out ? out.out : null);
       if (phase === '决战' && (GD.cityById(toId) || {}).big) s += W.gainBig;   // 决战偏好大城
       scored.push({ o: o, troops: troops, score: s });
     });
@@ -6326,10 +6379,12 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         var n = nodeDyn(state, nid);
         if (!n || n.owner === self.id) return;
         if (dipW(state, self, n.owner) <= 0) return;                // 盟友城不算威胁
-        threat += n.troops || 0;
+        var nit = intelOf(state, self, nid);                        // 邻境敌军按情报时效，不读真实兵力
+        threat += (nit ? nit.troops : 0) || 0;
       });
-      (state.armies || []).forEach(function (u) {
-        if (u.to === def.id && u.owner !== self.id && u.phase === 'march') threat += u.troops || 0;
+      var own = intelOf(state, self, def.id);                       // 己方城实时含在途来攻
+      ((own && own.incoming) || []).forEach(function (u) {
+        if (u.owner !== self.id) threat += u.troops || 0;
       });
       if (threat < W.defendThreat) return;
       def._threat = threat;                                         // 档位选择用（静态定义上的临时挂载）
@@ -6480,6 +6535,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         actDefend(state, self, mine, underSiege, threatened);
         return;
       }
+      aiScout(state, self);                         // 决策前按玩家同口径派遣探马刷新陈旧情报
       var phase = mine.length <= ai.phaseDecisiveMax ? '决战' : (mine.length <= ai.phaseExpandMax ? '扩张' : '发展');
       self.aiPhase = phase;
       if (phase === '发展') {
@@ -6543,6 +6599,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     W: W,                        // 评分权重（测试/调参读口，改值请改顶部常量）
     tick: tick,
     resetTimers: resetTimers,
+    intelOf: intelOf,            // 情报视角唯一读口（§3.16 公平化）
+    intelTarget: intelTarget,    // intelOf 快照 → 军事层只读目标视图
+    outlookOfIntel: outlookOfIntel, // 情报版战力预判（与出兵面板同公式）
+    aiScout: aiScout,            // 模拟侦察（同一条 Command.issue）
     scoreOption: scoreOption,    // 单项评分（verify-wave6 断言用）
     planAttack: planAttack,      // 加权选目标（断言：盟友出局、风险惩罚、决战放宽）
     threatsOf: threatsOf,        // 主动设防候选（断言：邻接敌军超线才触发）
@@ -7592,11 +7652,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 })(typeof window !== 'undefined' ? window : global);
 
 /**
- * 三国策略游戏 · 大地图控制器（Wave 0 兼容层）
+ * 三分天下 · 独立装配入口（Wave 6 收敛：由 prototype.js 迁入）
  * 依赖：pixel-art.js / pixel-anim.js / game-data.js / game-state.js / clock.js / view-map.js
- * 职责：只保留交互（拖动/缩放/点选）、DOM（HUD/卡片/日志/toast）、以及把系统挂载到 Clock。
- * 动态状态一律经 GameState；时钟经 Clock；绘制经 ViewMap。对外 state 兼容导出，避免破坏装配脚本。
- * 明确不做：武将/外交/科技（属后续 Wave）。内政操作（Wave 1）在 view-ui.js；行军结算（Wave 2）迁 systems/military.js，AI 出兵/征兵走 Command.issue；
+ * 职责：Clock 钩子注入、DOM 交互（拖动/缩放/点选）、HUD/信息卡/日志/toast、settleEconomy 与 renderCard、存档与胜负播报。
+ * 动态状态一律经 GameState；时钟经 Clock；绘制经 ViewMap。对外 Main.state 供 prototype.js 兼容门面代理。
+ * 明确不做：武将/外交/科技（属 systems/*）。内政操作（Wave 1）在 view-ui.js；行军结算（Wave 2）迁 systems/military.js，AI 出兵/征兵走 Command.issue；
  * Wave 4 起主菜单/结算界面在 view-ui.js，本层提供 boot 与 applyLoadedState 两个装配入口、胜负钩子与自动存档；
  * Wave 5.1 起本层还订阅 'battle'，把战况转成地图特效入队、旗帜换色与播报队列（时长与上限一律取 CFG.FX）。
  * Wave 6 起 AI 决策整体迁入 systems/ai.js（加权状态机：发展/扩张/决战/防守），本层只留 aiTick 钩子转发。
@@ -8453,9 +8513,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     setTimeout(drainToast, TOAST_HOLD_MS);
   }
 
-  global.Prototype = {
-    init: boot, boot: boot, applyLoadedState: applyLoadedState,
-    ensureWired: wire,
+  global.Main = {
+    boot: boot, applyLoadedState: applyLoadedState, ensureWired: wire,
     state: state, fitView: fitView, zoomBy: zoomBy, renderTopbar: renderTopbar,
     // 舞台旋转/翻转/视口收放后重算画布尺寸（resize 内部决定是否回到全图）
     relayout: function () { resize(); },
@@ -8467,6 +8526,41 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     // 只读快照：播报队列长度与被折叠条数（验证脚本据此断言防刷屏策略，不暴露写入口）
     toastStat: function () { return { queued: toastQueue.length, folded: toastFold, playing: toastPlaying }; },
     setSelectHook: function (fn) { selectHooks.push(fn); }
+  };
+})(typeof window !== 'undefined' ? window : global);
+
+/**
+ * 三国策略游戏 · Wave 0 兼容门面（装配已收敛至 main.js）
+ * 依赖：main.js（独立装配入口）
+ * 职责：仅保留 window.Prototype 历史门面与 state 兼容对象，全部转调 Main；
+ *       不再持有 Clock 钩子、DOM 装配、settleEconomy、renderCard 或播报队列。
+ * 动态状态一律经 GameState；时钟经 Clock；绘制经 ViewMap。
+ */
+(function (global) {
+  'use strict';
+
+  var Main = global.Main;
+  if (!Main) throw new Error('main.js must load first');
+
+  global.Prototype = {
+    init: Main.boot,
+    boot: Main.boot,
+    applyLoadedState: Main.applyLoadedState,
+    ensureWired: Main.ensureWired,
+    state: Main.state,
+    fitView: Main.fitView,
+    zoomBy: Main.zoomBy,
+    renderTopbar: Main.renderTopbar,
+    // 舞台旋转/翻转/视口收放后重算画布尺寸
+    relayout: Main.relayout,
+    placeCard: Main.placeCard,
+    // 供 UI 层在离开对局（返回主菜单）时按同一口径落盘
+    saveNow: Main.saveNow,
+    getGS: Main.getGS,
+    isOver: Main.isOver,
+    // 只读快照：播报队列长度与被折叠条数
+    toastStat: Main.toastStat,
+    setSelectHook: Main.setSelectHook
   };
 })(typeof window !== 'undefined' ? window : global);
 

@@ -740,11 +740,12 @@
    * 双方将领加成一并走同一条链路（攻方 = 出发城指挥，守方 = 目标城指挥），所以面板上看到的
    * 战力比与抵达当日结算、与 AI 驰援预判完全一致；mult 回传给面板标注「指挥战力 +x%」。
    * 目标城已在围时（同势力）再派兵只会合围，标记 merged=true，面板据此说明「与城下军合围」。
+   * intelTgt 可选：AI 公平化时传入 Scout.intelOf 派生的只读目标视图，公式与面板完全一致而不读真实敌城。
    */
-  function assaultOutlook(state, fromId, toId, troops, factionId) {
+  function assaultOutlook(state, fromId, toId, troops, factionId, intelTgt) {
     var st = state || GS.getState();
     var isPass = !!GD.passById(toId);
-    var tgt = isPass ? GS.passById(toId) : GS.cityById(toId);
+    var tgt = intelTgt || (isPass ? GS.passById(toId) : GS.cityById(toId));
     if (!tgt) return null;
     var src = GS.cityById(fromId) || GS.passById(fromId);
     var mult = atkMultOf(src && src.commanderId, st);
