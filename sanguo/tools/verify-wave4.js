@@ -160,6 +160,19 @@ ok('补 fog', !!back.fog && back.fog.enabled === false);
 eq('补 clock.accumulator', typeof back.clock.accumulator, 'number');
 ok('非法入参返回 null', GS.restoreState(null) === null && GS.restoreState({ clock: 1 }) === null);
 
+// 4b 旧档缺城回填（v1.31 中立襄平入图）：18 城旧档读入补建第 19 城（中立初始态，不入任何账本）
+var sold = JSON.parse(JSON.stringify(GS.createInitialState('wei')));
+sold.cities = sold.cities.filter(function (c) { return c.id !== 'liaodong'; });
+eq('测试前提：旧档 18 城', sold.cities.length, 18);
+var sback = GS.restoreState(sold);
+eq('读入后补齐为 19 城', sback.cities.length, CFG.CITY_DEFS.length);
+var sdb = sback.cities.filter(function (c) { return c.id === 'liaodong'; })[0];
+ok('补建城为中立初始态（owner=null / 驻军/粮 / 未围 / 无任职）',
+  sdb && sdb.owner === null && sdb.troops > 0 && sdb.food > 0 && sdb.siege === null &&
+  sdb.governorId === null && sdb.advisorId === null && sdb.commanderId === null);
+eq('补建城不入任何势力账本（三家金币不受影响）',
+  sback.factions.map(function (f) { return f.id + ':' + f.gold; }).join(','), sold.factions.map(function (f) { return f.id + ':' + f.gold; }).join(','));
+
 // ---------------------------------------------------------------- 5. 胜负判定
 section('5. Victory.evaluate：一统 / 覆灭 / 365 日限期');
 var V = CFG.VICTORY;

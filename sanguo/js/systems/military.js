@@ -397,11 +397,11 @@
     if (TL && TL.releaseCity) TL.releaseCity(tgt, GS.getState());
     // §3.7 归属分层第二刀：城破即让据该城的诸侯降附夺方（与登用是两条入口，故不经 Command）
     var joined = TL && TL.surrenderNobles ? TL.surrenderNobles(tgt, GS.getState()) : [];
-    var DP = global.Diplomacy;                           // Wave 3 子批③：夺他邦之城即邦交恶化，夺盟邦之城即背盟
-    if (DP && DP.onCapture) DP.onCapture(GS.getState(), u.owner, defOwner);
+    var DP = global.Diplomacy;                           // Wave 3 子批③：夺他邦之城即邦交恶化，夺盟邦之城即背盟（中立城无邦交，不触发）
+    if (defOwner && DP && DP.onCapture) DP.onCapture(GS.getState(), u.owner, defOwner);
     // 灭国清算（Wave 4 遗留 · 2026-12-31）：末城易主即对该势力一次性清算（残部溃散/全员在野/亡国之君可登用）
     var TLZ = global.Talent;
-    if (TLZ && TLZ.onFactionFall) {
+    if (defOwner && TLZ && TLZ.onFactionFall) {
       var stNow = GS.getState();
       var leftCities = 0;
       stNow.cities.forEach(function (c) { if (c.owner === defOwner) leftCities++; });

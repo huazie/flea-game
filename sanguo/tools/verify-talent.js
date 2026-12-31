@@ -103,11 +103,12 @@ eq('在任将不设 home（home 仅在野专用）', inServiceHome.length, 0);
 var wild = G.filter(function (g) { return g.faction === 'other'; });
 var badHome = wild.filter(function (g) { return g.home && !CFG.CITY_DEFS.some(function (c) { return c.id === g.home; }); });
 eq('在野将 home 为空或合法城池', badHome.map(function (g) { return g.id + ':' + g.home; }).join(','), '');
-// home 留空 = 其根据地（凉州·金城 / 辽东）不在 18 城图内，只作无固定滞留地的在野将
-var NO_HOME = ['hansui', 'gongsundu'];
+// home 留空 = 其根据地（凉州·金城）不在图上，只作无固定滞留地的在野将；
+// 公孙度自 v1.31 起据中立襄平，不再是无滞留地者
+var NO_HOME = ['hansui'];
 var homeNull = wild.filter(function (g) { return !g.home; }).map(function (g) { return g.id; });
 eq('无滞留地的在野将仅限图上无其根据地者', homeNull.slice().sort().join(','), NO_HOME.slice().sort().join(','));
-eq('在野将多数有滞留地（本城寻访优先的前提）', wild.length - homeNull.length, 6);
+eq('在野将多数有滞留地（本城寻访优先的前提）', wild.length - homeNull.length, 7);
 // 主公口径（§3.7 归属分层第一刀）：每家阵营的 kind='lord' 唯一那位由池派生成 TALENT.lords
 var campLord = G.filter(function (g) { return g.kind === 'lord' && g.faction !== 'other'; });
 eq('阵营 lord 恰为三家之主（孙策按猛将列，不与孙权并立）',
@@ -115,9 +116,9 @@ eq('阵营 lord 恰为三家之主（孙策按猛将列，不与孙权并立）'
 eq('三家 lords 派生齐备（无一位缺失即无双主/无主）',
   ['wei', 'shu', 'wu'].filter(function (id) { return !P.lords[id]; }).join(','), '');
 eq('lords 值与阵营 lord 一致', [P.lords.wei, P.lords.shu, P.lords.wu].join('/'), 'caocao/liubei/sunquan');
-eq('在野诸侯（lord 而无阵营）不算任何邦之主',
+eq('在野诸侯（lord 而无阵营）不算任何邦之主（含据中立襄平的公孙度）',
   wild.filter(function (g) { return g.kind === 'lord'; }).map(function (g) { return g.id; }).sort().join(','),
-  'liuzhang,zhanglu');
+  'gongsundu,liuzhang,zhanglu');
 var loyalBad = wild.filter(function (g) { return g.loyalty > R.freeLoyalty + 5; });
 eq('在野将忠诚 ≤ 投靠意愿基线（' + (R.freeLoyalty + 5) + '）', loyalBad.map(function (g) { return g.id; }).join(','), '');
 var serveLoyal = G.filter(function (g) { return g.faction !== 'other' && g.loyalty < 50; });
@@ -294,7 +295,7 @@ eq('魅力口径不受军师影响', TL.recruitCharm(GS.getState(), f3), 96);
 var topics = [];
 GS.on('general:changed', function (pl) { topics.push(pl.op); });
 TL.setRng(seqRng([0.999]));
-CMD.issue('talent', { generalId: 'gongsundu', cityId: 'xuchang' });
+CMD.issue('talent', { generalId: 'lubu', cityId: 'xuchang' });
 ok('登用事件发布 general:changed', topics.indexOf('refused') >= 0, topics.join(','));
 
 // ============ 5. 任命三职 ============
@@ -735,6 +736,7 @@ fresh('wei');
 var st13 = GS.getState(), f13 = GS.playerFaction();
 eq('tierOf 诸侯（张鲁据汉中）', TL.tierOf(TL.generalById('zhanglu')), 'noble');
 eq('tierOf 诸侯（刘璋据成都）', TL.tierOf(TL.generalById('liuzhang')), 'noble');
+eq('tierOf 诸侯（公孙度据中立襄平）', TL.tierOf(TL.generalById('gongsundu')), 'noble');
 eq('tierOf 贤才（在野文士）', TL.tierOf(TL.generalById('simahui')), 'sage');
 eq('tierOf 贤才（在野谋臣）', TL.tierOf(TL.generalById('xushu')), 'sage');
 eq('tierOf 群雄（在野武人）', TL.tierOf(TL.generalById('lubu')), 'warlord');
@@ -824,8 +826,9 @@ eq('放行来投按 joinLoyalty（非降附基线）', zlAfter.loyalty,
 eq('登用后转 serving 层', TL.tierOf(zlAfter), 'serving');
 eq('登用后不再算诸侯', TL.isNoble(zlAfter), false);
 
-// —— 死锁消除：每邦可及的在野数 = 在野总数 − 其根据地仍在敌手的诸侯数 ——
-[['shu', 8], ['wei', 6], ['wu', 6]].forEach(function (pair) {
+// —— 死锁消除：每邦可及的在野数 = 在野总数 − 其根据地不在本邦之手的诸侯数 ——
+// v1.31 起公孙度据中立襄平（谁都没占），三家视角都不可登用：蜀 8→7，魏/吴 6→5
+[['shu', 7], ['wei', 5], ['wu', 5]].forEach(function (pair) {
   fresh(pair[0]);
   var fst = GS.getState(), ff = GS.factionById(pair[0]);
   rich(ff);

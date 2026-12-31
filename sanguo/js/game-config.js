@@ -6,7 +6,7 @@
  *
  * 分区：
  *   WORLD      地图尺寸
- *   CITY_DEFS  18 城静态定义（坐标/归属/初始资源/建筑/邻接，按汉末地理分布）
+ *   CITY_DEFS  19 城静态定义（18 属三家 + 中立襄平；坐标/归属/初始资源/建筑/邻接，按汉末地理分布）
  *   PASS_DEFS  4 关隘静态定义（阳平关·濡须口·西陵为三方国境咽喉，虎牢关为中原要冲）
  *   TERRAIN    河道/山脉/森林控制点（地形确定性生成）
  *   FACTIONS   势力初始元数据（id/名/色板 key/玩家标记）
@@ -41,7 +41,7 @@
   // ---------- WORLD ----------
   var WORLD = { cols: 18, rows: 12, tilePx: 48 };
 
-  // ---------- CITY_DEFS（18 城，按汉末地理分布）----------
+  // ---------- CITY_DEFS（19 城 = 魏9/蜀4/吴5 + 中立襄平，按汉末地理分布）----------
   // 坐标口径：col 自西向东、row 自北向南，18×12 格即「关中—中原—河北 / 巴蜀—江汉—江东」三段。
   // 归属口径：魏据司隶·雍·豫·兖·徐·青·冀·并与荆州北部（襄阳），蜀据益州全境（汉中·蜀郡·巴郡·巴东），
   //          吴据南郡·江夏·豫章·丹杨·会稽（长江以南与江东）。三方边界由关隘/汉水走廊构成。
@@ -50,7 +50,7 @@
     // 魏 9 城（北方中原）
     { id: 'jinyang',   name: '晋阳', province: '并州', gx: 5,  gy: 1,  owner: 'wei', big: false, farm: '太原',   market: '祁县',   troops: 34000, food: 50000, gold: 22000, buildings: ['兵舍', '粮仓'],       neighbors: ['yecheng', 'changan'] },
     { id: 'yecheng',   name: '邺城', province: '冀州', gx: 10, gy: 2,  owner: 'wei', big: true,  farm: '魏郡',   market: '邯郸',   troops: 48000, food: 62000, gold: 33000, buildings: ['城墙', '兵舍'],       neighbors: ['jinyang', 'jinan', 'chenliu'] },
-    { id: 'jinan',     name: '济南', province: '青州', gx: 15, gy: 3,  owner: 'wei', big: false, farm: '历城',   market: '东平陵', troops: 30000, food: 48000, gold: 24000, buildings: ['市场', '农田'],       neighbors: ['yecheng', 'xiapi'] },
+    { id: 'jinan',     name: '济南', province: '青州', gx: 15, gy: 3,  owner: 'wei', big: false, farm: '历城',   market: '东平陵', troops: 30000, food: 48000, gold: 24000, buildings: ['市场', '农田'],       neighbors: ['yecheng', 'xiapi', 'liaodong'] },
     { id: 'changan',   name: '长安', province: '司隶', gx: 2,  gy: 4,  owner: 'wei', big: true,  farm: '京兆',   market: '冯翊',   troops: 50000, food: 66000, gold: 36000, buildings: ['城墙', '粮仓', '兵舍'], neighbors: ['luoyang', 'jinyang', 'yangping'] },
     { id: 'luoyang',   name: '洛阳', province: '司隶', gx: 6,  gy: 4,  owner: 'wei', big: true,  farm: '河南',   market: '河内',   troops: 58000, food: 71000, gold: 42000, buildings: ['城墙', '市场', '人才府'], neighbors: ['changan', 'hulao', 'xuchang'] },
     { id: 'chenliu',   name: '陈留', province: '兖州', gx: 9,  gy: 4,  owner: 'wei', big: false, farm: '开封',   market: '济阴',   troops: 36000, food: 52000, gold: 26000, buildings: ['市场', '粮仓'],       neighbors: ['hulao', 'yecheng', 'xuchang', 'xiapi'] },
@@ -67,7 +67,9 @@
     { id: 'jiangxia',  name: '江夏', province: '荆州', gx: 10, gy: 10, owner: 'wu',  big: false, farm: '鄂县',   market: '沙羡',   troops: 32000, food: 50000, gold: 22000, buildings: ['兵舍', '市场'],       neighbors: ['jiangling', 'chaisang'] },
     { id: 'chaisang',  name: '柴桑', province: '扬州', gx: 12, gy: 10, owner: 'wu',  big: false, farm: '彭泽',   market: '历陵',   troops: 28000, food: 46000, gold: 20000, buildings: ['农田', '市场'],       neighbors: ['jiangxia', 'jianye'] },
     { id: 'jianye',    name: '建业', province: '扬州', gx: 16, gy: 8,  owner: 'wu',  big: true,  farm: '秣陵',   market: '湖熟',   troops: 46000, food: 60000, gold: 34000, buildings: ['城墙', '市场', '人才府'], neighbors: ['ruxu', 'chaisang', 'kuaiji'] },
-    { id: 'kuaiji',    name: '会稽', province: '扬州', gx: 16, gy: 10, owner: 'wu',  big: false, farm: '山阴',   market: '永兴',   troops: 24000, food: 44000, gold: 22000, buildings: ['农田', '市场'],       neighbors: ['jianye'] }
+    { id: 'kuaiji',    name: '会稽', province: '扬州', gx: 16, gy: 10, owner: 'wu',  big: false, farm: '山阴',   market: '永兴',   troops: 24000, food: 44000, gold: 22000, buildings: ['农田', '市场'],       neighbors: ['jianye'] },
+    // 中立 1 城（辽东）：诸侯公孙度的根据地，开局无主——沿济南陆路一线可通，谁先取之谁得降附（诸侯中立城彻底方案）
+    { id: 'liaodong',  name: '襄平', province: '辽东', gx: 17, gy: 1,  owner: null,  big: false, farm: '辽东',   market: '新昌',   troops: 26000, food: 40000, gold: 16000, buildings: ['城墙'],               neighbors: ['jinan'] }
   ];
 
   // ---------- PASS_DEFS（4 关隘，按历史战场分布）----------
@@ -187,7 +189,8 @@
     { id: 'zhangzhao',  name: '张昭',   spriteKey: 'general',    faction: 'wu',  role: '文臣', kind: 'civil', weapon: '笏板',       force: 30, command: 45,  intelligence: 85, politics: 94, charm: 78, skill: '博学', loyalty: 86,  age: 45, compat: 'wu',  home: null },
     { id: 'lingtong',   name: '凌统',   spriteKey: 'general',    faction: 'wu',  role: '猛将', kind: 'war',   weapon: '双刀',       force: 85, command: 76,  intelligence: 45, politics: 38, charm: 64, skill: '武勇', loyalty: 88,  age: 25, compat: 'wu',  home: null },
     // 在野群雄 8（faction 'other' → factionId null；忠诚为投靠意愿基线，越低越易登用）
-    // home 是「滞留地」：取图上可寻访的城；凉州·金城与辽东不在 18 城图内，故 韩遂 / 公孙度 home 留空，
+    // home 是「滞留地」：取图上可寻访的城；凉州·金城不在 18+1 城图内，韩遂 home 仍留空（无固定滞留地），
+    // 公孙度自 v1.31 起据中立襄平（诸侯中立城彻底方案），其滞留地与根据地同为 襄平。
     //   界面只标「在野」，任何己方城皆可出使（不再享本城滞留优先）。
     // 吕布（198 殁）·张鲁·刘璋 的滞留地按史实标注，而该城在图上已归三家 —— 贤才走「敌城藏贤」的登用入口，
     //   诸侯（张鲁 据 汉中、刘璋 据 成都）则不得登用，改走「夺其根据地即举城降附」（§3.7 归属分层第二刀，
@@ -197,7 +200,7 @@
     { id: 'hansui',     name: '韩遂',   spriteKey: 'general',    faction: 'other', role: '群雄', kind: 'war',   weapon: '长枪',       force: 72, command: 80,  intelligence: 64, politics: 58, charm: 76, skill: '桀骜', loyalty: 40, age: 55, compat: null,   home: null },
     { id: 'zhanglu',    name: '张鲁',   spriteKey: 'general',    faction: 'other', role: '诸侯', kind: 'lord',  weapon: '如意',       force: 45, command: 55,  intelligence: 72, politics: 78, charm: 84, skill: '德望', loyalty: 42, age: 50, compat: 'wei',  home: 'hanzhong' },
     { id: 'liuzhang',   name: '刘璋',   spriteKey: 'general',    faction: 'other', role: '诸侯', kind: 'lord',  weapon: '佩剑',       force: 35, command: 48,  intelligence: 58, politics: 70, charm: 72, skill: '政通', loyalty: 45, age: 40, compat: 'shu',  home: 'chengdu' },
-    { id: 'gongsundu',  name: '公孙度', spriteKey: 'general',    faction: 'other', role: '群雄', kind: 'war',   weapon: '佩刀',       force: 78, command: 76,  intelligence: 60, politics: 56, charm: 58, skill: '桀骜', loyalty: 38, age: 55, compat: null,   home: null },
+    { id: 'gongsundu',  name: '公孙度', spriteKey: 'general',    faction: 'other', role: '诸侯', kind: 'lord',  weapon: '佩刀',       force: 78, command: 76,  intelligence: 60, politics: 56, charm: 58, skill: '桀骜', loyalty: 38, age: 55, compat: null,   home: 'liaodong' },
     { id: 'simahui',    name: '司马徽', spriteKey: 'general',    faction: 'other', role: '名士', kind: 'civil', weapon: '麈尾',       force: 30, command: 35,  intelligence: 92, politics: 82, charm: 90, skill: '识鉴', loyalty: 40, age: 60, compat: 'shu',  home: 'xiangyang' },
     { id: 'xushu',      name: '徐庶',   spriteKey: 'general',    faction: 'other', role: '谋臣', kind: 'civil', weapon: '佩剑',       force: 62, command: 74,  intelligence: 90, politics: 82, charm: 84, skill: '奇计', loyalty: 45, age: 35, compat: 'shu',  home: 'xuchang' }
   ];
@@ -212,9 +215,10 @@
   });
 
   // ---------- 诸侯派生（§3.7 归属分层第二刀）----------
-  // 在野池里 kind='lord' 者即「据城诸侯」（张鲁 据 汉中、刘璋 据 成都）：不得登用，夺其根据地则举城降附。
+  // 在野池里 kind='lord' 者即「据城诸侯」（张鲁 据 汉中、刘璋 据 成都、公孙度 据 中立襄平）：不得登用，夺其根据地则举城降附。
   // 只从武将池派生、绝不另写名单；id → 根据地城 id，home 缺失或图上无此城即落 null 由校验判负。
-  // 群雄（吕布 / 张燕 / 韩遂 / 公孙度，kind='war'）与贤才（司马徽 / 徐庶，kind='civil'）都不进此表。
+  // 群雄（吕布 / 张燕 / 韩遂，kind='war'）与贤才（司马徽 / 徐庶，kind='civil'）都不进此表；
+  // 公孙度自 v1.31 起改 kind='lord' 据中立襄平（诸侯中立城彻底方案：诸侯不必再寄身三家城池）。
   var NOBLES = {};
   GENERALS.forEach(function (g) {
     if (g.faction !== 'other' || g.kind !== 'lord') return;

@@ -400,7 +400,7 @@ var body = [
   '          <span class="help-swatch"><i class="help-sprite" data-sprite="bridge_wood"></i>桥（河上渡口，路从桥面过）</span>',
   '        </div>',
   '      </div>',
-  '      <p class="help-note">18×12 瓦片大陆 · 18 城 + 4 关隘 · 魏据北方中原、蜀守益州、吴有荆扬江东；每城 3 格辖区以连片色块呈现（透明度表示距城远近）。<br>',
+  '      <p class="help-note">18×12 瓦片大陆 · ' + global.GameConfig.CITY_DEFS.length + ' 城（含中立襄平） + ' + global.GameConfig.PASS_DEFS.length + ' 关隘 · 魏据北方中原、蜀守益州、吴有荆扬江东；每城 3 格辖区以连片色块呈现（透明度表示距城远近）。<br>',
   '        本作演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；<b>主菜单选势力与难度档开局、内政（税收/开发/建造/征兵）、出兵（调兵/攻城/占关）、防守设防、每 ' + XUN_DAYS + ' 日一旬的旬事件、霸业里程碑、武将登用与任命、外交邦交、侦察军情、内政系与军事系科技、自动存档与胜负判定已开放</b>。单文件自包含，无外部依赖。</p>',
   '    </div>',
   '  </div>',

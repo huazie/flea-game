@@ -56,7 +56,7 @@
     ctx.imageSmoothingEnabled = false;
     backdrop = makeBackdrop();
     riverPhase = new AN.Animator('river');
-    GD.CITY_DEFS.forEach(function (c) { flagAnims[c.id] = new AN.Animator('flag', c.owner); });
+    GD.CITY_DEFS.forEach(function (c) { flagAnims[c.id] = new AN.Animator('flag', c.owner || 'other'); });
   }
 
   function updateAnim(dt) {
@@ -361,10 +361,10 @@
           if (d < bestD) { bestD = d; best = c; }
         });
         if (best && bestD <= radius) {
-          var owner = GS_API.cityById(best.id).owner;   // 动态归属（抽离核心）
+          var owner = GS_API.cityById(best.id).owner;   // 动态归属（抽离核心；中立城回退群雄沙色，与关隘同口径）
           var a = 0.13 + (radius - bestD) * 0.09;
           var ox = gx * TILE, oy = gy * TILE;
-          ctx.fillStyle = PA.PALETTE[PA.FACTIONS[owner].main];
+          ctx.fillStyle = PA.PALETTE[(PA.FACTIONS[owner] || PA.FACTIONS.other).main];
           ctx.globalAlpha = a * 0.55;
           ctx.fillRect(ox, oy, TILE, TILE);
           ctx.globalAlpha = a;
@@ -393,20 +393,22 @@
   }
 
   function drawCityNode(c, GS) {
-    var owner = GS_API.cityById(c.id).owner;      // 动态归属（抽离核心）
+    var owner = GS_API.cityById(c.id).owner;      // 动态归属（抽离核心；中立城回退群雄沙色）
     var px = c.gx * TILE, py = c.gy * TILE;
     // 投影用硬边像素块，不用半透明模糊
     ctx.fillStyle = PA.PALETTE['0'];
     ctx.fillRect(px + 5, py + 40, TILE - 10, 3);
-    PA.draw(ctx, c.big ? 'city_large' : 'city_small', px, py, 3, owner);
+    PA.draw(ctx, c.big ? 'city_large' : 'city_small', px, py, 3, owner || 'other');
     flagAnims[c.id].draw(ctx, px + 30, py - 2, 1);
-    // 名牌：墨底 + 顶部金线 + 势力色条
+    // 名牌：墨底 + 顶部金线 + 势力色条（中立不画色条，与关隘同口径）
     ctx.fillStyle = PA.PALETTE['0'];
     ctx.fillRect(px + 6, py + 36, TILE - 12, 15);
     ctx.fillStyle = PA.PALETTE['d'];
     ctx.fillRect(px + 6, py + 36, TILE - 12, 2);
-    ctx.fillStyle = PA.PALETTE[PA.FACTIONS[owner].main];
-    ctx.fillRect(px + 8, py + 49, TILE - 16, 2);
+    if (owner && PA.FACTIONS[owner]) {
+      ctx.fillStyle = PA.PALETTE[PA.FACTIONS[owner].main];
+      ctx.fillRect(px + 8, py + 49, TILE - 16, 2);
+    }
     ctx.font = 'bold 11px "Courier New", monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 3; ctx.strokeStyle = PA.PALETTE['0'];
