@@ -585,7 +585,9 @@
     siegeMs: 1600,           // 单处激战场持续时长（impact 动画在其中循环重播）
     flashMs: 800,            // 城池/关隘易主的势力色脉冲时长
     floatMs: 1200,           // 战损飘字上浮时长
-    retreatMs: 2600,         // 击退后残部沿原路撤回出发节点的动画时长（须长于 siegeMs）
+    retreatMs: 2600,         // 击退回撤动画时长上限（多段长路也在这之内收尾；须长于 siegeMs）
+    retreatCellMs: 340,      // 回撤恒速（#58）：每一路网格的行进毫秒，时长 = 格数 × 此值再夹下限与上限
+    retreatMinMs: 1700,      // 回撤最短时长（#58）：相邻一格的短撤也走这么久不至闪没，且不早于激战场（siegeMs）收尾
     warnLeadDays: 1,         // 敌军 ETA 落在 N 个游戏日内 → 目标节点显示来攻预警
     maxConcurrent: 6,        // 同屏最多渲染的激战场数，超出只保留最新的
     toastQueueCap: 4         // 同一结算日多条战况的 toast 排队上限，超出折叠成「另有 N 处」

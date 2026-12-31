@@ -1445,7 +1445,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           <div class="help-line"><b>久围民疲</b> — 民心降到 45 以下，围城之下即生民变（守军逃散 8%、城墙再损 10%，每轮围城只生一次）；继续降到 32 以下且围军仍压得住，城内应开降、不战而得。所以重税或疫病之后被围，城会塌得更快。城下若同时有异势力围军（多家争同一城），彼此不容、每日额外互耗 3%/家</div>
           <div class="help-line"><b>围城表现</b> — 被围城池在地图上挂攻方主色的合围环与城侧营寨，右侧进度牌写「围 n/6」+ 围军合计 + 守军剩余条；信息卡同步「被围 第 n/N 日 · 攻方兵力」与民心标签（将生变 / 将开降），出兵面板按你填的兵数即时预判「可速克 / 围城相持 / 难以得手」。己方城被围时 AI 按同一套公式估援：算得出能压退才派够用的兵，压不退就就地设防拖住相持</div>
           <div class="help-line"><b>围城变数</b> — 相持并非只有磨兵一条线：被围城的邻境（城与关）尽失即<b>粮道断绝</b>，守军日损 +5、民心日降 +3；相持满 2 日起每日掷<b>疫病</b>（15%，每轮最多一次），爆发双方各折 6%、守方民心再降 6；满 2 日起守军尚有余力（≥ 3000 兵）可能<b>夜袭劫营</b>（12%），攻方额外折 5%。统将特技同样入局：守将<b>守御</b>减免守军日损 35% 与墙磨 30%，攻方领将<b>统略</b>减免攻损 30%、<b>神算</b>压低疫病与夜袭概率 40%</div>
-          <div class="help-line"><b>激战表现</b> — 抵达开打当场在目标节点铺约 1.6 秒激战场：城头冲击帧、左右攻守对峙牌、上浮战果条（易主 / 夺关 / 开降 / 击退 / 民变 / 夜袭 / 进驻 + 双方兵力），占领瞬间再叠一圈新主色的易主脉冲并即时改旗色；打不下来时残部沿原路退回出发节点（约 2.6 秒的撤回虚线与残兵牌），玩家与 AI 的仗都同一套表现</div>
+          <div class="help-line"><b>激战表现</b> — 抵达开打当场在目标节点铺约 1.6 秒激战场：城头冲击帧、左右攻守对峙牌、上浮战果条（易主 / 夺关 / 开降 / 击退 / 民变 / 夜袭 / 进驻 + 双方兵力），占领瞬间再叠一圈新主色的易主脉冲并即时改旗色；打不下来时残部沿原路退回出发节点（按路程恒速 1.7~2.6 秒的撤回虚线与残兵牌，多段行军途经各中间节点亮过境脉冲），玩家与 AI 的仗都同一套表现</div>
           <div class="help-line"><b>来攻预警</b> — 敌军将在 1 日内抵达且目标不是你的地盘时，该城/关右上角挂一枚攻方主色的「来攻」角标，同目标多路合并计数；另有<b>图谋预警</b>：诸侯出兵冷却到期前 1 日先露「图谋」（灰绿角标，不闪烁），到期兑现即转「来攻」、局势生变则自行撤下；同屏最多 6 处激战场，战报队列 4 条，超出折叠成「另有 N 处」</div>
           <div class="help-line"><b>侦察</b> — 点敌城/关时目标列表只列该城并默认选中，点己方城则列出全部非己方城池与关隘供挑选；花 300 金 + 1 政令探一座；新鲜 5 日内得精确或 ±15% 约略回报，超时转 ±35% 陈旧并隐藏设防与民心；军师智力 ≥ 90 必精确，精确回报另揭示在途来攻</div>
           <div class="help-line"><b>AI 情报公平</b> — AI 攻城评分与设防威胁同样经 Scout.intelOf 取情报快照：己方节点实时，敌城按精确 / 约略 / 陈旧三档，不窥真实兵力；军情陈旧时亦按同一条侦察指令遣探马刷新（同耗 300 金 + 1 政令、同军师精度）</div>
@@ -2157,7 +2157,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     siegeMs: 1600,           // 单处激战场持续时长（impact 动画在其中循环重播）
     flashMs: 800,            // 城池/关隘易主的势力色脉冲时长
     floatMs: 1200,           // 战损飘字上浮时长
-    retreatMs: 2600,         // 击退后残部沿原路撤回出发节点的动画时长（须长于 siegeMs）
+    retreatMs: 2600,         // 击退回撤动画时长上限（多段长路也在这之内收尾；须长于 siegeMs）
+    retreatCellMs: 340,      // 回撤恒速（#58）：每一路网格的行进毫秒，时长 = 格数 × 此值再夹下限与上限
+    retreatMinMs: 1700,      // 回撤最短时长（#58）：相邻一格的短撤也走这么久不至闪没，且不早于激战场（siegeMs）收尾
     warnLeadDays: 1,         // 敌军 ETA 落在 N 个游戏日内 → 目标节点显示来攻预警
     maxConcurrent: 6,        // 同屏最多渲染的激战场数，超出只保留最新的
     toastQueueCap: 4         // 同一结算日多条战况的 toast 排队上限，超出折叠成「另有 N 处」
@@ -7133,9 +7135,30 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     }
   }
 
-  /** 队列条目寿命：被击退的一路要看完整段回撤，其余按激战时长 */
+  /** 队列条目寿命：被击退的一路要看完整段回撤（#58 恒速时长，入队时已算好），其余按激战时长 */
   function fxLife(f) {
-    return (f.kind === 'repel' && f.fromId) ? FXC.retreatMs : FXC.siegeMs;
+    return (f.kind === 'repel' && f.fromId) ? (f.retLife || FXC.retreatMs) : FXC.siegeMs;
+  }
+
+  /**
+   * 回撤时长（#58 恒速·单点）：原路折线去重后的格数 × retreatCellMs，夹在 retreatMinMs~retreatMs 之间。
+   * 修复 Wave 5.1 遗留③：时长此前恒为 retreatMs——相邻一格的短撤只有约 48px 却同样爬 2.6s（观感弱），
+   * 多段长路反被压缩成残影；恒速后短撤保底可见、长路按同一速度走完不糊屏。
+   * 折线口径与 drawRetreat 完全同源（roadPath 方向不对称，倒序现算会走岔路）。
+   */
+  function retreatLife(path) {
+    var ids = (path && path.length > 1) ? path : null;
+    if (!ids) return FXC.retreatMs;
+    var n = 0, last = null;
+    for (var s = 0; s < ids.length - 1; s++) {
+      var pts = GD.roadPath(ids[s], ids[s + 1]);
+      for (var i = 0; i < pts.length; i++) {
+        var q = pts[i][0] + ',' + pts[i][1];
+        if (q === last) continue;
+        n++; last = q;
+      }
+    }
+    return Math.max(FXC.retreatMinMs, Math.min(FXC.retreatMs, n * FXC.retreatCellMs));
   }
 
   /** 战况入队：military.js 抵达结算广播 'battle' 时由装配层调用 */
@@ -7150,7 +7173,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       atk: info.atk, def: info.def || null, atkTroops: info.atkTroops || 0,
       defTroops: info.defTroops || 0, born: fxMs, anim: new AN.Animator('impact'),
       fromId: info.fromId || null, survivors: info.survivors || 0,
-      path: (info.path && info.path.length > 1) ? info.path.slice() : null
+      path: (info.path && info.path.length > 1) ? info.path.slice() : null,
+      retLife: (info.kind === 'repel' && info.fromId) ? retreatLife(info.path) : null   // #58 恒速时长入队即定
     };
     if (at >= 0) fxList[at] = fx; else fxList.push(fx);
     if (fxList.length > FXC.maxConcurrent) {
@@ -7624,6 +7648,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
    * 看上去像凭空蒸发。这里改用 battle 事件带的 fromId/path/survivors 在视图层补一段可见过程——
    * 残部沿**原行军路线正序折线**倒着退回出发节点，身后留一条渐隐尾迹，头部一枚势力旗 + 残兵数。
    * 折线口径与 drawMarchRoutes 完全同源（roadPath 方向不对称，倒序现算会走岔路）。
+   * #58 观感增强：时长改恒速（入队时按路程经 retreatLife 算好，条目自带 retLife），途经中间节点亮过境脉冲。
    */
   function drawRetreat(f, age) {
     var P = PA.PALETTE;
@@ -7639,8 +7664,30 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     }
     if (cells.length < 2) return;
     var endI = cells.length - 1;                        // 行军终点＝被击退处
-    var pos = endI * (1 - Math.min(1, age / FXC.retreatMs));
+    var life = f.retLife || FXC.retreatMs;              // #58 恒速时长（入队时按路程算好）
+    var pos = endI * (1 - Math.min(1, age / life));
     var atkMain = (PA.FACTIONS[f.atk] || {}).main || 'd';
+    // 多段行军重放（#58 遗留③后半）：残部倒退途经原行军路线上的每个中间节点（城/关）时，
+    // 该节点位亮一枚攻方主色的扩散框脉冲——无状态按头部位置渐明渐暗，路过即峰，多段撤军一眼读出「沿原路各站退回」
+    for (var m = 1; m < ids.length - 1; m++) {
+      var t = nodeTile(ids[m]);
+      if (!t) continue;
+      var wx = t.x + TILE / 2, wy = t.y + TILE / 2;
+      var bi = -1, bd = 1e9;
+      for (var ci = 0; ci < cells.length; ci++) {
+        var ddx = cells[ci][0] * TILE + TILE / 2 - wx, ddy = cells[ci][1] * TILE + TILE / 2 - wy;
+        var dist2 = ddx * ddx + ddy * ddy;
+        if (dist2 < bd) { bd = dist2; bi = ci; }
+      }
+      if (bi < 0) continue;
+      var glow = Math.max(0, 1 - Math.abs(pos - bi) / 1.4);   // 头部行至该节点 ±1.4 格内渐明渐暗
+      if (glow <= 0) continue;
+      var r = 5 + glow * 9;
+      ctx.globalAlpha = glow * 0.85;
+      ctx.strokeStyle = P[atkMain];
+      ctx.strokeRect(wx - r / 2, wy - r / 2, r, r);
+      ctx.globalAlpha = 1;
+    }
     // 尾迹：残部位置 → 战场，越靠近战场越淡（那段路已经被放弃）
     var span = Math.max(1, cells.length - 1 - pos);
     for (var j = Math.floor(pos) + 1; j < cells.length; j++) {
@@ -7659,7 +7706,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     var gx = cells[i0][0] + (cells[i1][0] - cells[i0][0]) * fr;
     var gy = cells[i0][1] + (cells[i1][1] - cells[i0][1]) * fr;
     var bx = Math.sign(cells[i1][0] - cells[i0][0]), by = Math.sign(cells[i1][1] - cells[i0][1]);
-    ctx.globalAlpha = age > FXC.retreatMs * 0.86 ? 0.5 : 1;   // 到点前收一下，不硬切
+    ctx.globalAlpha = age > life * 0.86 ? 0.5 : 1;   // 到点前收一下，不硬切
     drawArmyMarker(Math.round(gx * TILE + TILE / 2), Math.round(gy * TILE + TILE / 2),
       atkMain, abbrev(f.survivors), bx, by);
     ctx.globalAlpha = 1;
@@ -10677,7 +10724,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   D('FX.siegeMs', '激战场时长', '地图上单处交战特效持续多久。', { unit: '毫秒' });
   D('FX.flashMs', '易主脉冲时长', '城池或关隘易主时的势力色闪烁时长。', { unit: '毫秒' });
   D('FX.floatMs', '战损飘字时长', '战损数字上浮的时长。', { unit: '毫秒' });
-  D('FX.retreatMs', '撤退回程时长', '败军沿原路撤回的动画时长，须长于激战场时长。', { unit: '毫秒' });
+  D('FX.retreatMs', '撤退回程时长上限', '败军沿原路撤回的动画时长上限（多段长路按恒速夹到此值内），须长于激战场时长。', { unit: '毫秒' });
+  D('FX.retreatCellMs', '撤退恒速逐格', '回撤每走一路网格耗多少毫秒，时长 = 格数 × 此值再夹下限与上限（#58）。', { unit: '毫秒' });
+  D('FX.retreatMinMs', '撤退最短时长', '相邻一格的短撤也至少走这么久，且不早于激战场收尾（#58）。', { unit: '毫秒' });
   D('FX.warnLeadDays', '来攻预警提前', '敌军预计 N 个游戏日内到达时提前预警。', { unit: '日' });
   D('FX.maxConcurrent', '同屏激战上限', '同屏最多同时渲染几处激战场。', { unit: '处' });
   D('FX.toastQueueCap', '战报排队上限', '同一天的战报提示最多排队几条，超出折叠为「另有 N 处」。');

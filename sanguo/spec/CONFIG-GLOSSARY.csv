@@ -1678,64 +1678,66 @@
 1677,系统,战况表现,FX,即时生效,—,激战场时长,FX.siegeMs,FX.siegeMs,1600,地图上单处交战特效持续多久。
 1678,系统,战况表现,FX,即时生效,—,易主脉冲时长,FX.flashMs,FX.flashMs,800,城池或关隘易主时的势力色闪烁时长。
 1679,系统,战况表现,FX,即时生效,—,战损飘字时长,FX.floatMs,FX.floatMs,1200,战损数字上浮的时长。
-1680,系统,战况表现,FX,即时生效,—,撤退回程时长,FX.retreatMs,FX.retreatMs,2600,败军沿原路撤回的动画时长，须长于激战场时长。
-1681,系统,战况表现,FX,即时生效,—,来攻预警提前,FX.warnLeadDays,FX.warnLeadDays,1,敌军预计 N 个游戏日内到达时提前预警。
-1682,系统,战况表现,FX,即时生效,—,同屏激战上限,FX.maxConcurrent,FX.maxConcurrent,6,同屏最多同时渲染几处激战场。
-1683,系统,战况表现,FX,即时生效,—,战报排队上限,FX.toastQueueCap,FX.toastQueueCap,4,同一天的战报提示最多排队几条，超出折叠为「另有 N 处」。
-1684,系统,操作栏,OPS,即时生效,税收,指令编号,OPS.0.type,OPS.$.type,tax,操作栏指令的内部类型，请谨慎修改。
-1685,系统,操作栏,OPS,即时生效,税收,图标,OPS.0.sprite,OPS.$.sprite,tax,操作栏使用的像素图标名。
-1686,系统,操作栏,OPS,即时生效,税收,显示名称,OPS.0.label,OPS.$.label,税收,操作栏按钮上的文字。
-1687,系统,操作栏,OPS,即时生效,税收,是否开放,OPS.0.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
-1688,系统,操作栏,OPS,即时生效,开发,指令编号,OPS.1.type,OPS.$.type,develop,操作栏指令的内部类型，请谨慎修改。
-1689,系统,操作栏,OPS,即时生效,开发,图标,OPS.1.sprite,OPS.$.sprite,farm,操作栏使用的像素图标名。
-1690,系统,操作栏,OPS,即时生效,开发,显示名称,OPS.1.label,OPS.$.label,开发,操作栏按钮上的文字。
-1691,系统,操作栏,OPS,即时生效,开发,是否开放,OPS.1.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
-1692,系统,操作栏,OPS,即时生效,建造,指令编号,OPS.2.type,OPS.$.type,build,操作栏指令的内部类型，请谨慎修改。
-1693,系统,操作栏,OPS,即时生效,建造,图标,OPS.2.sprite,OPS.$.sprite,build,操作栏使用的像素图标名。
-1694,系统,操作栏,OPS,即时生效,建造,显示名称,OPS.2.label,OPS.$.label,建造,操作栏按钮上的文字。
-1695,系统,操作栏,OPS,即时生效,建造,是否开放,OPS.2.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
-1696,系统,操作栏,OPS,即时生效,征兵,指令编号,OPS.3.type,OPS.$.type,recruit,操作栏指令的内部类型，请谨慎修改。
-1697,系统,操作栏,OPS,即时生效,征兵,图标,OPS.3.sprite,OPS.$.sprite,recruit,操作栏使用的像素图标名。
-1698,系统,操作栏,OPS,即时生效,征兵,显示名称,OPS.3.label,OPS.$.label,征兵,操作栏按钮上的文字。
-1699,系统,操作栏,OPS,即时生效,征兵,是否开放,OPS.3.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
-1700,系统,操作栏,OPS,即时生效,出兵,指令编号,OPS.4.type,OPS.$.type,attack,操作栏指令的内部类型，请谨慎修改。
-1701,系统,操作栏,OPS,即时生效,出兵,图标,OPS.4.sprite,OPS.$.sprite,attack,操作栏使用的像素图标名。
-1702,系统,操作栏,OPS,即时生效,出兵,显示名称,OPS.4.label,OPS.$.label,出兵,操作栏按钮上的文字。
-1703,系统,操作栏,OPS,即时生效,出兵,是否开放,OPS.4.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
-1704,系统,操作栏,OPS,即时生效,防守,指令编号,OPS.5.type,OPS.$.type,defend,操作栏指令的内部类型，请谨慎修改。
-1705,系统,操作栏,OPS,即时生效,防守,图标,OPS.5.sprite,OPS.$.sprite,defend,操作栏使用的像素图标名。
-1706,系统,操作栏,OPS,即时生效,防守,显示名称,OPS.5.label,OPS.$.label,防守,操作栏按钮上的文字。
-1707,系统,操作栏,OPS,即时生效,防守,是否开放,OPS.5.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
-1708,系统,操作栏,OPS,即时生效,侦察,指令编号,OPS.6.type,OPS.$.type,scout,操作栏指令的内部类型，请谨慎修改。
-1709,系统,操作栏,OPS,即时生效,侦察,图标,OPS.6.sprite,OPS.$.sprite,scout,操作栏使用的像素图标名。
-1710,系统,操作栏,OPS,即时生效,侦察,显示名称,OPS.6.label,OPS.$.label,侦察,操作栏按钮上的文字。
-1711,系统,操作栏,OPS,即时生效,侦察,是否开放,OPS.6.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
-1712,系统,操作栏,OPS,即时生效,外交,指令编号,OPS.7.type,OPS.$.type,diplomacy,操作栏指令的内部类型，请谨慎修改。
-1713,系统,操作栏,OPS,即时生效,外交,图标,OPS.7.sprite,OPS.$.sprite,diplomacy,操作栏使用的像素图标名。
-1714,系统,操作栏,OPS,即时生效,外交,显示名称,OPS.7.label,OPS.$.label,外交,操作栏按钮上的文字。
-1715,系统,操作栏,OPS,即时生效,外交,是否开放,OPS.7.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
-1716,系统,操作栏,OPS,即时生效,招揽,指令编号,OPS.8.type,OPS.$.type,talent,操作栏指令的内部类型，请谨慎修改。
-1717,系统,操作栏,OPS,即时生效,招揽,图标,OPS.8.sprite,OPS.$.sprite,talent,操作栏使用的像素图标名。
-1718,系统,操作栏,OPS,即时生效,招揽,显示名称,OPS.8.label,OPS.$.label,招揽,操作栏按钮上的文字。
-1719,系统,操作栏,OPS,即时生效,招揽,是否开放,OPS.8.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
-1720,系统,存档,STORAGE,部分需刷新,—,存档键名,STORAGE.key,STORAGE.key,sanguo-save,浏览器本地存储使用的键名，改动后旧存档将读不到。
-1721,系统,存档,STORAGE,部分需刷新,—,自动存档间隔,STORAGE.saveEveryDays,STORAGE.saveEveryDays,30,每过多少游戏日自动存一次档。
-1722,系统,存档,STORAGE,部分需刷新,—,日志保留条数,STORAGE.saveLogCap,STORAGE.saveLogCap,12,存档中保留的战报日志条数。
-1723,其他,TECH,TECH,即时生效,—,科技研发基准天数,TECH.baseDays,TECH.baseDays,75,每级科技在无智力加速时的研发天数。
-1724,其他,TECH,TECH,即时生效,—,内政系每级加成,TECH.govStep,TECH.govStep,0.1,内政系每级提升的金/粮产出比例（0.10 = +10%）。
-1725,其他,TECH,TECH,即时生效,—,军事系每级加成,TECH.warStep,TECH.warStep,0.05,军事系每级提升的攻守战力比例（0.05 = +5%）。
-1726,其他,TECH,TECH,即时生效,—,内政系名称,TECH.branches.gov.name,TECH.branches.gov.name,内政系,内政系科技的分支名。
-1727,其他,TECH,TECH,即时生效,—,内政系各级名称,TECH.branches.gov.steps.0,TECH.branches.gov.steps.$,屯田制,内政系逐级科技名（屯田制 → 盐铁专营）。
-1728,其他,TECH,TECH,即时生效,—,内政系各级名称,TECH.branches.gov.steps.1,TECH.branches.gov.steps.$,盐铁专营,内政系逐级科技名（屯田制 → 盐铁专营）。
-1729,其他,TECH,TECH,即时生效,—,军事系名称,TECH.branches.war.name,TECH.branches.war.name,军事系,军事系科技的分支名。
-1730,其他,TECH,TECH,即时生效,—,军事系各级名称,TECH.branches.war.steps.0,TECH.branches.war.steps.$,精练兵甲,军事系逐级科技名（精练兵甲 → 强弩齐射）。
-1731,其他,TECH,TECH,即时生效,—,军事系各级名称,TECH.branches.war.steps.1,TECH.branches.war.steps.$,强弩齐射,军事系逐级科技名（精练兵甲 → 强弩齐射）。
-1732,其他,侦察,SCOUT,即时生效,—,侦察耗金,SCOUT.goldCost,SCOUT.goldCost,300,每次遣探马侦察一座敌城或关隘所耗金币。
-1733,其他,侦察,SCOUT,即时生效,—,情报新鲜天数,SCOUT.freshDays,SCOUT.freshDays,5,侦察回报在此天数内视为新鲜，超过则按陈旧区间展示。
-1734,其他,侦察,SCOUT,即时生效,—,粗略区间,SCOUT.roughPct,SCOUT.roughPct,0.15,侦察未得精确回报时，兵力显示的正负浮动比例（0.15 = ±15%）。
-1735,其他,侦察,SCOUT,即时生效,—,陈旧区间,SCOUT.stalePct,SCOUT.stalePct,0.35,情报陈旧或缺失时，兵力显示的正负浮动比例（0.35 = ±35%）。
-1736,其他,侦察,SCOUT,即时生效,—,精确基础概率,SCOUT.baseExact,SCOUT.baseExact,0.25,无军师智力加成时，侦察获得精确回报的基础概率（0.25 = 25%）。
-1737,其他,侦察,SCOUT,即时生效,—,智力精确加成,SCOUT.intBonus,SCOUT.intBonus,0.55,在任最高智力每 100 点带来的精确回报概率增量（0.55 = 55%）。
-1738,其他,侦察,SCOUT,即时生效,—,精确率下限,SCOUT.exactMin,SCOUT.exactMin,0.3,精确回报概率的最低夹取值。
-1739,其他,侦察,SCOUT,即时生效,—,精确率上限,SCOUT.exactMax,SCOUT.exactMax,0.95,精确回报概率的最高夹取值。
-1740,其他,侦察,SCOUT,即时生效,—,必精确智力,SCOUT.exactInt,SCOUT.exactInt,90,在任最高智力达到此值时，侦察必得精确回报。
+1680,系统,战况表现,FX,即时生效,—,撤退回程时长上限,FX.retreatMs,FX.retreatMs,2600,败军沿原路撤回的动画时长上限（多段长路按恒速夹到此值内），须长于激战场时长。
+1681,系统,战况表现,FX,即时生效,—,撤退恒速逐格,FX.retreatCellMs,FX.retreatCellMs,340,回撤每走一路网格耗多少毫秒，时长 = 格数 × 此值再夹下限与上限（#58）。
+1682,系统,战况表现,FX,即时生效,—,撤退最短时长,FX.retreatMinMs,FX.retreatMinMs,1700,相邻一格的短撤也至少走这么久，且不早于激战场收尾（#58）。
+1683,系统,战况表现,FX,即时生效,—,来攻预警提前,FX.warnLeadDays,FX.warnLeadDays,1,敌军预计 N 个游戏日内到达时提前预警。
+1684,系统,战况表现,FX,即时生效,—,同屏激战上限,FX.maxConcurrent,FX.maxConcurrent,6,同屏最多同时渲染几处激战场。
+1685,系统,战况表现,FX,即时生效,—,战报排队上限,FX.toastQueueCap,FX.toastQueueCap,4,同一天的战报提示最多排队几条，超出折叠为「另有 N 处」。
+1686,系统,操作栏,OPS,即时生效,税收,指令编号,OPS.0.type,OPS.$.type,tax,操作栏指令的内部类型，请谨慎修改。
+1687,系统,操作栏,OPS,即时生效,税收,图标,OPS.0.sprite,OPS.$.sprite,tax,操作栏使用的像素图标名。
+1688,系统,操作栏,OPS,即时生效,税收,显示名称,OPS.0.label,OPS.$.label,税收,操作栏按钮上的文字。
+1689,系统,操作栏,OPS,即时生效,税收,是否开放,OPS.0.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
+1690,系统,操作栏,OPS,即时生效,开发,指令编号,OPS.1.type,OPS.$.type,develop,操作栏指令的内部类型，请谨慎修改。
+1691,系统,操作栏,OPS,即时生效,开发,图标,OPS.1.sprite,OPS.$.sprite,farm,操作栏使用的像素图标名。
+1692,系统,操作栏,OPS,即时生效,开发,显示名称,OPS.1.label,OPS.$.label,开发,操作栏按钮上的文字。
+1693,系统,操作栏,OPS,即时生效,开发,是否开放,OPS.1.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
+1694,系统,操作栏,OPS,即时生效,建造,指令编号,OPS.2.type,OPS.$.type,build,操作栏指令的内部类型，请谨慎修改。
+1695,系统,操作栏,OPS,即时生效,建造,图标,OPS.2.sprite,OPS.$.sprite,build,操作栏使用的像素图标名。
+1696,系统,操作栏,OPS,即时生效,建造,显示名称,OPS.2.label,OPS.$.label,建造,操作栏按钮上的文字。
+1697,系统,操作栏,OPS,即时生效,建造,是否开放,OPS.2.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
+1698,系统,操作栏,OPS,即时生效,征兵,指令编号,OPS.3.type,OPS.$.type,recruit,操作栏指令的内部类型，请谨慎修改。
+1699,系统,操作栏,OPS,即时生效,征兵,图标,OPS.3.sprite,OPS.$.sprite,recruit,操作栏使用的像素图标名。
+1700,系统,操作栏,OPS,即时生效,征兵,显示名称,OPS.3.label,OPS.$.label,征兵,操作栏按钮上的文字。
+1701,系统,操作栏,OPS,即时生效,征兵,是否开放,OPS.3.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
+1702,系统,操作栏,OPS,即时生效,出兵,指令编号,OPS.4.type,OPS.$.type,attack,操作栏指令的内部类型，请谨慎修改。
+1703,系统,操作栏,OPS,即时生效,出兵,图标,OPS.4.sprite,OPS.$.sprite,attack,操作栏使用的像素图标名。
+1704,系统,操作栏,OPS,即时生效,出兵,显示名称,OPS.4.label,OPS.$.label,出兵,操作栏按钮上的文字。
+1705,系统,操作栏,OPS,即时生效,出兵,是否开放,OPS.4.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
+1706,系统,操作栏,OPS,即时生效,防守,指令编号,OPS.5.type,OPS.$.type,defend,操作栏指令的内部类型，请谨慎修改。
+1707,系统,操作栏,OPS,即时生效,防守,图标,OPS.5.sprite,OPS.$.sprite,defend,操作栏使用的像素图标名。
+1708,系统,操作栏,OPS,即时生效,防守,显示名称,OPS.5.label,OPS.$.label,防守,操作栏按钮上的文字。
+1709,系统,操作栏,OPS,即时生效,防守,是否开放,OPS.5.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
+1710,系统,操作栏,OPS,即时生效,侦察,指令编号,OPS.6.type,OPS.$.type,scout,操作栏指令的内部类型，请谨慎修改。
+1711,系统,操作栏,OPS,即时生效,侦察,图标,OPS.6.sprite,OPS.$.sprite,scout,操作栏使用的像素图标名。
+1712,系统,操作栏,OPS,即时生效,侦察,显示名称,OPS.6.label,OPS.$.label,侦察,操作栏按钮上的文字。
+1713,系统,操作栏,OPS,即时生效,侦察,是否开放,OPS.6.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
+1714,系统,操作栏,OPS,即时生效,外交,指令编号,OPS.7.type,OPS.$.type,diplomacy,操作栏指令的内部类型，请谨慎修改。
+1715,系统,操作栏,OPS,即时生效,外交,图标,OPS.7.sprite,OPS.$.sprite,diplomacy,操作栏使用的像素图标名。
+1716,系统,操作栏,OPS,即时生效,外交,显示名称,OPS.7.label,OPS.$.label,外交,操作栏按钮上的文字。
+1717,系统,操作栏,OPS,即时生效,外交,是否开放,OPS.7.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
+1718,系统,操作栏,OPS,即时生效,招揽,指令编号,OPS.8.type,OPS.$.type,talent,操作栏指令的内部类型，请谨慎修改。
+1719,系统,操作栏,OPS,即时生效,招揽,图标,OPS.8.sprite,OPS.$.sprite,talent,操作栏使用的像素图标名。
+1720,系统,操作栏,OPS,即时生效,招揽,显示名称,OPS.8.label,OPS.$.label,招揽,操作栏按钮上的文字。
+1721,系统,操作栏,OPS,即时生效,招揽,是否开放,OPS.8.enable,OPS.$.enable,开启,关闭后按钮置灰不可点。
+1722,系统,存档,STORAGE,部分需刷新,—,存档键名,STORAGE.key,STORAGE.key,sanguo-save,浏览器本地存储使用的键名，改动后旧存档将读不到。
+1723,系统,存档,STORAGE,部分需刷新,—,自动存档间隔,STORAGE.saveEveryDays,STORAGE.saveEveryDays,30,每过多少游戏日自动存一次档。
+1724,系统,存档,STORAGE,部分需刷新,—,日志保留条数,STORAGE.saveLogCap,STORAGE.saveLogCap,12,存档中保留的战报日志条数。
+1725,其他,TECH,TECH,即时生效,—,科技研发基准天数,TECH.baseDays,TECH.baseDays,75,每级科技在无智力加速时的研发天数。
+1726,其他,TECH,TECH,即时生效,—,内政系每级加成,TECH.govStep,TECH.govStep,0.1,内政系每级提升的金/粮产出比例（0.10 = +10%）。
+1727,其他,TECH,TECH,即时生效,—,军事系每级加成,TECH.warStep,TECH.warStep,0.05,军事系每级提升的攻守战力比例（0.05 = +5%）。
+1728,其他,TECH,TECH,即时生效,—,内政系名称,TECH.branches.gov.name,TECH.branches.gov.name,内政系,内政系科技的分支名。
+1729,其他,TECH,TECH,即时生效,—,内政系各级名称,TECH.branches.gov.steps.0,TECH.branches.gov.steps.$,屯田制,内政系逐级科技名（屯田制 → 盐铁专营）。
+1730,其他,TECH,TECH,即时生效,—,内政系各级名称,TECH.branches.gov.steps.1,TECH.branches.gov.steps.$,盐铁专营,内政系逐级科技名（屯田制 → 盐铁专营）。
+1731,其他,TECH,TECH,即时生效,—,军事系名称,TECH.branches.war.name,TECH.branches.war.name,军事系,军事系科技的分支名。
+1732,其他,TECH,TECH,即时生效,—,军事系各级名称,TECH.branches.war.steps.0,TECH.branches.war.steps.$,精练兵甲,军事系逐级科技名（精练兵甲 → 强弩齐射）。
+1733,其他,TECH,TECH,即时生效,—,军事系各级名称,TECH.branches.war.steps.1,TECH.branches.war.steps.$,强弩齐射,军事系逐级科技名（精练兵甲 → 强弩齐射）。
+1734,其他,侦察,SCOUT,即时生效,—,侦察耗金,SCOUT.goldCost,SCOUT.goldCost,300,每次遣探马侦察一座敌城或关隘所耗金币。
+1735,其他,侦察,SCOUT,即时生效,—,情报新鲜天数,SCOUT.freshDays,SCOUT.freshDays,5,侦察回报在此天数内视为新鲜，超过则按陈旧区间展示。
+1736,其他,侦察,SCOUT,即时生效,—,粗略区间,SCOUT.roughPct,SCOUT.roughPct,0.15,侦察未得精确回报时，兵力显示的正负浮动比例（0.15 = ±15%）。
+1737,其他,侦察,SCOUT,即时生效,—,陈旧区间,SCOUT.stalePct,SCOUT.stalePct,0.35,情报陈旧或缺失时，兵力显示的正负浮动比例（0.35 = ±35%）。
+1738,其他,侦察,SCOUT,即时生效,—,精确基础概率,SCOUT.baseExact,SCOUT.baseExact,0.25,无军师智力加成时，侦察获得精确回报的基础概率（0.25 = 25%）。
+1739,其他,侦察,SCOUT,即时生效,—,智力精确加成,SCOUT.intBonus,SCOUT.intBonus,0.55,在任最高智力每 100 点带来的精确回报概率增量（0.55 = 55%）。
+1740,其他,侦察,SCOUT,即时生效,—,精确率下限,SCOUT.exactMin,SCOUT.exactMin,0.3,精确回报概率的最低夹取值。
+1741,其他,侦察,SCOUT,即时生效,—,精确率上限,SCOUT.exactMax,SCOUT.exactMax,0.95,精确回报概率的最高夹取值。
+1742,其他,侦察,SCOUT,即时生效,—,必精确智力,SCOUT.exactInt,SCOUT.exactInt,90,在任最高智力达到此值时，侦察必得精确回报。
