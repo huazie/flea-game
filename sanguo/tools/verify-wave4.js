@@ -160,6 +160,19 @@ ok('补 fog', !!back.fog && back.fog.enabled === false);
 eq('补 clock.accumulator', typeof back.clock.accumulator, 'number');
 ok('非法入参返回 null', GS.restoreState(null) === null && GS.restoreState({ clock: 1 }) === null);
 
+// 4b 旧档缺城回填（v1.31 中立襄平入图）：18 城旧档读入补建第 19 城（中立初始态，不入任何账本）
+var sold = JSON.parse(JSON.stringify(GS.createInitialState('wei')));
+sold.cities = sold.cities.filter(function (c) { return c.id !== 'liaodong'; });
+eq('测试前提：旧档 18 城', sold.cities.length, 18);
+var sback = GS.restoreState(sold);
+eq('读入后补齐为 19 城', sback.cities.length, CFG.CITY_DEFS.length);
+var sdb = sback.cities.filter(function (c) { return c.id === 'liaodong'; })[0];
+ok('补建城为中立初始态（owner=null / 驻军/粮 / 未围 / 无任职）',
+  sdb && sdb.owner === null && sdb.troops > 0 && sdb.food > 0 && sdb.siege === null &&
+  sdb.governorId === null && sdb.advisorId === null && sdb.commanderId === null);
+eq('补建城不入任何势力账本（三家金币不受影响）',
+  sback.factions.map(function (f) { return f.id + ':' + f.gold; }).join(','), sold.factions.map(function (f) { return f.id + ':' + f.gold; }).join(','));
+
 // ---------------------------------------------------------------- 5. 胜负判定
 section('5. Victory.evaluate：一统 / 覆灭 / 365 日限期');
 var V = CFG.VICTORY;
@@ -226,10 +239,77 @@ sz.clock.day = 9999;
 eq('dayLimit=0 → 不做限期判定', Victory.evaluate(sz).status, 'playing');
 V.dayLimit = oldLimit;
 
+// 5h 并列居首 → 次级指标链（Wave 4 遗留③：兵力→金→粮，2026-12-31）
+section('5h. 限期并列居首：CFG.VICTORY.tiebreak 次级指标链');
+eq('指标链默认 兵力→金→粮', V.tiebreak.join(','), 'troops,gold,food');
+ok('指标中文名齐备', V.tiebreak.every(function (k) { return V.tiebreakNames[k]; }), JSON.stringify(V.tiebreakNames));
+function seg(st, owner, from, to) {
+  st.cities.forEach(function (c, i) { if (i >= from && i < to) c.owner = owner; });
+}
+function fac(st, id) {
+  var arr = st.factions.filter(function (f) { return f.id === id; });
+  return arr[0];
+}
+/* 5h-1 兵力定胜负：wei/shu 各 9 城并列，shu 驻军更厚 → 玩家落败 */
+var st1 = GS.createInitialState('wei');
+st1.clock.day = V.dayLimit;
+seg(st1, 'wei', 0, 9); seg(st1, 'shu', 9, 18);
+st1.cities.forEach(function (c) { c.troops = c.owner === 'shu' ? 200 : 100; });
+var r1 = Victory.evaluate(st1);
+eq('并列且 AI 兵力更厚 → defeat', r1.status, 'defeat');
+eq('  reason=daylimit', r1.reason, 'daylimit');
+ok('  文案写明按兵力分胜负与胜者', /并列/.test(r1.text) && /按兵力分胜负/.test(r1.text) && /蜀 胜出/.test(r1.text), r1.text);
+/* 5h-2 玩家兵力更厚 → 胜 */
+var st2 = GS.createInitialState('wei');
+st2.clock.day = V.dayLimit;
+seg(st2, 'wei', 0, 9); seg(st2, 'shu', 9, 18);
+st2.cities.forEach(function (c) { c.troops = c.owner === 'wei' ? 300 : 100; });
+var r2 = Victory.evaluate(st2);
+eq('并列且玩家兵力更厚 → victory', r2.status, 'victory');
+ok('  文案写明玩家胜出', /按兵力分胜负/.test(r2.text) && /魏 胜出/.test(r2.text), r2.text);
+/* 5h-3 兵力也并列 → 金 定胜负 */
+var st3 = GS.createInitialState('wei');
+st3.clock.day = V.dayLimit;
+seg(st3, 'wei', 0, 9); seg(st3, 'shu', 9, 18);
+st3.cities.forEach(function (c) { c.troops = 150; });
+fac(st3, 'wei').gold = 100; fac(st3, 'shu').gold = 5000;
+var jt3 = Victory.judgeTiebreak(st3, [fac(st3, 'wei'), fac(st3, 'shu')]);
+eq('兵力并列时落到金', jt3.level, '金');
+eq('  金多者胜出', jt3.winner.id, 'shu');
+var r3 = Victory.evaluate(st3);
+eq('  全链判定 → defeat', r3.status, 'defeat');
+ok('  文案写明按金分胜负', /按金分胜负/.test(r3.text) && /蜀 胜出/.test(r3.text), r3.text);
+/* 5h-4 三项全并列 → 判玩家落败（保守口径） */
+var st4 = GS.createInitialState('wei');
+st4.clock.day = V.dayLimit;
+seg(st4, 'wei', 0, 9); seg(st4, 'shu', 9, 18);
+st4.cities.forEach(function (c) { c.troops = 150; });
+fac(st4, 'wei').gold = fac(st4, 'shu').gold = 2000;
+fac(st4, 'wei').food = fac(st4, 'shu').food = 3000;
+var jt4 = Victory.judgeTiebreak(st4, [fac(st4, 'wei'), fac(st4, 'shu')]);
+eq('全并列无胜者', jt4.winner, null);
+var r4 = Victory.evaluate(st4);
+eq('全并列 → defeat', r4.status, 'defeat');
+ok('  文案写明各项不分', /各项不分/.test(r4.text), r4.text);
+/* 5h-5 metricOf 口径：驻军+布防+在途军团同计 */
+var st5 = GS.createInitialState('wei');
+st5.cities.forEach(function (c) { c.troops = 0; c.sentries = 0; });
+st5.armies.length = 0;
+seg(st5, 'wei', 0, 2); st5.cities[0].troops = 100; st5.cities[0].sentries = 40;
+st5.cities[1].troops = 60;
+st5.armies.push({ owner: 'wei', troops: 55, from: 'a', to: 'b', eta: 1, phase: 'march' });
+eq('metricOf.troops=驻军+布防+在途', Victory.metricOf(st5, fac(st5, 'wei'), 'troops'), 255);
+/* 5h-6 帮助层与 Victory 同源（源码断言 + 产物内联） */
+var fio = require('fs'), pth = require('path');
+var biSrc = fio.readFileSync(pth.join(__dirname, 'build-index.js'), 'utf8');
+ok('build-index 帮助文案派生 VICTORY.tiebreak', /VICTORY\.tiebreak\.map/.test(biSrc) && /VICT_TIEBREAK/.test(biSrc));
+var prodSrc = fio.readFileSync(pth.join(__dirname, '..', 'index.html'), 'utf8');
+ok('产物帮助行含次级指标链文案', prodSrc.indexOf('并列居首依次比兵力→金→粮') >= 0);
+
 // ---------------------------------------------------------------- 6. 开局节奏（防回退）
 section('6. 开局即流动 / AI 行动面（2026-12-14 体感修订）');
 var fs = require('fs');
-var protoSrc = fs.readFileSync(require('path').join(__dirname, '..', 'js', 'prototype.js'), 'utf8');
+var mainSrc = fs.readFileSync(require('path').join(__dirname, '..', 'js', 'main.js'), 'utf8');
 var aiSrc = fs.readFileSync(require('path').join(__dirname, '..', 'js', 'systems', 'ai.js'), 'utf8');
 eq('开局不暂停：STARTING.paused', CFG.STARTING.paused, false);
 eq('开局速度 1×', CFG.STARTING.speed, 1);
@@ -241,9 +321,9 @@ ok('AI 无硬编码势力名单（选谁玩家其余两家自动行动）', CFG.
 ok('AI.tick 遍历 state.factions（Wave 6 起 aiTick 抽入 systems/ai.js）',
   /function\s+tick\(state\)[\s\S]{0,400}state\.factions\.forEach/.test(aiSrc));
 ok('AI.tick 按 isPlayer 跳过玩家', /function\s+tick\(state\)[\s\S]{0,400}if\s*\(\s*self\.isPlayer\s*\)\s*return/.test(aiSrc));
-ok('prototype 只留 aiTickHook 转调（AI 决策不再住 prototype）',
-  /function\s+aiTickHook\(\)\s*\{\s*AI\.tick\(GS_STATE\)/.test(protoSrc));
-eq('prototype.js 不再引用 ai.factions', /ai\.factions/.test(protoSrc), false);
+ok('main 只留 aiTickHook 转调（AI 决策不再住装配层）',
+  /function\s+aiTickHook\(\)\s*\{\s*AI\.tick\(GS_STATE\)/.test(mainSrc));
+eq('main.js 不再引用 ai.factions', /ai\.factions/.test(mainSrc), false);
 
 // ---------------------------------------------------------------- 7. 势力旗与图例挂载（防空白方框回退）
 section('7. 结算旗帜 / 帮助图例挂载（像素帧同源）');
@@ -268,12 +348,12 @@ ok('.rs-flag 有确定盒尺寸且像素硬边', /\.rs-flag canvas\s*\{[^}]*widt
 
 // ---------------------------------------------------------------- 8. 信息卡点空白关闭（2026-12-27 #45）
 section('8. 信息卡点空白处默认关闭（点空白轻点收卡）');
-ok('空白轻点清选区并回占位提示', /else if \(view\.selected\) \{[^\n]*\n\s*view\.selected = null;\s*renderCard\(\);/.test(protoSrc));
-ok('清选区联动 selectHooks 收起派生面板', /selectHooks\.forEach\(function \(fn\) \{ fn\(null\); \}\)/.test(protoSrc));
-ok('仅在非拖动轻点时触发（drag.moved 守卫在前）', /if \(drag && !drag\.moved\) \{[\s\S]{0,900}fn\(null\);/.test(protoSrc));
-ok('无选区时空点不做多余渲染', /else if \(view\.selected\)/.test(protoSrc));
-ok('命中节点仍走开卡分支（node 分支在前）', /if \(node\) \{\s*view\.selected = node; renderCard\(\);/.test(protoSrc));
-ok('空白轻点收起整个悬浮面板（与右上角 × 同口径）', /fn\(null\);[\s\S]{0,200}cardWrap\.classList\.remove\('open'\)/.test(protoSrc));
+ok('空白轻点清选区并回占位提示', /else if \(view\.selected\) \{[^\n]*\n\s*view\.selected = null;\s*renderCard\(\);/.test(mainSrc));
+ok('清选区联动 selectHooks 收起派生面板', /selectHooks\.forEach\(function \(fn\) \{ fn\(null\); \}\)/.test(mainSrc));
+ok('仅在非拖动轻点时触发（drag.moved 守卫在前）', /if \(drag && !drag\.moved\) \{[\s\S]{0,900}fn\(null\);/.test(mainSrc));
+ok('无选区时空点不做多余渲染', /else if \(view\.selected\)/.test(mainSrc));
+ok('命中节点仍走开卡分支（node 分支在前）', /if \(node\) \{\s*view\.selected = node; renderCard\(\);/.test(mainSrc));
+ok('空白轻点收起整个悬浮面板（与右上角 × 同口径）', /fn\(null\);[\s\S]{0,200}cardWrap\.classList\.remove\('open'\)/.test(mainSrc));
 ok('initFloat 开卡只响应非空选区（null 不再把面板钉住）', /setSelectHook\(function\(n\)\{if\(n\)open\(\);\}\)/.test(helpSrc));
 
 // ---------------------------------------------------------------- 汇总

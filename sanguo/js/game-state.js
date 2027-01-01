@@ -76,34 +76,38 @@
     });
   }
 
+  function cityFromDef(c) {
+    return {
+      id: c.id,
+      owner: c.owner,                       // 迁移自 CITY_DEFS[].owner（中立城为 null）
+      population: 0,                        // 后续系统填充
+      commerce: 0,
+      agriculture: 0,
+      morale: CFG.STARTING.morale,
+      troops: c.troops,
+      food: c.food,
+      defense: (c.buildings || []).indexOf('城墙') >= 0 ? 1 : 0,
+      buildings: migrateBuildings(c.buildings),
+      governorId: null,
+      // Wave 3 人才三职：太守 governorId 沿用（魅力→征兵、政治→产出），军师/指挥为新增两职（未任命即 null，数值与 Wave 2 基线一致）
+      advisorId: null, commanderId: null,
+      // Wave 5 防守指令：until=姿态到期游戏日（0=未设防）、bonus=守军战力加成、sentries=已投入布防兵力
+      defend: { until: 0, bonus: 0, sentries: 0 },
+      // Wave 5 旬事件效果：产出系数临时修正 [{ kind, factor, until, label }]，随每日结算过期清理
+      mods: [],
+      // Wave 5.2 围城相持：null = 未被围；被围时 { since: 起始游戏日, wallLeft: 城墙加成剩余比 }
+      // （攻方兵力与归属一律从 state.armies 里 phase='siege' 的部队派生，不在此冗余记录）
+      siege: null
+    };
+  }
+
   function buildCities(factions) {
     var byId = {};
     factions.forEach(function (f) { byId[f.id] = f; });
     return GD.CITY_DEFS.map(function (c) {
-      // 旧 CITY_DEFS[].gold 汇总到所属势力账本
+      // 旧 CITY_DEFS[].gold 汇总到所属势力账本（中立城无主，不计入任何账本）
       if (byId[c.owner]) byId[c.owner].gold += c.gold;
-      return {
-        id: c.id,
-        owner: c.owner,                       // 迁移自 CITY_DEFS[].owner
-        population: 0,                        // 后续系统填充
-        commerce: 0,
-        agriculture: 0,
-        morale: CFG.STARTING.morale,
-        troops: c.troops,
-        food: c.food,
-        defense: (c.buildings || []).indexOf('城墙') >= 0 ? 1 : 0,
-        buildings: migrateBuildings(c.buildings),
-        governorId: null,
-        // Wave 3 人才三职：太守 governorId 沿用（魅力→征兵、政治→产出），军师/指挥为新增两职（未任命即 null，数值与 Wave 2 基线一致）
-        advisorId: null, commanderId: null,
-        // Wave 5 防守指令：until=姿态到期游戏日（0=未设防）、bonus=守军战力加成、sentries=已投入布防兵力
-        defend: { until: 0, bonus: 0, sentries: 0 },
-        // Wave 5 旬事件效果：产出系数临时修正 [{ kind, factor, until, label }]，随每日结算过期清理
-        mods: [],
-        // Wave 5.2 围城相持：null = 未被围；被围时 { since: 起始游戏日, wallLeft: 城墙加成剩余比 }
-        // （攻方兵力与归属一律从 state.armies 里 phase='siege' 的部队派生，不在此冗余记录）
-        siege: null
-      };
+      return cityFromDef(c);
     });
   }
 
@@ -227,10 +231,22 @@
     state.factions.forEach(function (f) {
       if (!f.relations) f.relations = {};
       if (!f.truces) f.truces = {};
+      if (f.eliminatedDay === undefined) f.eliminatedDay = null;   // 灭国清算（Wave 4 遗留）：旧档补「存续」
+      if (f.aiIntent === undefined) f.aiIntent = null;             // #57 意图广播：旧档补「无定计」
       state.factions.forEach(function (o) {
         if (o.id !== f.id && f.relations[o.id] === undefined) f.relations[o.id] = initRelation(f.id, o.id);
       });
     });
+
+    // v1.31 中立襄平入图（19 城）：旧档（18 城）缺城按 CITY_DEFS 初始态补建，
+    // 保证路网完整与「一统 = 占全图城」判定不被旧档卡死（缺城补中立初始态，不入任何势力账本）
+    (function backfillCities() {
+      var have = {};
+      state.cities.forEach(function (c) { have[c.id] = 1; });
+      CFG.CITY_DEFS.forEach(function (def) {
+        if (!have[def.id]) state.cities.push(cityFromDef(def));
+      });
+    })();
 
     if (typeof state.clock.accumulator !== 'number') state.clock.accumulator = 0;
     return state;

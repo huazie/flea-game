@@ -397,8 +397,16 @@
     if (TL && TL.releaseCity) TL.releaseCity(tgt, GS.getState());
     // §3.7 归属分层第二刀：城破即让据该城的诸侯降附夺方（与登用是两条入口，故不经 Command）
     var joined = TL && TL.surrenderNobles ? TL.surrenderNobles(tgt, GS.getState()) : [];
-    var DP = global.Diplomacy;                           // Wave 3 子批③：夺他邦之城即邦交恶化，夺盟邦之城即背盟
-    if (DP && DP.onCapture) DP.onCapture(GS.getState(), u.owner, defOwner);
+    var DP = global.Diplomacy;                           // Wave 3 子批③：夺他邦之城即邦交恶化，夺盟邦之城即背盟（中立城无邦交，不触发）
+    if (defOwner && DP && DP.onCapture) DP.onCapture(GS.getState(), u.owner, defOwner);
+    // 灭国清算（Wave 4 遗留 · 2026-12-31）：末城易主即对该势力一次性清算（残部溃散/全员在野/亡国之君可登用）
+    var TLZ = global.Talent;
+    if (defOwner && TLZ && TLZ.onFactionFall) {
+      var stNow = GS.getState();
+      var leftCities = 0;
+      stNow.cities.forEach(function (c) { if (c.owner === defOwner) leftCities++; });
+      if (!leftCities) TLZ.onFactionFall(stNow, defOwner);
+    }
     src.troops += Math.round(u.troops * PARAMS.winSurvivorPct);
     GS.emit('city:changed', { id: tgt.id, from: oldF, to: u.owner });
     emitBattle({ nodeId: tgt.id, nodeKind: 'city', atk: u.owner, def: defOwner, kind: 'capture',
@@ -740,11 +748,12 @@
    * 双方将领加成一并走同一条链路（攻方 = 出发城指挥，守方 = 目标城指挥），所以面板上看到的
    * 战力比与抵达当日结算、与 AI 驰援预判完全一致；mult 回传给面板标注「指挥战力 +x%」。
    * 目标城已在围时（同势力）再派兵只会合围，标记 merged=true，面板据此说明「与城下军合围」。
+   * intelTgt 可选：AI 公平化时传入 Scout.intelOf 派生的只读目标视图，公式与面板完全一致而不读真实敌城。
    */
-  function assaultOutlook(state, fromId, toId, troops, factionId) {
+  function assaultOutlook(state, fromId, toId, troops, factionId, intelTgt) {
     var st = state || GS.getState();
     var isPass = !!GD.passById(toId);
-    var tgt = isPass ? GS.passById(toId) : GS.cityById(toId);
+    var tgt = intelTgt || (isPass ? GS.passById(toId) : GS.cityById(toId));
     if (!tgt) return null;
     var src = GS.cityById(fromId) || GS.passById(fromId);
     var mult = atkMultOf(src && src.commanderId, st);

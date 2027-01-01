@@ -59,7 +59,7 @@ var allBattle = [];
 section('1. CFG.FX 配置分区（时长与上限全部配置化）');
 var FX = CFG.FX;
 ok('FX 分区存在', !!FX && typeof FX === 'object');
-var FX_KEYS = ['siegeMs', 'flashMs', 'floatMs', 'retreatMs', 'warnLeadDays', 'maxConcurrent', 'toastQueueCap'];
+var FX_KEYS = ['siegeMs', 'flashMs', 'floatMs', 'retreatMs', 'retreatCellMs', 'retreatMinMs', 'warnLeadDays', 'maxConcurrent', 'toastQueueCap'];
 FX_KEYS.forEach(function (k) {
   ok('FX.' + k + ' 为正数', typeof FX[k] === 'number' && FX[k] > 0, String(FX[k]));
 });
@@ -67,6 +67,10 @@ ok('FX 全为整数（视图计时不用小数毫秒）', FX_KEYS.every(function
 ok('易主脉冲短于激战场（脉冲先收、战场后散）', FX.flashMs < FX.siegeMs, FX.flashMs + ' < ' + FX.siegeMs);
 ok('战损飘字不长于激战场（飘字不拖进下一场）', FX.floatMs <= FX.siegeMs, FX.floatMs + ' <= ' + FX.siegeMs);
 ok('残部回撤长于激战场（交锋先收尾，退兵走完再散）', FX.retreatMs > FX.siegeMs, FX.retreatMs + ' > ' + FX.siegeMs);
+ok('回撤最短时长不早于激战场收尾且短于上限（#58 恒速夹取语义）',
+  FX.retreatMinMs >= FX.siegeMs && FX.retreatMinMs < FX.retreatMs, FX.retreatMinMs + ' ∈ (' + FX.siegeMs + ',' + FX.retreatMs + ')');
+ok('回撤恒速逐格毫秒使典型相邻短撤落在下限（一格 < retreatMinMs）',
+  FX.retreatCellMs * 2 <= FX.retreatMinMs, FX.retreatCellMs + '×2 ≤ ' + FX.retreatMinMs);
 ok('来攻预警提前量 ≥ 1 日（快马可见）', FX.warnLeadDays >= 1, String(FX.warnLeadDays));
 ok('同屏激战场上限 1~8（防全线开战糊屏）', FX.maxConcurrent >= 1 && FX.maxConcurrent <= 8, String(FX.maxConcurrent));
 ok('播报队列上限 ≥ 1', FX.toastQueueCap >= 1, String(FX.toastQueueCap));
@@ -230,6 +234,11 @@ ok('产物含订阅 battle 的装配层', html.indexOf("GS.on('battle', onBattle
 ok('产物含旗帜换色同步调用', html.indexOf('ViewMap.syncFlagFaction') >= 0);
 ok('产物含播报队列', html.indexOf('pushToast') >= 0 && html.indexOf('drainToast') >= 0);
 ok('产物含残部回撤绘制', html.indexOf('drawRetreat') >= 0 && html.indexOf('FXC.retreatMs') >= 0);
+ok('产物含恒速回撤时长单点（格数夹取，#58）', html.indexOf('function retreatLife') >= 0 &&
+  /Math\.max\(FXC\.retreatMinMs, Math\.min\(FXC\.retreatMs,/.test(html) &&
+  html.indexOf('retLife') >= 0);
+ok('产物含多段行军过境脉冲（途经中间节点，#58）', /多段行军重放/.test(html) &&
+  /nodeTile\(ids\[m\]\)/.test(html) && /glow/.test(html));
 ok('产物中行军部队与残部共用同一枚兵牌画法', html.indexOf('drawArmyMarker') >= 0);
 
 console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  ' + pass + ' 通过 / ' + fail + ' 失败');

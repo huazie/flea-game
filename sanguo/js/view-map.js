@@ -56,7 +56,7 @@
     ctx.imageSmoothingEnabled = false;
     backdrop = makeBackdrop();
     riverPhase = new AN.Animator('river');
-    GD.CITY_DEFS.forEach(function (c) { flagAnims[c.id] = new AN.Animator('flag', c.owner); });
+    GD.CITY_DEFS.forEach(function (c) { flagAnims[c.id] = new AN.Animator('flag', c.owner || 'other'); });
   }
 
   function updateAnim(dt) {
@@ -72,9 +72,30 @@
     }
   }
 
-  /** 队列条目寿命：被击退的一路要看完整段回撤，其余按激战时长 */
+  /** 队列条目寿命：被击退的一路要看完整段回撤（#58 恒速时长，入队时已算好），其余按激战时长 */
   function fxLife(f) {
-    return (f.kind === 'repel' && f.fromId) ? FXC.retreatMs : FXC.siegeMs;
+    return (f.kind === 'repel' && f.fromId) ? (f.retLife || FXC.retreatMs) : FXC.siegeMs;
+  }
+
+  /**
+   * 回撤时长（#58 恒速·单点）：原路折线去重后的格数 × retreatCellMs，夹在 retreatMinMs~retreatMs 之间。
+   * 修复 Wave 5.1 遗留③：时长此前恒为 retreatMs——相邻一格的短撤只有约 48px 却同样爬 2.6s（观感弱），
+   * 多段长路反被压缩成残影；恒速后短撤保底可见、长路按同一速度走完不糊屏。
+   * 折线口径与 drawRetreat 完全同源（roadPath 方向不对称，倒序现算会走岔路）。
+   */
+  function retreatLife(path) {
+    var ids = (path && path.length > 1) ? path : null;
+    if (!ids) return FXC.retreatMs;
+    var n = 0, last = null;
+    for (var s = 0; s < ids.length - 1; s++) {
+      var pts = GD.roadPath(ids[s], ids[s + 1]);
+      for (var i = 0; i < pts.length; i++) {
+        var q = pts[i][0] + ',' + pts[i][1];
+        if (q === last) continue;
+        n++; last = q;
+      }
+    }
+    return Math.max(FXC.retreatMinMs, Math.min(FXC.retreatMs, n * FXC.retreatCellMs));
   }
 
   /** 战况入队：military.js 抵达结算广播 'battle' 时由装配层调用 */
@@ -89,7 +110,8 @@
       atk: info.atk, def: info.def || null, atkTroops: info.atkTroops || 0,
       defTroops: info.defTroops || 0, born: fxMs, anim: new AN.Animator('impact'),
       fromId: info.fromId || null, survivors: info.survivors || 0,
-      path: (info.path && info.path.length > 1) ? info.path.slice() : null
+      path: (info.path && info.path.length > 1) ? info.path.slice() : null,
+      retLife: (info.kind === 'repel' && info.fromId) ? retreatLife(info.path) : null   // #58 恒速时长入队即定
     };
     if (at >= 0) fxList[at] = fx; else fxList.push(fx);
     if (fxList.length > FXC.maxConcurrent) {
@@ -361,10 +383,10 @@
           if (d < bestD) { bestD = d; best = c; }
         });
         if (best && bestD <= radius) {
-          var owner = GS_API.cityById(best.id).owner;   // 动态归属（抽离核心）
+          var owner = GS_API.cityById(best.id).owner;   // 动态归属（抽离核心；中立城回退群雄沙色，与关隘同口径）
           var a = 0.13 + (radius - bestD) * 0.09;
           var ox = gx * TILE, oy = gy * TILE;
-          ctx.fillStyle = PA.PALETTE[PA.FACTIONS[owner].main];
+          ctx.fillStyle = PA.PALETTE[(PA.FACTIONS[owner] || PA.FACTIONS.other).main];
           ctx.globalAlpha = a * 0.55;
           ctx.fillRect(ox, oy, TILE, TILE);
           ctx.globalAlpha = a;
@@ -393,20 +415,22 @@
   }
 
   function drawCityNode(c, GS) {
-    var owner = GS_API.cityById(c.id).owner;      // 动态归属（抽离核心）
+    var owner = GS_API.cityById(c.id).owner;      // 动态归属（抽离核心；中立城回退群雄沙色）
     var px = c.gx * TILE, py = c.gy * TILE;
     // 投影用硬边像素块，不用半透明模糊
     ctx.fillStyle = PA.PALETTE['0'];
     ctx.fillRect(px + 5, py + 40, TILE - 10, 3);
-    PA.draw(ctx, c.big ? 'city_large' : 'city_small', px, py, 3, owner);
+    PA.draw(ctx, c.big ? 'city_large' : 'city_small', px, py, 3, owner || 'other');
     flagAnims[c.id].draw(ctx, px + 30, py - 2, 1);
-    // 名牌：墨底 + 顶部金线 + 势力色条
+    // 名牌：墨底 + 顶部金线 + 势力色条（中立不画色条，与关隘同口径）
     ctx.fillStyle = PA.PALETTE['0'];
     ctx.fillRect(px + 6, py + 36, TILE - 12, 15);
     ctx.fillStyle = PA.PALETTE['d'];
     ctx.fillRect(px + 6, py + 36, TILE - 12, 2);
-    ctx.fillStyle = PA.PALETTE[PA.FACTIONS[owner].main];
-    ctx.fillRect(px + 8, py + 49, TILE - 16, 2);
+    if (owner && PA.FACTIONS[owner]) {
+      ctx.fillStyle = PA.PALETTE[PA.FACTIONS[owner].main];
+      ctx.fillRect(px + 8, py + 49, TILE - 16, 2);
+    }
     ctx.font = 'bold 11px "Courier New", monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 3; ctx.strokeStyle = PA.PALETTE['0'];
@@ -561,6 +585,7 @@
    * 看上去像凭空蒸发。这里改用 battle 事件带的 fromId/path/survivors 在视图层补一段可见过程——
    * 残部沿**原行军路线正序折线**倒着退回出发节点，身后留一条渐隐尾迹，头部一枚势力旗 + 残兵数。
    * 折线口径与 drawMarchRoutes 完全同源（roadPath 方向不对称，倒序现算会走岔路）。
+   * #58 观感增强：时长改恒速（入队时按路程经 retreatLife 算好，条目自带 retLife），途经中间节点亮过境脉冲。
    */
   function drawRetreat(f, age) {
     var P = PA.PALETTE;
@@ -576,8 +601,30 @@
     }
     if (cells.length < 2) return;
     var endI = cells.length - 1;                        // 行军终点＝被击退处
-    var pos = endI * (1 - Math.min(1, age / FXC.retreatMs));
+    var life = f.retLife || FXC.retreatMs;              // #58 恒速时长（入队时按路程算好）
+    var pos = endI * (1 - Math.min(1, age / life));
     var atkMain = (PA.FACTIONS[f.atk] || {}).main || 'd';
+    // 多段行军重放（#58 遗留③后半）：残部倒退途经原行军路线上的每个中间节点（城/关）时，
+    // 该节点位亮一枚攻方主色的扩散框脉冲——无状态按头部位置渐明渐暗，路过即峰，多段撤军一眼读出「沿原路各站退回」
+    for (var m = 1; m < ids.length - 1; m++) {
+      var t = nodeTile(ids[m]);
+      if (!t) continue;
+      var wx = t.x + TILE / 2, wy = t.y + TILE / 2;
+      var bi = -1, bd = 1e9;
+      for (var ci = 0; ci < cells.length; ci++) {
+        var ddx = cells[ci][0] * TILE + TILE / 2 - wx, ddy = cells[ci][1] * TILE + TILE / 2 - wy;
+        var dist2 = ddx * ddx + ddy * ddy;
+        if (dist2 < bd) { bd = dist2; bi = ci; }
+      }
+      if (bi < 0) continue;
+      var glow = Math.max(0, 1 - Math.abs(pos - bi) / 1.4);   // 头部行至该节点 ±1.4 格内渐明渐暗
+      if (glow <= 0) continue;
+      var r = 5 + glow * 9;
+      ctx.globalAlpha = glow * 0.85;
+      ctx.strokeStyle = P[atkMain];
+      ctx.strokeRect(wx - r / 2, wy - r / 2, r, r);
+      ctx.globalAlpha = 1;
+    }
     // 尾迹：残部位置 → 战场，越靠近战场越淡（那段路已经被放弃）
     var span = Math.max(1, cells.length - 1 - pos);
     for (var j = Math.floor(pos) + 1; j < cells.length; j++) {
@@ -596,7 +643,7 @@
     var gx = cells[i0][0] + (cells[i1][0] - cells[i0][0]) * fr;
     var gy = cells[i0][1] + (cells[i1][1] - cells[i0][1]) * fr;
     var bx = Math.sign(cells[i1][0] - cells[i0][0]), by = Math.sign(cells[i1][1] - cells[i0][1]);
-    ctx.globalAlpha = age > FXC.retreatMs * 0.86 ? 0.5 : 1;   // 到点前收一下，不硬切
+    ctx.globalAlpha = age > life * 0.86 ? 0.5 : 1;   // 到点前收一下，不硬切
     drawArmyMarker(Math.round(gx * TILE + TILE / 2), Math.round(gy * TILE + TILE / 2),
       atkMain, abbrev(f.survivors), bx, by);
     ctx.globalAlpha = 1;
@@ -606,6 +653,9 @@
    * 来攻预警：ETA 落在 FX.warnLeadDays 之内的敌军，在目标节点右上角挂一枚攻方主色的「来攻」角标。
    * 完全从 GS.armies 的 eta/accumulator 派生（与行军插值同源），不新增任何状态字段；
    * 同目标多路并成一条并标倍数，免得三城围攻时角标糊成一团。
+   * #57 意图广播：AI 出兵冷却到期前 intentLeadDays 日先「定计」（ai.js prePlanIntent 写 factions[].aiIntent），
+   * 同点位提前挂灰绿「图谋」角标（不闪烁，与橙色闪烁的「来攻」区分）；同一目标已挂「来攻」则不再重复；
+   * 攻方已灭国或目标已入其手则意图作废不画。
    */
   function drawApproachWarn(GS) {
     var P = PA.PALETTE;
@@ -619,13 +669,21 @@
       var s = seen[u.to];
       if (s) s.n++; else seen[u.to] = { n: 1, atk: u.owner };
     });
+    (GS.factions || []).forEach(function (f) {
+      if (f.isPlayer || f.eliminatedDay != null) return;
+      var it = f.aiIntent;
+      if (!it || !it.toId || seen[it.toId]) return;
+      var dyn = GS_API.cityById(it.toId) || (GS_API.passById ? GS_API.passById(it.toId) : null);
+      if (!dyn || dyn.owner === f.id) return;         // 目标已入己手 → 定计作废
+      seen[it.toId] = { n: 1, atk: f.id, intent: true };
+    });
     Object.keys(seen).forEach(function (id) {
       var t = nodeTile(id);
       if (!t) return;
       var s = seen[id];
       var main = (PA.FACTIONS[s.atk] || {}).main || 'd';
       var bx = t.x + TILE - 30, by = t.y - 10;
-      var blink = Math.floor(fxMs / 420) % 2;          // 硬边闪烁（换色不用 alpha），保持像素风
+      var blink = s.intent ? 0 : Math.floor(fxMs / 420) % 2;   // 意图角标稳定不闪，与来攻的硬边闪烁区分
       ctx.fillStyle = P['0'];
       ctx.fillRect(bx - 1, by - 1, 32 + 1, 15);
       ctx.fillStyle = P[main];
@@ -634,8 +692,8 @@
       ctx.fillRect(bx, by + 2, 30, 11);
       ctx.font = 'bold 9px "Courier New", monospace';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = P['8'];                          // 橙 = 敌情
-      var txt = s.n > 1 ? '来攻×' + s.n : '来攻';
+      ctx.fillStyle = s.intent ? P['3'] : P['8'];      // 橙 = 敌情（来攻）；灰绿 = 传闻（图谋）
+      var txt = s.intent ? '图谋' : (s.n > 1 ? '来攻×' + s.n : '来攻');
       ctx.fillText(txt, bx + 15, by + 8);
     });
   }

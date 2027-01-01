@@ -224,13 +224,13 @@ ok('产物内联 scout.js 且顺序在 command 后、view-ui 前',
   build.indexOf('global.Scout =') < build.indexOf('global.ViewUI ='));
 var wire = readSrc('tools/build-index.js');
 ok('build-index 登记 jsScout 并内联', /var jsScout\s*= read\('js\/systems\/scout\.js'\)/.test(wire) && wire.indexOf('+ jsScout +') > 0);
-ok('prototype 开局与读档调用 initialIntel', (readSrc('js/prototype.js').match(/Scout\.initialIntel/g) || []).length >= 2);
+ok('main 装配开局与读档调用 initialIntel', (readSrc('js/main.js').match(/Scout\.initialIntel/g) || []).length >= 2);
 var settleBody = readSrc('js/clock.js').split('function settleDay()')[1].split('function frame(')[0];
 ok('情报过期不新增每日结算步骤（Wave 6 仅新增 techTick：结算链 12 步 / 10 钩）', (settleBody.match(/if \(hooks\./g) || []).length === 10 && /if \(hooks\.techTick\) hooks\.techTick\(s\)/.test(settleBody));
 
 // ---------------------------------------------------------------- 8. 界面与帮助层同源
 section('8. 界面、信息卡与帮助层接线');
-var uiSrc = readSrc('js/view-ui.js'), protoSrc = readSrc('js/prototype.js'), cssSrc = readSrc('css/prototype.css');
+var uiSrc = readSrc('js/view-ui.js'), mainSrc = readSrc('js/main.js'), cssSrc = readSrc('css/prototype.css');
 ok('操作栏侦察为势力级入口', /op\.type === 'diplomacy' \|\| op\.type === 'scout'\) isPlayer = true/.test(uiSrc));
 ok('侦察目标按当前选中节点收敛（敌城单列 / 己方城全表）',
   /var focus = sel && sel\.owner !== playerId\(\) \? SC\.intelOf\(s, f\.id, sel\.id\) : null;/.test(uiSrc) &&
@@ -242,8 +242,8 @@ ok('锁定目标点击不切换，换城与回主菜单清侦察视图态',
   /attackSrc = null; scoutTarget = null;\n    closeMenu\(\)/.test(uiSrc));
 ok('侦察面板两步交互（选中后确认才发令）', /data-scout-confirm/.test(uiSrc) && /CMD\.issue\('scout'/.test(uiSrc));
 ok('侦察面板与出兵目标行、预判条同走 Scout.intelOf', (uiSrc.match(/SC\.intelOf\(/g) || []).length >= 3);
-ok('信息卡兵力/粮金/标签走 Scout.intelOf', /Scout\.intelOf\(GS_STATE, pid, dyn\.id\)/.test(protoSrc) && /st-intel q-/.test(protoSrc));
-ok('信息卡订阅 intel:changed 刷新', /GS\.on\('intel:changed', renderCard\)/.test(protoSrc));
+ok('信息卡兵力/粮金/标签走 Scout.intelOf', /Scout\.intelOf\(GS_STATE, pid, dyn\.id\)/.test(mainSrc) && /st-intel q-/.test(mainSrc));
+ok('信息卡订阅 intel:changed 刷新', /GS\.on\('intel:changed', renderCard\)/.test(mainSrc));
 ok('情报标签样式全部使用 CSS 变量', /\.ic-tag\.st-intel \{ background: var\(--px-sky\)/.test(cssSrc) &&
   /\.ic-tag\.st-intel\.q-stale \{ background: var\(--px-slate\)/.test(cssSrc));
 ok('调参台把侦察归入军事类', /\{ title: '军事', keys: \['MILITARY', 'SIEGE', 'SCOUT'\] \}/.test(readSrc('js/config-editor.js')));

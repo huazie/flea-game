@@ -361,21 +361,21 @@ ok('相持中广播 city:changed op=siege', ops.indexOf('siege') >= 0, ops.join(
 
 // ---------------------------------------------------------------- 9. 接线断言
 section('9. 结算链扩步、AI 解围与视图接线（源码文本）');
-var clockSrc = src('js/clock.js'), protoSrc = src('js/prototype.js');
+var clockSrc = src('js/clock.js'), mainSrc = src('js/main.js');
 var aiSrc = src('js/systems/ai.js');
 var mapSrc = src('js/view-map.js'), uiSrc = src('js/view-ui.js'), cssSrc = src('css/prototype.css');
 ok('clock 结算链含 settleSiege 注入点', /hooks\.settleSiege/.test(clockSrc));
 ok('clock 顺序：围城结算在行军之后、胜负之前',
   clockSrc.indexOf('hooks.updateMarch') < clockSrc.indexOf('hooks.settleSiege') &&
   clockSrc.indexOf('hooks.settleSiege') < clockSrc.indexOf('hooks.checkVictory'));
-ok('prototype 把 settleSiege 挂上 Clock.start', /settleSiege:\s*settleSiegeHook/.test(protoSrc));
-ok('prototype 的围城 hook 调 Military.settleSiege 后刷日志',
-  /function settleSiegeHook[\s\S]*?Military\.settleSiege\(\);[\s\S]*?renderLog\(\);/.test(protoSrc));
+ok('main 把 settleSiege 挂上 Clock.start', /settleSiege:\s*settleSiegeHook/.test(mainSrc));
+ok('main 的围城 hook 调 Military.settleSiege 后刷日志',
+  /function settleSiegeHook[\s\S]*?Military\.settleSiege\(\);[\s\S]*?renderLog\(\);/.test(mainSrc));
 ok('AI 有解围优先分支（被围城 → 邻城驰援，Wave 6 起断言指向 systems/ai.js）',
   /underSiege/.test(aiSrc) && /reliefCooldown/.test(aiSrc));
 ok('AI 解围冷却来自配置', typeof CFG.AI.reliefCooldown === 'number' && CFG.AI.reliefCooldown > 0 &&
   CFG.AI.reliefCooldown <= CFG.AI.attackCooldownMin, CFG.AI.reliefCooldown + ' ≤ ' + CFG.AI.attackCooldownMin);
-ok('围城开始接入战况播报（被围方另有提示）', /p\.kind === 'siege'/.test(protoSrc));
+ok('围城开始接入战况播报（被围方另有提示）', /p\.kind === 'siege'/.test(mainSrc));
 ok('围城层从状态派生（groupSieges 读 army.phase，绘制读 city.siege）',
   /function groupSieges[\s\S]*?u\.phase !== 'siege'/.test(mapSrc) &&
   /function drawSiegeLayer[\s\S]*?GS_API\.cityById\(g\.id\)/.test(mapSrc));
@@ -390,7 +390,7 @@ ok('siegeView 只读快照对外暴露', /siegeView:\s*siegeView/.test(mapSrc));
 ok('出兵面板调 assaultOutlook 做预判', /MIL\.assaultOutlook/.test(uiSrc));
 ok('兵数变化即时刷新预判（点击快捷档 + input 委托）',
   /refreshOutlook\(\)/.test(uiSrc) && /addEventListener\('input'/.test(uiSrc));
-ok('信息卡挂被围标签', /st-siege/.test(protoSrc) && /\.ic-tag\.st-siege/.test(cssSrc));
+ok('信息卡挂被围标签', /st-siege/.test(mainSrc) && /\.ic-tag\.st-siege/.test(cssSrc));
 ok('预判条样式三档齐备', /\.od-out\.swift/.test(cssSrc) && /\.od-out\.siege/.test(cssSrc) && /\.od-out\.hopeless/.test(cssSrc));
 var html = src('index.html');
 ok('构建产物含围城层与预判条', html.indexOf('drawSiegeLayer') >= 0 && html.indexOf('od-out') >= 0);
@@ -540,7 +540,7 @@ ok('从关隘跨两跳驰援有结论（出发节点归属走 nodeOwner，不再
 
 // ---------------------------------------------------------------- 13. 补丁接线
 section('13. 民变/开降/争城与 AI 解围的接线（源码文本）');
-var protoSrc2 = src('js/prototype.js'), vmSrc2 = src('js/view-map.js'), biSrc2 = src('tools/build-index.js');
+var mainSrc2 = src('js/main.js'), vmSrc2 = src('js/view-map.js'), biSrc2 = src('tools/build-index.js');
 var aiSrc2 = src('js/systems/ai.js');
 ok('AI 解围改走 reliefOutlook 预判（Wave 6 起断言指向 systems/ai.js）',
   /MIL\.reliefOutlook/.test(aiSrc2) && /ro\.lifts/.test(aiSrc2));
@@ -551,8 +551,8 @@ ok('AI 压不退时改就地设防（不白送兵力）', /CMD\.issue\('defend'/
 ok('民变在地图上是自发牌（不画攻守对峙）', /f\.kind !== 'riot'/.test(vmSrc2) && /'riot'\s*\?\s*'民变'/.test(vmSrc2));
 ok('开降复用 capture 表现并改写战果条', /f\.via === 'surrender' \? '开降'/.test(vmSrc2) && /KIND_RANK[^}]*riot/.test(vmSrc2));
 ok('sparkBattle 透传 via（否则开降显示成易主）', /via:\s*info\.via/.test(vmSrc2));
-ok('装配层播报民变与开降两条独立文案', /kind === 'riot'/.test(protoSrc2) && /守将开降/.test(protoSrc2) && /城内生变/.test(protoSrc2));
-ok('信息卡挂民心标签与多家争城标签', /st-morale/.test(protoSrc2) && /st-rival/.test(protoSrc2) &&
+ok('装配层播报民变与开降两条独立文案', /kind === 'riot'/.test(mainSrc2) && /守将开降/.test(mainSrc2) && /城内生变/.test(mainSrc2));
+ok('信息卡挂民心标签与多家争城标签', /st-morale/.test(mainSrc2) && /st-rival/.test(mainSrc2) &&
   /\.ic-tag\.st-morale/.test(src('css/prototype.css')) && /\.ic-tag\.st-rival/.test(src('css/prototype.css')));
 var html2 = src('index.html');
 ok('构建产物含民变与开降表现', html2.indexOf('民变') >= 0 && html2.indexOf('开降') >= 0);
@@ -757,14 +757,14 @@ cdCity.commanderId = null;
 
 // ---------------------------------------------------------------- 18. 变数接线（源码文本）
 section('18. 围城变数接线（源码文本）');
-var protoSrc3 = src('js/prototype.js'), vmSrc3 = src('js/view-map.js'), biSrc3 = src('tools/build-index.js');
+var mainSrc3 = src('js/main.js'), vmSrc3 = src('js/view-map.js'), biSrc3 = src('tools/build-index.js');
 var ceSrc3 = src('js/config-editor.js'), scoutSrc3 = src('js/systems/scout.js');
 ok('settleSiege 掷疫病与夜袭（rng 注入）', /tgt\.siege\.plague = day/.test(src('js/systems/military.js')) &&
   /kind: 'night'/.test(src('js/systems/military.js')));
 ok('siegeDailyCost 吃 env（断粮/特技并入系数）', /function siegeDailyCost\(u, tgt, day, rivals, env\)/.test(src('js/systems/military.js')));
 ok('reliefOutlook 逐路生成 env 并同步斜率口径', /siegeDailyCost\(v, probe, d, 0, siegeEnv\(st, tgt, v\.generalId\)\)/.test(src('js/systems/military.js')));
 ok('view-map 收录 night 战果（KIND_RANK + 战果条）', /KIND_RANK = \{[^}]*night/.test(vmSrc3) && /'night'\s*\?\s*'夜袭'/.test(vmSrc3));
-ok('信息卡被围标签挂断粮/疫', /断粮/.test(protoSrc3) && /· 疫/.test(protoSrc3));
+ok('信息卡被围标签挂断粮/疫', /断粮/.test(mainSrc3) && /· 疫/.test(mainSrc3));
 ok('侦察快照带 cut/plague 标记', /cut: !!c\.siege\.cut/.test(scoutSrc3) && /plague: !!node\.siege\.plague/.test(scoutSrc3));
 ok('config-editor 为全部新叶补中文名（对照表导出防报错）',
   ['SIEGE.supply.defDailyLossAdd', 'SIEGE.plague.chance', 'SIEGE.night.minGuard',

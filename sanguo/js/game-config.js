@@ -6,7 +6,7 @@
  *
  * 分区：
  *   WORLD      地图尺寸
- *   CITY_DEFS  18 城静态定义（坐标/归属/初始资源/建筑/邻接，按汉末地理分布）
+ *   CITY_DEFS  19 城静态定义（18 属三家 + 中立襄平；坐标/归属/初始资源/建筑/邻接，按汉末地理分布）
  *   PASS_DEFS  4 关隘静态定义（阳平关·濡须口·西陵为三方国境咽喉，虎牢关为中原要冲）
  *   TERRAIN    河道/山脉/森林控制点（地形确定性生成）
  *   FACTIONS   势力初始元数据（id/名/色板 key/玩家标记）
@@ -41,7 +41,7 @@
   // ---------- WORLD ----------
   var WORLD = { cols: 18, rows: 12, tilePx: 48 };
 
-  // ---------- CITY_DEFS（18 城，按汉末地理分布）----------
+  // ---------- CITY_DEFS（19 城 = 魏9/蜀4/吴5 + 中立襄平，按汉末地理分布）----------
   // 坐标口径：col 自西向东、row 自北向南，18×12 格即「关中—中原—河北 / 巴蜀—江汉—江东」三段。
   // 归属口径：魏据司隶·雍·豫·兖·徐·青·冀·并与荆州北部（襄阳），蜀据益州全境（汉中·蜀郡·巴郡·巴东），
   //          吴据南郡·江夏·豫章·丹杨·会稽（长江以南与江东）。三方边界由关隘/汉水走廊构成。
@@ -50,7 +50,7 @@
     // 魏 9 城（北方中原）
     { id: 'jinyang',   name: '晋阳', province: '并州', gx: 5,  gy: 1,  owner: 'wei', big: false, farm: '太原',   market: '祁县',   troops: 34000, food: 50000, gold: 22000, buildings: ['兵舍', '粮仓'],       neighbors: ['yecheng', 'changan'] },
     { id: 'yecheng',   name: '邺城', province: '冀州', gx: 10, gy: 2,  owner: 'wei', big: true,  farm: '魏郡',   market: '邯郸',   troops: 48000, food: 62000, gold: 33000, buildings: ['城墙', '兵舍'],       neighbors: ['jinyang', 'jinan', 'chenliu'] },
-    { id: 'jinan',     name: '济南', province: '青州', gx: 15, gy: 3,  owner: 'wei', big: false, farm: '历城',   market: '东平陵', troops: 30000, food: 48000, gold: 24000, buildings: ['市场', '农田'],       neighbors: ['yecheng', 'xiapi'] },
+    { id: 'jinan',     name: '济南', province: '青州', gx: 15, gy: 3,  owner: 'wei', big: false, farm: '历城',   market: '东平陵', troops: 30000, food: 48000, gold: 24000, buildings: ['市场', '农田'],       neighbors: ['yecheng', 'xiapi', 'liaodong'] },
     { id: 'changan',   name: '长安', province: '司隶', gx: 2,  gy: 4,  owner: 'wei', big: true,  farm: '京兆',   market: '冯翊',   troops: 50000, food: 66000, gold: 36000, buildings: ['城墙', '粮仓', '兵舍'], neighbors: ['luoyang', 'jinyang', 'yangping'] },
     { id: 'luoyang',   name: '洛阳', province: '司隶', gx: 6,  gy: 4,  owner: 'wei', big: true,  farm: '河南',   market: '河内',   troops: 58000, food: 71000, gold: 42000, buildings: ['城墙', '市场', '人才府'], neighbors: ['changan', 'hulao', 'xuchang'] },
     { id: 'chenliu',   name: '陈留', province: '兖州', gx: 9,  gy: 4,  owner: 'wei', big: false, farm: '开封',   market: '济阴',   troops: 36000, food: 52000, gold: 26000, buildings: ['市场', '粮仓'],       neighbors: ['hulao', 'yecheng', 'xuchang', 'xiapi'] },
@@ -67,7 +67,9 @@
     { id: 'jiangxia',  name: '江夏', province: '荆州', gx: 10, gy: 10, owner: 'wu',  big: false, farm: '鄂县',   market: '沙羡',   troops: 32000, food: 50000, gold: 22000, buildings: ['兵舍', '市场'],       neighbors: ['jiangling', 'chaisang'] },
     { id: 'chaisang',  name: '柴桑', province: '扬州', gx: 12, gy: 10, owner: 'wu',  big: false, farm: '彭泽',   market: '历陵',   troops: 28000, food: 46000, gold: 20000, buildings: ['农田', '市场'],       neighbors: ['jiangxia', 'jianye'] },
     { id: 'jianye',    name: '建业', province: '扬州', gx: 16, gy: 8,  owner: 'wu',  big: true,  farm: '秣陵',   market: '湖熟',   troops: 46000, food: 60000, gold: 34000, buildings: ['城墙', '市场', '人才府'], neighbors: ['ruxu', 'chaisang', 'kuaiji'] },
-    { id: 'kuaiji',    name: '会稽', province: '扬州', gx: 16, gy: 10, owner: 'wu',  big: false, farm: '山阴',   market: '永兴',   troops: 24000, food: 44000, gold: 22000, buildings: ['农田', '市场'],       neighbors: ['jianye'] }
+    { id: 'kuaiji',    name: '会稽', province: '扬州', gx: 16, gy: 10, owner: 'wu',  big: false, farm: '山阴',   market: '永兴',   troops: 24000, food: 44000, gold: 22000, buildings: ['农田', '市场'],       neighbors: ['jianye'] },
+    // 中立 1 城（辽东）：诸侯公孙度的根据地，开局无主——沿济南陆路一线可通，谁先取之谁得降附（诸侯中立城彻底方案）
+    { id: 'liaodong',  name: '襄平', province: '辽东', gx: 17, gy: 1,  owner: null,  big: false, farm: '辽东',   market: '新昌',   troops: 26000, food: 40000, gold: 16000, buildings: ['城墙'],               neighbors: ['jinan'] }
   ];
 
   // ---------- PASS_DEFS（4 关隘，按历史战场分布）----------
@@ -187,7 +189,8 @@
     { id: 'zhangzhao',  name: '张昭',   spriteKey: 'general',    faction: 'wu',  role: '文臣', kind: 'civil', weapon: '笏板',       force: 30, command: 45,  intelligence: 85, politics: 94, charm: 78, skill: '博学', loyalty: 86,  age: 45, compat: 'wu',  home: null },
     { id: 'lingtong',   name: '凌统',   spriteKey: 'general',    faction: 'wu',  role: '猛将', kind: 'war',   weapon: '双刀',       force: 85, command: 76,  intelligence: 45, politics: 38, charm: 64, skill: '武勇', loyalty: 88,  age: 25, compat: 'wu',  home: null },
     // 在野群雄 8（faction 'other' → factionId null；忠诚为投靠意愿基线，越低越易登用）
-    // home 是「滞留地」：取图上可寻访的城；凉州·金城与辽东不在 18 城图内，故 韩遂 / 公孙度 home 留空，
+    // home 是「滞留地」：取图上可寻访的城；凉州·金城不在 18+1 城图内，韩遂 home 仍留空（无固定滞留地），
+    // 公孙度自 v1.31 起据中立襄平（诸侯中立城彻底方案），其滞留地与根据地同为 襄平。
     //   界面只标「在野」，任何己方城皆可出使（不再享本城滞留优先）。
     // 吕布（198 殁）·张鲁·刘璋 的滞留地按史实标注，而该城在图上已归三家 —— 贤才走「敌城藏贤」的登用入口，
     //   诸侯（张鲁 据 汉中、刘璋 据 成都）则不得登用，改走「夺其根据地即举城降附」（§3.7 归属分层第二刀，
@@ -197,7 +200,7 @@
     { id: 'hansui',     name: '韩遂',   spriteKey: 'general',    faction: 'other', role: '群雄', kind: 'war',   weapon: '长枪',       force: 72, command: 80,  intelligence: 64, politics: 58, charm: 76, skill: '桀骜', loyalty: 40, age: 55, compat: null,   home: null },
     { id: 'zhanglu',    name: '张鲁',   spriteKey: 'general',    faction: 'other', role: '诸侯', kind: 'lord',  weapon: '如意',       force: 45, command: 55,  intelligence: 72, politics: 78, charm: 84, skill: '德望', loyalty: 42, age: 50, compat: 'wei',  home: 'hanzhong' },
     { id: 'liuzhang',   name: '刘璋',   spriteKey: 'general',    faction: 'other', role: '诸侯', kind: 'lord',  weapon: '佩剑',       force: 35, command: 48,  intelligence: 58, politics: 70, charm: 72, skill: '政通', loyalty: 45, age: 40, compat: 'shu',  home: 'chengdu' },
-    { id: 'gongsundu',  name: '公孙度', spriteKey: 'general',    faction: 'other', role: '群雄', kind: 'war',   weapon: '佩刀',       force: 78, command: 76,  intelligence: 60, politics: 56, charm: 58, skill: '桀骜', loyalty: 38, age: 55, compat: null,   home: null },
+    { id: 'gongsundu',  name: '公孙度', spriteKey: 'general',    faction: 'other', role: '诸侯', kind: 'lord',  weapon: '佩刀',       force: 78, command: 76,  intelligence: 60, politics: 56, charm: 58, skill: '桀骜', loyalty: 38, age: 55, compat: null,   home: 'liaodong' },
     { id: 'simahui',    name: '司马徽', spriteKey: 'general',    faction: 'other', role: '名士', kind: 'civil', weapon: '麈尾',       force: 30, command: 35,  intelligence: 92, politics: 82, charm: 90, skill: '识鉴', loyalty: 40, age: 60, compat: 'shu',  home: 'xiangyang' },
     { id: 'xushu',      name: '徐庶',   spriteKey: 'general',    faction: 'other', role: '谋臣', kind: 'civil', weapon: '佩剑',       force: 62, command: 74,  intelligence: 90, politics: 82, charm: 84, skill: '奇计', loyalty: 45, age: 35, compat: 'shu',  home: 'xuchang' }
   ];
@@ -212,9 +215,10 @@
   });
 
   // ---------- 诸侯派生（§3.7 归属分层第二刀）----------
-  // 在野池里 kind='lord' 者即「据城诸侯」（张鲁 据 汉中、刘璋 据 成都）：不得登用，夺其根据地则举城降附。
+  // 在野池里 kind='lord' 者即「据城诸侯」（张鲁 据 汉中、刘璋 据 成都、公孙度 据 中立襄平）：不得登用，夺其根据地则举城降附。
   // 只从武将池派生、绝不另写名单；id → 根据地城 id，home 缺失或图上无此城即落 null 由校验判负。
-  // 群雄（吕布 / 张燕 / 韩遂 / 公孙度，kind='war'）与贤才（司马徽 / 徐庶，kind='civil'）都不进此表。
+  // 群雄（吕布 / 张燕 / 韩遂，kind='war'）与贤才（司马徽 / 徐庶，kind='civil'）都不进此表；
+  // 公孙度自 v1.31 起改 kind='lord' 据中立襄平（诸侯中立城彻底方案：诸侯不必再寄身三家城池）。
   var NOBLES = {};
   GENERALS.forEach(function (g) {
     if (g.faction !== 'other' || g.kind !== 'lord') return;
@@ -246,16 +250,25 @@
     // 候选名额：任命页每职按主维列前 appointTop 人；登用页按归属分层各自取前 N 人（tiers 顺序即页面分组顺序）。
     // 面板与帮助文案同读这几个数（绝不在文案里写第二遍），名册页不受名额限制故全列。
     // 分成四组而非共用一个总名额，是为了让「别部在任」的挖角入口不至于被在野占满（台账 id 39）。
+    // #60 再平衡（44 员池口径）：noble 3 = 开局三诸侯（张鲁/刘璋/公孙度）恰好全列（旧值 2 会裁掉公孙度）；
+    //   sage/warlord 提到 6 —— 灭国清算（§4.1）后整邦文臣/武人转在野，旧值 4 会把涌入的名臣裁在面板外；
+    //   serving 8 —— 36 员在任池按忠诚升序列出（见 tierSortBy），8 个名额覆盖「易挖的中坚将」主价位段。
     appointTop: 6,
     tiers: ['sage', 'warlord', 'noble', 'serving'],
     tierLabels: { sage: '贤才', warlord: '群雄', noble: '诸侯', serving: '别部在任' },
+    // 各层登用页排序主键（#60 再平衡入配置）：statSum = 五维总和降序（强者在前列）；
+    //   loyalty = 忠诚升序（易挖者在前列）——serving 层 36 员若按五维总和排，8 个名额永远被
+    //   曹操/周瑜级 8000 金终局将占据（忠诚 98~100，成功率 5%~35%），1800~3200 金的中坚将
+    //   永远不可见；按忠诚升序则先列忠 78~88 的可挖之人，挖走一人名单即滚动补位，终局级
+    //   人物等他们灭国转在野后自然出现在 sage/warlord 层。
+    tierSortBy: { sage: 'statSum', warlord: 'statSum', noble: 'statSum', serving: 'loyalty' },
     tierNotes: {
       sage: '在野文臣谋士，常态寻访即可登用',
-      warlord: '在野武人豪帅，忠诚较高须靠相性与军师',
+      warlord: '在野武人豪帅（含亡国之君），忠诚较高须靠相性与军师',
       noble: '据城之主，城在他邦则不可登用、须破城令其降附，城已归我邦则随土待登用',
-      serving: '他邦在任之将，可重金挖角（与之交恶则不可挖）'
+      serving: '他邦在任之将，按忠诚升序列易挖者，可重金挖角（与之交恶则不可挖）'
     },
-    recruitGroups: { sage: 4, warlord: 4, noble: 2, serving: 6 },
+    recruitGroups: { sage: 6, warlord: 6, noble: 3, serving: 8 },
     recruit: {
       base: 0.35, charmDiff: 0.01, compat: 0.15, loyaltyK: 0.35,
       pMin: 0.05, pMax: 0.95, cooldownDays: 15, hostileBelow: -50,
@@ -527,13 +540,14 @@
     initCooldownMin: 1,        // 开局冷却 1 + rand(3)：第 1~3 日即有 AI 行动，1× 下开局就看得见事发生
     initCooldownSpan: 3,
     noCityCooldown: 20,
-    recruitMin: 800,           // 征兵量 800 + rand(1200)
-    recruitSpan: 1200,
+    recruitMin: 9000,          // 征兵量 9000 + rand(9000)，单次上限仍由 ECONOMY.recruit 兜底（#56 兵源补偿：原 800+1200 与互攻战损差两个量级，30 日模拟实测三家兵力掉 24%~33%）
+    recruitSpan: 9000,
     recruitCooldownMin: 8,     // 发展期冷却 8 + rand(6)
     recruitCooldownSpan: 6,
     noTargetCooldown: 10,      // 扩张无目标冷却
     attackCooldownMin: 12,     // 出兵冷却 12 + rand(8)
     attackCooldownSpan: 8,
+    intentLeadDays: 1,         // #57 意图广播：出兵冷却到期前 N 日先「定计」广播意图（预警层提前挂「图谋」角标），到期日才真出兵
     decisiveCooldown: 10,      // 决战期冷却
     reliefCooldown: 3,         // 己方城池被围 → 解围优先，每 3 日一次调援（短于常规出兵冷却）
     talentStatMin: 80,         // 发展期登用在野将后，该职主维达此值才占位任命（不够就别浪费三职之一）
@@ -580,7 +594,9 @@
     siegeMs: 1600,           // 单处激战场持续时长（impact 动画在其中循环重播）
     flashMs: 800,            // 城池/关隘易主的势力色脉冲时长
     floatMs: 1200,           // 战损飘字上浮时长
-    retreatMs: 2600,         // 击退后残部沿原路撤回出发节点的动画时长（须长于 siegeMs）
+    retreatMs: 2600,         // 击退回撤动画时长上限（多段长路也在这之内收尾；须长于 siegeMs）
+    retreatCellMs: 340,      // 回撤恒速（#58）：每一路网格的行进毫秒，时长 = 格数 × 此值再夹下限与上限
+    retreatMinMs: 1700,      // 回撤最短时长（#58）：相邻一格的短撤也走这么久不至闪没，且不早于激战场（siegeMs）收尾
     warnLeadDays: 1,         // 敌军 ETA 落在 N 个游戏日内 → 目标节点显示来攻预警
     maxConcurrent: 6,        // 同屏最多渲染的激战场数，超出只保留最新的
     toastQueueCap: 4         // 同一结算日多条战况的 toast 排队上限，超出折叠成「另有 N 处」
@@ -596,7 +612,10 @@
   // ---------- VICTORY（胜负判定，Wave 4）----------
   var VICTORY = {
     dayLimit: 365,                      // 第 N 日仍未分胜负则按城池数判定；0 = 关闭该判定
-    totalCities: CITY_DEFS.length       // 全图城池数（占领全部即一统）
+    totalCities: CITY_DEFS.length,      // 全图城池数（占领全部即一统）
+    // 城池数并列居首时的次级指标链（依序比，全并列判玩家落败）；调参面在此，不进配置编辑器
+    tiebreak: ['troops', 'gold', 'food'],
+    tiebreakNames: { troops: '兵力', gold: '金', food: '粮' }
   };
 
   // ---------- SCOUT（侦察指令，情报时效与精度，§3.16）----------

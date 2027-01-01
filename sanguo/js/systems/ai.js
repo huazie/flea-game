@@ -11,6 +11,11 @@
  *   - 一切改状态动作走 Command.issue 与玩家同一校验（政令点/金粮/兵力下限），指令失败静默放弃本轮进冷却；
  *   - 日志写 state.log（scout 同法，上限 12 条），不碰 DOM；
  *   - 难度档（Wave 6 步骤②）：CFG.AI.levels[state.difficulty] 给冷却与激进度系数，缺省 normal 全 1 保基线；
+ *   - 侦察公平化（§3.16 遗留收口）：AI 决策评分前一律经 Scout.intelOf 取快照（己方城实时、敌城按情报时效），
+ *     复用精确/粗略/陈旧三档精度与同一条 Command.issue('scout') 刷新情报，不新增状态；
+ *   - 意图广播（#57 两拍决策）：出兵冷却到期前 CFG.AI.intentLeadDays 日先定计（planAttack 同一套评分）
+ *     写 self.aiIntent 入档，供预警层提前挂「图谋」角标；到期日重新评估执行，防守/发展/无目标等
+ *     非出兵分支一律先清意图，出兵即撤广播；
  *   - 本文件无 DOM 依赖，可在 Node 中 require 做逻辑校验。
  */
 (function (global) {
@@ -21,8 +26,9 @@
   var GS = global.GameState;
   var CMD = global.Command;
   var MIL = global.Military;
-  if (!CFG || !GD || !GS || !CMD || !MIL) {
-    throw new Error('game-config.js / game-data.js / game-state.js / command.js / systems/military.js must load first');
+  var SC = global.Scout;
+  if (!CFG || !GD || !GS || !CMD || !MIL || !SC) {
+    throw new Error('game-config.js / game-data.js / game-state.js / command.js / systems/military.js / systems/scout.js must load first');
   }
 
   // ---------- 评分权重（Wave 6 调参面：改这里，不进配置中心） ----------
@@ -56,6 +62,54 @@
     return meta ? meta.name : (id || '未知');
   }
   function nodeDyn(state, id) { return findIn(state.cities, id) || findIn(state.passes, id); }
+
+  // ---------- 侦察公平化（§3.16）：AI 只读情报快照，不读真实敌城 ----------
+  /** AI 情报唯一读口：己方节点实时精确、非己方按新鲜度落精确/粗略/陈旧三档 */
+  function intelOf(state, self, id) { return SC.intelOf(state, self.id, id); }
+
+  /** 把 intelOf 快照折成军事层 defenseOf 可用的只读目标视图（绝不引用实时敌方对象） */
+  function intelTarget(state, toId, it) {
+    var def = GD.cityById(toId);
+    var isPass = !!GD.passById(toId);
+    var pIdx = (CFG.TALENT.posts || []).indexOf('commander');
+    var cname = pIdx >= 0 && it.posts ? it.posts[pIdx] : null;
+    var commanderId = null;
+    if (cname) {
+      for (var i = 0; i < (state.generals || []).length; i++) {
+        if (state.generals[i].name === cname) { commanderId = state.generals[i].id; break; }
+      }
+    }
+    return {
+      id: toId, owner: it.owner, troops: it.troops,
+      // 己方城实时建筑；敌城只取静态初始建筑，不读实时营建状态
+      buildings: it.live ? ((GS.cityById(toId) || {}).buildings || []) : ((def && def.buildings) || []),
+      commanderId: commanderId,
+      defend: it.defend || null,
+      siege: it.siege || null
+    };
+  }
+
+  /** 与出兵面板同公式的战力预判，但目标取 intelOf 快照（三档精度同源，不另算一套） */
+  function outlookOfIntel(state, self, o, troops) {
+    var it = intelOf(state, self, o.toId);
+    if (!it) return null;
+    return {
+      intel: it,
+      out: MIL.assaultOutlook(state, o.fromId, o.toId, troops, self.id, intelTarget(state, o.toId, it))
+    };
+  }
+
+  /** AI 模拟侦察：与玩家同走 Command.issue('scout')，同扣政令点/金、同军师智力精度 */
+  function aiScout(state, self) {
+    var best = null, bestScore = -1;
+    MIL.attackOptions(state, self.id).forEach(function (o) {
+      var it = intelOf(state, self, o.toId);
+      if (!it || it.live || it.quality === 'exact') return;
+      var val = gainOf(state, o.toId) + (it.quality === 'stale' ? 20 : 0) - o.days;
+      if (val > bestScore) { bestScore = val; best = o; }
+    });
+    return best ? CMD.issue('scout', { targetId: best.toId }, self.id) : null;
+  }
 
   /** 邦交权重（diplomacy 缺省按中立 1 处理）：盟友 0、停战打折、交兵加权 */
   function dipW(state, self, ownerId) {
@@ -144,8 +198,8 @@
       // 出兵量 = 出发节点兵力与随行指挥带兵上限取小：超过上限的指令会被 march 直接拒绝，白耗一次决策
       var troops = Math.min(srcNode.troops, MIL.marchCapOf(state, o.fromId));
       if (troops < CFG.MILITARY.minTroops) return;
-      var out = MIL.assaultOutlook(state, o.fromId, toId, troops, self.id);
-      var s = scoreOption(state, self, o, troops, out);
+      var out = outlookOfIntel(state, self, o, troops);   // 决策评分只吃情报快照
+      var s = scoreOption(state, self, o, troops, out ? out.out : null);
       if (phase === '决战' && (GD.cityById(toId) || {}).big) s += W.gainBig;   // 决战偏好大城
       scored.push({ o: o, troops: troops, score: s });
     });
@@ -173,10 +227,12 @@
         var n = nodeDyn(state, nid);
         if (!n || n.owner === self.id) return;
         if (dipW(state, self, n.owner) <= 0) return;                // 盟友城不算威胁
-        threat += n.troops || 0;
+        var nit = intelOf(state, self, nid);                        // 邻境敌军按情报时效，不读真实兵力
+        threat += (nit ? nit.troops : 0) || 0;
       });
-      (state.armies || []).forEach(function (u) {
-        if (u.to === def.id && u.owner !== self.id && u.phase === 'march') threat += u.troops || 0;
+      var own = intelOf(state, self, def.id);                       // 己方城实时含在途来攻
+      ((own && own.incoming) || []).forEach(function (u) {
+        if (u.owner !== self.id) threat += u.troops || 0;
       });
       if (threat < W.defendThreat) return;
       def._threat = threat;                                         // 档位选择用（静态定义上的临时挂载）
@@ -251,6 +307,9 @@
         var rr = CMD.issue('attack', { cityId: relief.donorId, toId: relief.def.id, troops: relief.send }, self.id);
         if (rr.ok) pushLog(state, '第 ' + day + ' 日 · ' + fn + '·' + MIL.nodeName(relief.donorId) + ' 出兵 ' +
           fmt(relief.send) + ' 驰援被围的 ' + relief.def.name + '（' + relief.arrive + ' 日可至，预计压退围军）');
+        // #56 兵源补偿：防守态此前零征兵，被围守军逐日折损只能干耗（模拟实测长期防守的魏 30 日掉 25%+）；
+        // 解围出手的同时就地补员，围城之外的驻军厚城优先。
+        aiRecruitCities(state, self, mine, 1, day, fn, true);
         self.aiCooldown = day + cd(state, ai.reliefCooldown);   // 解围调援比常规出兵更急，冷却更短
         return;
       }
@@ -277,6 +336,8 @@
       }
       pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 无力压退 ' + hold.name + ' 城下之围，' +
         (heldTier ? '就地' + heldTier + '设防拖住相持' : '兵金两缺，闭城自守'));
+      // #56 兵源补偿：相持期守军逐日折损，就地补员拖消耗战（同样避围城征兵）
+      aiRecruitCities(state, self, mine, 1, day, fn, true);
       self.aiCooldown = day + cd(state, ai.reliefCooldown);
       return;
     }
@@ -298,7 +359,47 @@
     if (!acted) {
       pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 边境吃紧，然兵金两缺，暂取守势');
     }
+    // #56 兵源补偿：压境设防期同样补员（防守态不再是纯耗兵）
+    aiRecruitCities(state, self, mine, 1, day, fn, true);
     self.aiCooldown = day + cd(state, ai.reliefCooldown);
+  }
+
+  /**
+   * 征兵一步（#56 兵源补偿，发展期与扩张/决战期共用）：
+   * 配置量起征；金粮撑不起整单时自动降到可负担额（AI 不像玩家会自己调小数目，
+   * 不降档就整单被拒、白耗一轮冷却）；单次上限仍由 Economy.recruit 校验兜底。
+   * 返回 Command 结果（征不起成建制队伍返回 null，不占出手名额）。
+   */
+  function aiRecruit(state, self, city, day, fn) {
+    var ai = CFG.AI, REC = CFG.ECONOMY.recruit;
+    var want = ai.recruitMin + Math.floor(Math.random() * ai.recruitSpan);
+    // 金粮可负担额打 8 折留余量（别把势力金库/城仓征到见底，留出后续出兵粮耗）
+    var afford = Math.floor(Math.min(self.gold / REC.goldPerTroop, city.food / REC.foodPerTroop) * 0.8);
+    var cap = REC.baseMax + (global.Economy ? Economy.buildingLevel(city, '兵舍') : 0) * REC.barracksBonus;
+    var amount = Math.min(want, afford, cap);
+    if (amount < CFG.MILITARY.minTroops) return null;
+    var r = CMD.issue('recruit', { cityId: city.id, amount: amount }, self.id);
+    if (r.ok) pushLog(state, '第 ' + day + ' 日 · ' + fn + '·' + GD.cityById(city.id).name + ' ' + r.msg);
+    return r;
+  }
+
+  /**
+   * 一次行动补员 n 城（#56 兵源补偿）：驻军最厚的 n 座各征一次，发展/扩张/防守三态共用。
+   * excludeBesieged 时跳过被围城（围城之下守军逐日折损，征进去也白耗，且道义上征不进去）。
+   */
+  function aiRecruitCities(state, self, mine, n, day, fn, excludeBesieged) {
+    var used = {};
+    for (var i = 0; i < n; i++) {
+      var target = null;
+      for (var j = 0; j < mine.length; j++) {
+        var c = GS.cityById(mine[j].id);
+        if (used[c.id] || (excludeBesieged && c.siege)) continue;
+        if (!target || c.troops > target.troops) target = c;
+      }
+      if (!target) break;
+      used[target.id] = true;
+      aiRecruit(state, self, target, day, fn);
+    }
   }
 
   /**
@@ -306,54 +407,93 @@
    * 到期的势力各做一次决策（防守/发展/扩张/决战）。
    * 遍历全部非玩家势力（按 isPlayer 跳过玩家）——不能按固定名单，否则选蜀时魏不在名单里就彻底不动。
    */
+  /**
+   * #57 意图广播（两拍决策·第一拍）：出兵冷却到期前 CFG.AI.intentLeadDays 日先「定计」——
+   * 用与真出兵同一条 planAttack 评分选最可能目标，写入 self.aiIntent 供预警层提前挂「图谋」角标，
+   * 并记一条战报；不派兵、不改冷却。语义是「预测」：到期日 actOnCooldown 会用当日情报重新评估，
+   * 局势生变改打别处或不出手，角标随之消失。
+   */
+  function prePlanIntent(state, self, day) {
+    var ai = CFG.AI;
+    var mine = GD.CITY_DEFS.filter(function (def) {
+      var c = GS.cityById(def.id);
+      return c && c.owner === self.id;
+    });
+    if (!mine.length) return;
+    if (mine.some(function (def) { return !!GS.cityById(def.id).siege; })) return;   // 被围走解围链，不生攻意
+    var phase = mine.length <= ai.phaseDecisiveMax ? '决战' : (mine.length <= ai.phaseExpandMax ? '扩张' : '发展');
+    if (phase === '发展') return;                                                    // 发展期不出兵，无意图可广播
+    var pick = planAttack(state, self, phase);
+    if (!pick) return;
+    self.aiIntent = { toId: pick.o.toId, fromId: pick.o.fromId, day: day };
+    pushLog(state, '第 ' + day + ' 日 · ' + factionName(self.id) + ' 虎视 ' + pick.o.toName + '，其志不小');
+  }
+
   function tick(state) {
     var ai = CFG.AI;
     state.factions.forEach(function (self) {
       if (self.isPlayer) return;
       var day = state.clock.day;
-      if (day < (self.aiCooldown || 0)) return;
-      var fn = factionName(self.id);
-      var mine = GD.CITY_DEFS.filter(function (def) {
-        var c = GS.cityById(def.id);
-        return c && c.owner === self.id;
-      });
-      if (!mine.length) { self.aiCooldown = day + cd(state, ai.noCityCooldown); return; }
-      // Wave 5.2 围城相持：自家城池被围 → 解围优先于一切常规决策；压不退先试围魏救赵，再就地死守。
-      var underSiege = mine.filter(function (def) { return !!GS.cityById(def.id).siege; })
-        .sort(function (a, b) { return GS.cityById(a.id).troops - GS.cityById(b.id).troops; });  // 最危急的先救
-      var threatened = underSiege.length ? [] : threatsOf(state, self, mine);
-      if (underSiege.length || threatened.length) {
-        self.aiPhase = '防守';
-        actDefend(state, self, mine, underSiege, threatened);
+      var cdUntil = self.aiCooldown || 0;
+      if (day >= cdUntil) { actOnCooldown(state, self, day); return; }
+      // #57 两拍决策·第一拍：冷却临近到期且尚未定计 → 广播意图（每轮只定一次，到期日执行时清）
+      if (self.aiIntent) return;
+      if (cdUntil - day > ai.intentLeadDays) return;
+      prePlanIntent(state, self, day);
+    });
+  }
+
+  /** 两拍决策·第二拍：冷却到期日的完整决策（原 tick 主体原样迁入，所有分支先清意图再落冷却） */
+  function actOnCooldown(state, self, day) {
+    var ai = CFG.AI;
+    var fn = factionName(self.id);
+    var mine = GD.CITY_DEFS.filter(function (def) {
+      var c = GS.cityById(def.id);
+      return c && c.owner === self.id;
+    });
+    if (!mine.length) { self.aiIntent = null; self.aiCooldown = day + cd(state, ai.noCityCooldown); return; }
+    // Wave 5.2 围城相持：自家城池被围 → 解围优先于一切常规决策；压不退先试围魏救赵，再就地死守。
+    var underSiege = mine.filter(function (def) { return !!GS.cityById(def.id).siege; })
+      .sort(function (a, b) { return GS.cityById(a.id).troops - GS.cityById(b.id).troops; });  // 最危急的先救
+    var threatened = underSiege.length ? [] : threatsOf(state, self, mine);
+    if (underSiege.length || threatened.length) {
+      self.aiPhase = '防守';
+      self.aiIntent = null;                                   // 防守接管本轮决策，此前的攻意作废
+      actDefend(state, self, mine, underSiege, threatened);
+      return;
+    }
+    aiScout(state, self);                         // 决策前按玩家同口径派遣探马刷新陈旧情报
+    var phase = mine.length <= ai.phaseDecisiveMax ? '决战' : (mine.length <= ai.phaseExpandMax ? '扩张' : '发展');
+    self.aiPhase = phase;
+    if (phase === '发展') {
+      // 发展期：征兵 + 寻访在野将（滞留地在自家者优先），全部走 Command.issue 与玩家同校验。
+      // #56 兵源补偿：单城单次上限有限（baseMax 12000），大势力（魏 9 城）一轮只征一城补不上
+      // 互攻战损（模拟实测 30 日 ×0.70），改为驻军最厚的两城各征一次，城数不足两城时退化为单城。
+      var TL = global.Talent;
+      aiRecruitCities(state, self, mine, 2, day, fn, false);
+      aiUseTalent(state, self, mine, day, fn, TL);
+      self.aiIntent = null;
+      self.aiCooldown = day + cd(state, ai.recruitCooldownMin + Math.floor(Math.random() * ai.recruitCooldownSpan));
+    } else {
+      // 扩张/决战：加权评分选目标（收益 − 风险，邦交打折）；无目标或全不过线进冷却，绝不硬打盟约
+      var pick = planAttack(state, self, phase);
+      // #56 兵源补偿：扩张/决战期同样要补员——此前只有发展期征兵，蜀吴开局 ≤7 城永远扩张，
+      // 30 日零征兵、兵力只出不入，模拟对照实测三家兵力 30 日掉 24%~33%。选驻军最厚的城补员。
+      aiRecruitCities(state, self, mine, 1, day, fn, false);
+      if (!pick) {
+        if (phase === '决战') pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 集中兵力，伺机决战（' + mine.length + ' 城）');
+        self.aiIntent = null;
+        self.aiCooldown = day + cd(state, ai.noTargetCooldown);
         return;
       }
-      var phase = mine.length <= ai.phaseDecisiveMax ? '决战' : (mine.length <= ai.phaseExpandMax ? '扩张' : '发展');
-      self.aiPhase = phase;
-      if (phase === '发展') {
-        // 发展期：征兵 + 寻访在野将（滞留地在自家者优先），全部走 Command.issue 与玩家同校验
-        var TL = global.Talent;
-        var def = mine[Math.floor(Math.random() * mine.length)];
-        var amount = ai.recruitMin + Math.floor(Math.random() * ai.recruitSpan);
-        var r = CMD.issue('recruit', { cityId: def.id, amount: amount }, self.id);
-        if (r.ok) pushLog(state, '第 ' + day + ' 日 · ' + fn + '·' + def.name + ' ' + r.msg);
-        aiUseTalent(state, self, mine, day, fn, TL);
-        self.aiCooldown = day + cd(state, ai.recruitCooldownMin + Math.floor(Math.random() * ai.recruitCooldownSpan));
-      } else {
-        // 扩张/决战：加权评分选目标（收益 − 风险，邦交打折）；无目标或全不过线进冷却，绝不硬打盟约
-        var pick = planAttack(state, self, phase);
-        if (!pick) {
-          if (phase === '决战') pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 集中兵力，伺机决战（' + mine.length + ' 城）');
-          self.aiCooldown = day + cd(state, ai.noTargetCooldown);
-          return;
-        }
-        var rr = CMD.issue('attack', { cityId: pick.o.fromId, toId: pick.o.toId, troops: pick.troops }, self.id);
-        if (rr.ok && phase === '决战') {
-          pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 倾力一击：自 ' + MIL.nodeName(pick.o.fromId) +
-            ' 出兵 ' + fmt(pick.troops) + ' 直取 ' + pick.o.toName);
-        }
-        self.aiCooldown = day + cd(state, ai.attackCooldownMin + Math.floor(Math.random() * ai.attackCooldownSpan));
+      var rr = CMD.issue('attack', { cityId: pick.o.fromId, toId: pick.o.toId, troops: pick.troops }, self.id);
+      self.aiIntent = null;                                   // #57 出兵即意图兑现，广播撤下
+      if (rr.ok && phase === '决战') {
+        pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 倾力一击：自 ' + MIL.nodeName(pick.o.fromId) +
+          ' 出兵 ' + fmt(pick.troops) + ' 直取 ' + pick.o.toName);
       }
-    });
+      self.aiCooldown = day + cd(state, ai.attackCooldownMin + Math.floor(Math.random() * ai.attackCooldownSpan));
+    }
   }
 
   /** AI 用人（Wave 3 子批③口径原样迁入）：发展期寻访在野将，登用后补一个空缺职位 */
@@ -390,6 +530,10 @@
     W: W,                        // 评分权重（测试/调参读口，改值请改顶部常量）
     tick: tick,
     resetTimers: resetTimers,
+    intelOf: intelOf,            // 情报视角唯一读口（§3.16 公平化）
+    intelTarget: intelTarget,    // intelOf 快照 → 军事层只读目标视图
+    outlookOfIntel: outlookOfIntel, // 情报版战力预判（与出兵面板同公式）
+    aiScout: aiScout,            // 模拟侦察（同一条 Command.issue）
     scoreOption: scoreOption,    // 单项评分（verify-wave6 断言用）
     planAttack: planAttack,      // 加权选目标（断言：盟友出局、风险惩罚、决战放宽）
     threatsOf: threatsOf,        // 主动设防候选（断言：邻接敌军超线才触发）

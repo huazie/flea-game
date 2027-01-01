@@ -35,7 +35,7 @@ function setPass(id, ownerId, troops) {
 // ---------------------------------------------------------------- 1. 数据/路网
 section('1. 数据层：城池/关隘定义与初始状态');
 reset();
-eq('城池 18 座', GD.CITY_DEFS.length, 18);
+eq('城池 19 座（18 属三家 + 中立襄平）', GD.CITY_DEFS.length, 19);
 eq('关隘 4 座（阳平关/濡须口/西陵=国境咽喉，虎牢关=中原要冲）', GD.PASS_DEFS.length, 4);
 GD.PASS_DEFS.forEach(function (p) {
   ok('关隘 ' + p.name + ' 有 link 连通城池', Array.isArray(p.link) && p.link.length >= 2, JSON.stringify(p.link));
@@ -48,6 +48,14 @@ ok('初始关隘均中立且驻军 6000', initPasses.every(function (p) { return
 var byOwner = {};
 GD.CITY_DEFS.forEach(function (c) { byOwner[c.owner] = (byOwner[c.owner] || 0) + 1; });
 eq('势力城数 魏9/蜀4/吴5', byOwner.wei + '/' + byOwner.shu + '/' + byOwner.wu, '9/4/5');
+eq('中立城 1 座（襄平开局无主）', byOwner.null || 0, 1);
+ok('中立襄平沿济南陆路可达（双向邻接 + 驻军/资源齐备）',
+  GD.cityById('liaodong').neighbors.join(',') === 'jinan' &&
+  GD.cityById('jinan').neighbors.indexOf('liaodong') >= 0 &&
+  GD.cityById('liaodong').troops > 0 && GD.cityById('liaodong').food > 0,
+  JSON.stringify(GD.cityById('liaodong').neighbors));
+ok('中立襄平进入魏的可出兵目标集（attackOptions 不排除无主节点）',
+  MIL.attackOptions(GS.getState(), 'wei').some(function (o) { return o.toId === 'liaodong'; }));
 ok('蜀全境在秦岭·三峡以西（汉中/成都/江州/永安）', ['hanzhong', 'chengdu', 'jiangzhou', 'yongan'].every(function (id) {
   return GD.cityById(id).owner === 'shu';
 }));

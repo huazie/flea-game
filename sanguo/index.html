@@ -1445,9 +1445,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           <div class="help-line"><b>久围民疲</b> — 民心降到 45 以下，围城之下即生民变（守军逃散 8%、城墙再损 10%，每轮围城只生一次）；继续降到 32 以下且围军仍压得住，城内应开降、不战而得。所以重税或疫病之后被围，城会塌得更快。城下若同时有异势力围军（多家争同一城），彼此不容、每日额外互耗 3%/家</div>
           <div class="help-line"><b>围城表现</b> — 被围城池在地图上挂攻方主色的合围环与城侧营寨，右侧进度牌写「围 n/6」+ 围军合计 + 守军剩余条；信息卡同步「被围 第 n/N 日 · 攻方兵力」与民心标签（将生变 / 将开降），出兵面板按你填的兵数即时预判「可速克 / 围城相持 / 难以得手」。己方城被围时 AI 按同一套公式估援：算得出能压退才派够用的兵，压不退就就地设防拖住相持</div>
           <div class="help-line"><b>围城变数</b> — 相持并非只有磨兵一条线：被围城的邻境（城与关）尽失即<b>粮道断绝</b>，守军日损 +5、民心日降 +3；相持满 2 日起每日掷<b>疫病</b>（15%，每轮最多一次），爆发双方各折 6%、守方民心再降 6；满 2 日起守军尚有余力（≥ 3000 兵）可能<b>夜袭劫营</b>（12%），攻方额外折 5%。统将特技同样入局：守将<b>守御</b>减免守军日损 35% 与墙磨 30%，攻方领将<b>统略</b>减免攻损 30%、<b>神算</b>压低疫病与夜袭概率 40%</div>
-          <div class="help-line"><b>激战表现</b> — 抵达开打当场在目标节点铺约 1.6 秒激战场：城头冲击帧、左右攻守对峙牌、上浮战果条（易主 / 夺关 / 开降 / 击退 / 民变 / 夜袭 / 进驻 + 双方兵力），占领瞬间再叠一圈新主色的易主脉冲并即时改旗色；打不下来时残部沿原路退回出发节点（约 2.6 秒的撤回虚线与残兵牌），玩家与 AI 的仗都同一套表现</div>
-          <div class="help-line"><b>来攻预警</b> — 敌军将在 1 日内抵达且目标不是你的地盘时，该城/关右上角挂一枚攻方主色的「来攻」角标，同目标多路合并计数；同屏最多 6 处激战场，战报队列 4 条，超出折叠成「另有 N 处」</div>
+          <div class="help-line"><b>激战表现</b> — 抵达开打当场在目标节点铺约 1.6 秒激战场：城头冲击帧、左右攻守对峙牌、上浮战果条（易主 / 夺关 / 开降 / 击退 / 民变 / 夜袭 / 进驻 + 双方兵力），占领瞬间再叠一圈新主色的易主脉冲并即时改旗色；打不下来时残部沿原路退回出发节点（按路程恒速 1.7~2.6 秒的撤回虚线与残兵牌，多段行军途经各中间节点亮过境脉冲），玩家与 AI 的仗都同一套表现</div>
+          <div class="help-line"><b>来攻预警</b> — 敌军将在 1 日内抵达且目标不是你的地盘时，该城/关右上角挂一枚攻方主色的「来攻」角标，同目标多路合并计数；另有<b>图谋预警</b>：诸侯出兵冷却到期前 1 日先露「图谋」（灰绿角标，不闪烁），到期兑现即转「来攻」、局势生变则自行撤下；同屏最多 6 处激战场，战报队列 4 条，超出折叠成「另有 N 处」</div>
           <div class="help-line"><b>侦察</b> — 点敌城/关时目标列表只列该城并默认选中，点己方城则列出全部非己方城池与关隘供挑选；花 300 金 + 1 政令探一座；新鲜 5 日内得精确或 ±15% 约略回报，超时转 ±35% 陈旧并隐藏设防与民心；军师智力 ≥ 90 必精确，精确回报另揭示在途来攻</div>
+          <div class="help-line"><b>AI 情报公平</b> — AI 攻城评分与设防威胁同样经 Scout.intelOf 取情报快照：己方节点实时，敌城按精确 / 约略 / 陈旧三档，不窥真实兵力；军情陈旧时亦按同一条侦察指令遣探马刷新（同耗 300 金 + 1 政令、同军师精度）</div>
           <div class="help-line"><b>科技</b> — 内政系每级金粮产出 +10%、军事系每级攻守战力 +5%（屯田制 / 盐铁专营 / 精练兵甲 / 强弩齐射）；研发自动推进，本级约 75 日，麾下最高智力每 100 点再快 20%，研成即入日志；三家各自研发，灭国即冻结，旧档从读档日起零级起步</div>
         </div>
       </div>
@@ -1466,13 +1467,13 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       <div class="help-sec">
         <h3>人才 · 招揽（操作栏第 9 项）</h3>
         <div class="help-grid">
-          <div class="help-line"><b>武将池</b> — 全图 44 位（魏蜀吴各 12 + 在野 8：贤才 2 / 群雄 4 / 诸侯 2），五维 30~100、各有特技/相性/滞留地；立绘 12 位用专属帧，其余共用 general 帧按势力换色（像素资产零新增）</div>
-          <div class="help-line"><b>归属分层</b> — 招揽页把在野与别部拆成四组各列其名额（贤才 4 / 群雄 4 / 诸侯 2 / 别部在任 6），不再混排互相挤位：贤才＝在野文臣谋士，常态寻访即可登用 · 群雄＝在野武人豪帅，忠诚较高须靠相性与军师 · 诸侯＝据城之主，城在他邦则不可登用、须破城令其降附，城已归我邦则随土待登用 · 别部在任＝他邦在任之将，可重金挖角（与之交恶则不可挖）。诸侯（张鲁（据 汉中） / 刘璋（据 成都））的主入口是打仗：破其根据地即举城降附，忠诚按失国基线 45（相性契合再 +10）转为我将，之后按普通武将任命；行内置灰与放行都出自这条归属判定，界面不另写原因</div>
+          <div class="help-line"><b>武将池</b> — 全图 44 位（魏蜀吴各 12 + 在野 8：贤才 2 / 群雄 3 / 诸侯 3），五维 30~100、各有特技/相性/滞留地；立绘 12 位用专属帧，其余共用 general 帧按势力换色（像素资产零新增）</div>
+          <div class="help-line"><b>归属分层</b> — 招揽页把在野与别部拆成四组各列其名额（贤才 6 / 群雄 6 / 诸侯 3 / 别部在任 8），不再混排互相挤位：贤才＝在野文臣谋士，常态寻访即可登用 · 群雄＝在野武人豪帅（含亡国之君），忠诚较高须靠相性与军师 · 诸侯＝据城之主，城在他邦则不可登用、须破城令其降附，城已归我邦则随土待登用 · 别部在任＝他邦在任之将，按忠诚升序列易挖者，可重金挖角（与之交恶则不可挖）。诸侯（张鲁（据 汉中） / 刘璋（据 成都） / 公孙度（据 襄平））的主入口是打仗：破其根据地即举城降附，忠诚按失国基线 45（相性契合再 +10）转为我将，之后按普通武将任命；行内置灰与放行都出自这条归属判定，界面不另写原因</div>
           <div class="help-line"><b>登用</b> — 选己方城 → 招揽 → 登用武将 → 点武将看详情 → 按确认（PC 悬浮即看五维与登用率）：成功率 = 基础 35% + 魅力差×0.01 + 相性 15% + 特技 − 忠诚/100×0.35 + 军师智力/100×0.1，钳制在 5~95%；耗金按五维总和分档（800 / 1800 / 3200 / 5000 / 8000）且无论成败即付，另 1 政令点；婉拒后该将 15 日内不得再试</div>
           <div class="help-line"><b>挖角</b> — 别部在任将同样可登用（成功即来投、忠诚重置 65，同相性再 +10，并当场卸其原职、原城槽位同时空出）；但与之关系低于 -50 的敌对势力不放人。在野将多滞留本郡（详情写「在野·某城」），先取该城便于寻访；图上无其根据地的边地群雄只标「在野」，任何己方城皆可出使</div>
           <div class="help-line"><b>名册</b> — 招揽页第 3 页「麾下 N」按 本城在任 / 他城在任 / 未任命 三组列全本邦武将（含主公）：任命页每职只列主维前 6 人，落选者（含刚登用回来的）在此全列，点行即可任命为本城三职或解任现职</div>
           <div class="help-line"><b>任命</b> — 一城三职（太守 / 军师 / 指挥），一职一将：武将行只显示头像与姓名，头像右上角角标即职务（守 军 督：金底本城现任、灰底他城已任），PC 悬浮或手机点开即看五维、特技与后果，按确认才下令（灰底确认即迁任、金底确认即解任）；关隘不设职；城池易主时旧主三职一并解除（失任不叛降，新主从零任命）</div>
-          <div class="help-line"><b>主公</b> — 曹操 / 刘备 / 孙权 各为其邦之主：不可被他邦登用，也不出任本邦 太守 / 军师 / 指挥（一国之君不入郡职序列）；据城诸侯 张鲁（据 汉中） / 刘璋（据 成都） 以破其根据地举城降附为主入口，仅当该城已归我邦时才退回普通登用；降附后来投即按普通武将任用，不再算一邦之主</div>
+          <div class="help-line"><b>主公</b> — 曹操 / 刘备 / 孙权 各为其邦之主：不可被他邦登用，也不出任本邦 太守 / 军师 / 指挥（一国之君不入郡职序列）；据城诸侯 张鲁（据 汉中） / 刘璋（据 成都） / 公孙度（据 襄平） 以破其根据地举城降附为主入口，仅当该城已归我邦时才退回普通登用；降附后来投即按普通武将任用，不再算一邦之主</div>
           <div class="help-line"><b>五维加成</b> — 指挥：武力 → 出兵战力 +30%、统御 → 战力 +15% 且守军 +30%，并按统御定单路带兵上限（10,000 + 统御×200，未设指挥则不限但无加成）；太守：政治 → 金粮产出 +30%、开发增益 +20%，魅力 → 单次征兵上限；军师：智力 → 登用率 +10% 与旬事件贤策采纳率（保底 20% + 智力/100×60%）；特技命中该维时该项加成再 ×1.15</div>
           <div class="help-line"><b>未任命即基线</b> — 三职皆空时出兵/守城战力、每日产出、征兵与事件处置与 Wave 2/5 逐位一致；面板里的概率与倍率一律读系统算式（Talent.recruitChance、Military.assaultOutlook），界面不另算第二套数</div>
         </div>
@@ -1495,7 +1496,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           <div class="help-line"><b>自动存档</b> — 每 30 游戏日、城池/关隘易主、势力覆灭/终局、返回主菜单与离开页面（刷新/关标签）时自动写入浏览器本地；写不进去会当场告诉你，不会假称已保存</div>
           <div class="help-line"><b>返回主菜单</b> — 对局中点右上「←」回到标题画面：时间暂停并即时存档，之后可「继续作战」接回，或换势力重开；要回站点游戏中心，在标题画面点「游戏中心」</div>
           <div class="help-line"><b>继续 / 删除</b> — 标题画面「继续作战」读取存档（读档后默认暂停），可随时删除存档</div>
-          <div class="help-line"><b>胜负判定</b> — 占满 18 城即胜；领地尽失判负；第 365 日仍未分胜负按城池数定胜</div>
+          <div class="help-line"><b>胜负判定</b> — 占满 19 城即胜；领地尽失判负；第 365 日仍未分胜负按城池数定胜，并列居首依次比兵力→金→粮，仍全并列判玩家落败；势力覆灭后残部溃散、麾下武将流落在野（亡国之君亦可登用）</div>
           <div class="help-line"><b>版本校验</b> — 存档版本与当前不一致会拒绝读取并提示，不会污染本局</div>
           <div class="help-line"><b>结算界面</b> — 终局弹出三家版图统计，可「再来一局」或回标题画面换势力</div>
         </div>
@@ -1555,7 +1556,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           <span class="help-swatch"><i class="help-sprite" data-sprite="bridge_wood"></i>桥（河上渡口，路从桥面过）</span>
         </div>
       </div>
-      <p class="help-note">18×12 瓦片大陆 · 18 城 + 4 关隘 · 魏据北方中原、蜀守益州、吴有荆扬江东；每城 3 格辖区以连片色块呈现（透明度表示距城远近）。<br>
+      <p class="help-note">18×12 瓦片大陆 · 19 城（含中立襄平） + 4 关隘 · 魏据北方中原、蜀守益州、吴有荆扬江东；每城 3 格辖区以连片色块呈现（透明度表示距城远近）。<br>
         本作演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；<b>主菜单选势力与难度档开局、内政（税收/开发/建造/征兵）、出兵（调兵/攻城/占关）、防守设防、每 10 日一旬的旬事件、霸业里程碑、武将登用与任命、外交邦交、侦察军情、内政系与军事系科技、自动存档与胜负判定已开放</b>。单文件自包含，无外部依赖。</p>
     </div>
   </div>
@@ -1577,7 +1578,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
  *
  * 分区：
  *   WORLD      地图尺寸
- *   CITY_DEFS  18 城静态定义（坐标/归属/初始资源/建筑/邻接，按汉末地理分布）
+ *   CITY_DEFS  19 城静态定义（18 属三家 + 中立襄平；坐标/归属/初始资源/建筑/邻接，按汉末地理分布）
  *   PASS_DEFS  4 关隘静态定义（阳平关·濡须口·西陵为三方国境咽喉，虎牢关为中原要冲）
  *   TERRAIN    河道/山脉/森林控制点（地形确定性生成）
  *   FACTIONS   势力初始元数据（id/名/色板 key/玩家标记）
@@ -1612,7 +1613,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   // ---------- WORLD ----------
   var WORLD = { cols: 18, rows: 12, tilePx: 48 };
 
-  // ---------- CITY_DEFS（18 城，按汉末地理分布）----------
+  // ---------- CITY_DEFS（19 城 = 魏9/蜀4/吴5 + 中立襄平，按汉末地理分布）----------
   // 坐标口径：col 自西向东、row 自北向南，18×12 格即「关中—中原—河北 / 巴蜀—江汉—江东」三段。
   // 归属口径：魏据司隶·雍·豫·兖·徐·青·冀·并与荆州北部（襄阳），蜀据益州全境（汉中·蜀郡·巴郡·巴东），
   //          吴据南郡·江夏·豫章·丹杨·会稽（长江以南与江东）。三方边界由关隘/汉水走廊构成。
@@ -1621,7 +1622,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     // 魏 9 城（北方中原）
     { id: 'jinyang',   name: '晋阳', province: '并州', gx: 5,  gy: 1,  owner: 'wei', big: false, farm: '太原',   market: '祁县',   troops: 34000, food: 50000, gold: 22000, buildings: ['兵舍', '粮仓'],       neighbors: ['yecheng', 'changan'] },
     { id: 'yecheng',   name: '邺城', province: '冀州', gx: 10, gy: 2,  owner: 'wei', big: true,  farm: '魏郡',   market: '邯郸',   troops: 48000, food: 62000, gold: 33000, buildings: ['城墙', '兵舍'],       neighbors: ['jinyang', 'jinan', 'chenliu'] },
-    { id: 'jinan',     name: '济南', province: '青州', gx: 15, gy: 3,  owner: 'wei', big: false, farm: '历城',   market: '东平陵', troops: 30000, food: 48000, gold: 24000, buildings: ['市场', '农田'],       neighbors: ['yecheng', 'xiapi'] },
+    { id: 'jinan',     name: '济南', province: '青州', gx: 15, gy: 3,  owner: 'wei', big: false, farm: '历城',   market: '东平陵', troops: 30000, food: 48000, gold: 24000, buildings: ['市场', '农田'],       neighbors: ['yecheng', 'xiapi', 'liaodong'] },
     { id: 'changan',   name: '长安', province: '司隶', gx: 2,  gy: 4,  owner: 'wei', big: true,  farm: '京兆',   market: '冯翊',   troops: 50000, food: 66000, gold: 36000, buildings: ['城墙', '粮仓', '兵舍'], neighbors: ['luoyang', 'jinyang', 'yangping'] },
     { id: 'luoyang',   name: '洛阳', province: '司隶', gx: 6,  gy: 4,  owner: 'wei', big: true,  farm: '河南',   market: '河内',   troops: 58000, food: 71000, gold: 42000, buildings: ['城墙', '市场', '人才府'], neighbors: ['changan', 'hulao', 'xuchang'] },
     { id: 'chenliu',   name: '陈留', province: '兖州', gx: 9,  gy: 4,  owner: 'wei', big: false, farm: '开封',   market: '济阴',   troops: 36000, food: 52000, gold: 26000, buildings: ['市场', '粮仓'],       neighbors: ['hulao', 'yecheng', 'xuchang', 'xiapi'] },
@@ -1638,7 +1639,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     { id: 'jiangxia',  name: '江夏', province: '荆州', gx: 10, gy: 10, owner: 'wu',  big: false, farm: '鄂县',   market: '沙羡',   troops: 32000, food: 50000, gold: 22000, buildings: ['兵舍', '市场'],       neighbors: ['jiangling', 'chaisang'] },
     { id: 'chaisang',  name: '柴桑', province: '扬州', gx: 12, gy: 10, owner: 'wu',  big: false, farm: '彭泽',   market: '历陵',   troops: 28000, food: 46000, gold: 20000, buildings: ['农田', '市场'],       neighbors: ['jiangxia', 'jianye'] },
     { id: 'jianye',    name: '建业', province: '扬州', gx: 16, gy: 8,  owner: 'wu',  big: true,  farm: '秣陵',   market: '湖熟',   troops: 46000, food: 60000, gold: 34000, buildings: ['城墙', '市场', '人才府'], neighbors: ['ruxu', 'chaisang', 'kuaiji'] },
-    { id: 'kuaiji',    name: '会稽', province: '扬州', gx: 16, gy: 10, owner: 'wu',  big: false, farm: '山阴',   market: '永兴',   troops: 24000, food: 44000, gold: 22000, buildings: ['农田', '市场'],       neighbors: ['jianye'] }
+    { id: 'kuaiji',    name: '会稽', province: '扬州', gx: 16, gy: 10, owner: 'wu',  big: false, farm: '山阴',   market: '永兴',   troops: 24000, food: 44000, gold: 22000, buildings: ['农田', '市场'],       neighbors: ['jianye'] },
+    // 中立 1 城（辽东）：诸侯公孙度的根据地，开局无主——沿济南陆路一线可通，谁先取之谁得降附（诸侯中立城彻底方案）
+    { id: 'liaodong',  name: '襄平', province: '辽东', gx: 17, gy: 1,  owner: null,  big: false, farm: '辽东',   market: '新昌',   troops: 26000, food: 40000, gold: 16000, buildings: ['城墙'],               neighbors: ['jinan'] }
   ];
 
   // ---------- PASS_DEFS（4 关隘，按历史战场分布）----------
@@ -1758,7 +1761,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     { id: 'zhangzhao',  name: '张昭',   spriteKey: 'general',    faction: 'wu',  role: '文臣', kind: 'civil', weapon: '笏板',       force: 30, command: 45,  intelligence: 85, politics: 94, charm: 78, skill: '博学', loyalty: 86,  age: 45, compat: 'wu',  home: null },
     { id: 'lingtong',   name: '凌统',   spriteKey: 'general',    faction: 'wu',  role: '猛将', kind: 'war',   weapon: '双刀',       force: 85, command: 76,  intelligence: 45, politics: 38, charm: 64, skill: '武勇', loyalty: 88,  age: 25, compat: 'wu',  home: null },
     // 在野群雄 8（faction 'other' → factionId null；忠诚为投靠意愿基线，越低越易登用）
-    // home 是「滞留地」：取图上可寻访的城；凉州·金城与辽东不在 18 城图内，故 韩遂 / 公孙度 home 留空，
+    // home 是「滞留地」：取图上可寻访的城；凉州·金城不在 18+1 城图内，韩遂 home 仍留空（无固定滞留地），
+    // 公孙度自 v1.31 起据中立襄平（诸侯中立城彻底方案），其滞留地与根据地同为 襄平。
     //   界面只标「在野」，任何己方城皆可出使（不再享本城滞留优先）。
     // 吕布（198 殁）·张鲁·刘璋 的滞留地按史实标注，而该城在图上已归三家 —— 贤才走「敌城藏贤」的登用入口，
     //   诸侯（张鲁 据 汉中、刘璋 据 成都）则不得登用，改走「夺其根据地即举城降附」（§3.7 归属分层第二刀，
@@ -1768,7 +1772,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     { id: 'hansui',     name: '韩遂',   spriteKey: 'general',    faction: 'other', role: '群雄', kind: 'war',   weapon: '长枪',       force: 72, command: 80,  intelligence: 64, politics: 58, charm: 76, skill: '桀骜', loyalty: 40, age: 55, compat: null,   home: null },
     { id: 'zhanglu',    name: '张鲁',   spriteKey: 'general',    faction: 'other', role: '诸侯', kind: 'lord',  weapon: '如意',       force: 45, command: 55,  intelligence: 72, politics: 78, charm: 84, skill: '德望', loyalty: 42, age: 50, compat: 'wei',  home: 'hanzhong' },
     { id: 'liuzhang',   name: '刘璋',   spriteKey: 'general',    faction: 'other', role: '诸侯', kind: 'lord',  weapon: '佩剑',       force: 35, command: 48,  intelligence: 58, politics: 70, charm: 72, skill: '政通', loyalty: 45, age: 40, compat: 'shu',  home: 'chengdu' },
-    { id: 'gongsundu',  name: '公孙度', spriteKey: 'general',    faction: 'other', role: '群雄', kind: 'war',   weapon: '佩刀',       force: 78, command: 76,  intelligence: 60, politics: 56, charm: 58, skill: '桀骜', loyalty: 38, age: 55, compat: null,   home: null },
+    { id: 'gongsundu',  name: '公孙度', spriteKey: 'general',    faction: 'other', role: '诸侯', kind: 'lord',  weapon: '佩刀',       force: 78, command: 76,  intelligence: 60, politics: 56, charm: 58, skill: '桀骜', loyalty: 38, age: 55, compat: null,   home: 'liaodong' },
     { id: 'simahui',    name: '司马徽', spriteKey: 'general',    faction: 'other', role: '名士', kind: 'civil', weapon: '麈尾',       force: 30, command: 35,  intelligence: 92, politics: 82, charm: 90, skill: '识鉴', loyalty: 40, age: 60, compat: 'shu',  home: 'xiangyang' },
     { id: 'xushu',      name: '徐庶',   spriteKey: 'general',    faction: 'other', role: '谋臣', kind: 'civil', weapon: '佩剑',       force: 62, command: 74,  intelligence: 90, politics: 82, charm: 84, skill: '奇计', loyalty: 45, age: 35, compat: 'shu',  home: 'xuchang' }
   ];
@@ -1783,9 +1787,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   });
 
   // ---------- 诸侯派生（§3.7 归属分层第二刀）----------
-  // 在野池里 kind='lord' 者即「据城诸侯」（张鲁 据 汉中、刘璋 据 成都）：不得登用，夺其根据地则举城降附。
+  // 在野池里 kind='lord' 者即「据城诸侯」（张鲁 据 汉中、刘璋 据 成都、公孙度 据 中立襄平）：不得登用，夺其根据地则举城降附。
   // 只从武将池派生、绝不另写名单；id → 根据地城 id，home 缺失或图上无此城即落 null 由校验判负。
-  // 群雄（吕布 / 张燕 / 韩遂 / 公孙度，kind='war'）与贤才（司马徽 / 徐庶，kind='civil'）都不进此表。
+  // 群雄（吕布 / 张燕 / 韩遂，kind='war'）与贤才（司马徽 / 徐庶，kind='civil'）都不进此表；
+  // 公孙度自 v1.31 起改 kind='lord' 据中立襄平（诸侯中立城彻底方案：诸侯不必再寄身三家城池）。
   var NOBLES = {};
   GENERALS.forEach(function (g) {
     if (g.faction !== 'other' || g.kind !== 'lord') return;
@@ -1817,16 +1822,25 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     // 候选名额：任命页每职按主维列前 appointTop 人；登用页按归属分层各自取前 N 人（tiers 顺序即页面分组顺序）。
     // 面板与帮助文案同读这几个数（绝不在文案里写第二遍），名册页不受名额限制故全列。
     // 分成四组而非共用一个总名额，是为了让「别部在任」的挖角入口不至于被在野占满（台账 id 39）。
+    // #60 再平衡（44 员池口径）：noble 3 = 开局三诸侯（张鲁/刘璋/公孙度）恰好全列（旧值 2 会裁掉公孙度）；
+    //   sage/warlord 提到 6 —— 灭国清算（§4.1）后整邦文臣/武人转在野，旧值 4 会把涌入的名臣裁在面板外；
+    //   serving 8 —— 36 员在任池按忠诚升序列出（见 tierSortBy），8 个名额覆盖「易挖的中坚将」主价位段。
     appointTop: 6,
     tiers: ['sage', 'warlord', 'noble', 'serving'],
     tierLabels: { sage: '贤才', warlord: '群雄', noble: '诸侯', serving: '别部在任' },
+    // 各层登用页排序主键（#60 再平衡入配置）：statSum = 五维总和降序（强者在前列）；
+    //   loyalty = 忠诚升序（易挖者在前列）——serving 层 36 员若按五维总和排，8 个名额永远被
+    //   曹操/周瑜级 8000 金终局将占据（忠诚 98~100，成功率 5%~35%），1800~3200 金的中坚将
+    //   永远不可见；按忠诚升序则先列忠 78~88 的可挖之人，挖走一人名单即滚动补位，终局级
+    //   人物等他们灭国转在野后自然出现在 sage/warlord 层。
+    tierSortBy: { sage: 'statSum', warlord: 'statSum', noble: 'statSum', serving: 'loyalty' },
     tierNotes: {
       sage: '在野文臣谋士，常态寻访即可登用',
-      warlord: '在野武人豪帅，忠诚较高须靠相性与军师',
+      warlord: '在野武人豪帅（含亡国之君），忠诚较高须靠相性与军师',
       noble: '据城之主，城在他邦则不可登用、须破城令其降附，城已归我邦则随土待登用',
-      serving: '他邦在任之将，可重金挖角（与之交恶则不可挖）'
+      serving: '他邦在任之将，按忠诚升序列易挖者，可重金挖角（与之交恶则不可挖）'
     },
-    recruitGroups: { sage: 4, warlord: 4, noble: 2, serving: 6 },
+    recruitGroups: { sage: 6, warlord: 6, noble: 3, serving: 8 },
     recruit: {
       base: 0.35, charmDiff: 0.01, compat: 0.15, loyaltyK: 0.35,
       pMin: 0.05, pMax: 0.95, cooldownDays: 15, hostileBelow: -50,
@@ -2098,13 +2112,14 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     initCooldownMin: 1,        // 开局冷却 1 + rand(3)：第 1~3 日即有 AI 行动，1× 下开局就看得见事发生
     initCooldownSpan: 3,
     noCityCooldown: 20,
-    recruitMin: 800,           // 征兵量 800 + rand(1200)
-    recruitSpan: 1200,
+    recruitMin: 9000,          // 征兵量 9000 + rand(9000)，单次上限仍由 ECONOMY.recruit 兜底（#56 兵源补偿：原 800+1200 与互攻战损差两个量级，30 日模拟实测三家兵力掉 24%~33%）
+    recruitSpan: 9000,
     recruitCooldownMin: 8,     // 发展期冷却 8 + rand(6)
     recruitCooldownSpan: 6,
     noTargetCooldown: 10,      // 扩张无目标冷却
     attackCooldownMin: 12,     // 出兵冷却 12 + rand(8)
     attackCooldownSpan: 8,
+    intentLeadDays: 1,         // #57 意图广播：出兵冷却到期前 N 日先「定计」广播意图（预警层提前挂「图谋」角标），到期日才真出兵
     decisiveCooldown: 10,      // 决战期冷却
     reliefCooldown: 3,         // 己方城池被围 → 解围优先，每 3 日一次调援（短于常规出兵冷却）
     talentStatMin: 80,         // 发展期登用在野将后，该职主维达此值才占位任命（不够就别浪费三职之一）
@@ -2151,7 +2166,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     siegeMs: 1600,           // 单处激战场持续时长（impact 动画在其中循环重播）
     flashMs: 800,            // 城池/关隘易主的势力色脉冲时长
     floatMs: 1200,           // 战损飘字上浮时长
-    retreatMs: 2600,         // 击退后残部沿原路撤回出发节点的动画时长（须长于 siegeMs）
+    retreatMs: 2600,         // 击退回撤动画时长上限（多段长路也在这之内收尾；须长于 siegeMs）
+    retreatCellMs: 340,      // 回撤恒速（#58）：每一路网格的行进毫秒，时长 = 格数 × 此值再夹下限与上限
+    retreatMinMs: 1700,      // 回撤最短时长（#58）：相邻一格的短撤也走这么久不至闪没，且不早于激战场（siegeMs）收尾
     warnLeadDays: 1,         // 敌军 ETA 落在 N 个游戏日内 → 目标节点显示来攻预警
     maxConcurrent: 6,        // 同屏最多渲染的激战场数，超出只保留最新的
     toastQueueCap: 4         // 同一结算日多条战况的 toast 排队上限，超出折叠成「另有 N 处」
@@ -2167,7 +2184,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   // ---------- VICTORY（胜负判定，Wave 4）----------
   var VICTORY = {
     dayLimit: 365,                      // 第 N 日仍未分胜负则按城池数判定；0 = 关闭该判定
-    totalCities: CITY_DEFS.length       // 全图城池数（占领全部即一统）
+    totalCities: CITY_DEFS.length,      // 全图城池数（占领全部即一统）
+    // 城池数并列居首时的次级指标链（依序比，全并列判玩家落败）；调参面在此，不进配置编辑器
+    tiebreak: ['troops', 'gold', 'food'],
+    tiebreakNames: { troops: '兵力', gold: '金', food: '粮' }
   };
 
   // ---------- SCOUT（侦察指令，情报时效与精度，§3.16）----------
@@ -2940,7 +2960,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 
 /**
  * 三分天下 · 像素三国策略 数据层
- * 22 个决策节点（18 城 + 4 关隘）分布在 18×12 瓦片大陆上；地形/道路确定性生成。
+ * 23 个决策节点（19 城 = 三家 18 + 中立襄平，另 4 关隘）分布在 18×12 瓦片大陆上；地形/道路确定性生成。
  * 每城辖区（城池+农+商 3 格）在大地图上以「连片领土色块」呈现，决策单元仍是城池节点。
  * 坐标单位：瓦片（gx 0..17, gy 0..11），渲染乘 TILE_PX。
  *
@@ -3168,34 +3188,38 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     });
   }
 
+  function cityFromDef(c) {
+    return {
+      id: c.id,
+      owner: c.owner,                       // 迁移自 CITY_DEFS[].owner（中立城为 null）
+      population: 0,                        // 后续系统填充
+      commerce: 0,
+      agriculture: 0,
+      morale: CFG.STARTING.morale,
+      troops: c.troops,
+      food: c.food,
+      defense: (c.buildings || []).indexOf('城墙') >= 0 ? 1 : 0,
+      buildings: migrateBuildings(c.buildings),
+      governorId: null,
+      // Wave 3 人才三职：太守 governorId 沿用（魅力→征兵、政治→产出），军师/指挥为新增两职（未任命即 null，数值与 Wave 2 基线一致）
+      advisorId: null, commanderId: null,
+      // Wave 5 防守指令：until=姿态到期游戏日（0=未设防）、bonus=守军战力加成、sentries=已投入布防兵力
+      defend: { until: 0, bonus: 0, sentries: 0 },
+      // Wave 5 旬事件效果：产出系数临时修正 [{ kind, factor, until, label }]，随每日结算过期清理
+      mods: [],
+      // Wave 5.2 围城相持：null = 未被围；被围时 { since: 起始游戏日, wallLeft: 城墙加成剩余比 }
+      // （攻方兵力与归属一律从 state.armies 里 phase='siege' 的部队派生，不在此冗余记录）
+      siege: null
+    };
+  }
+
   function buildCities(factions) {
     var byId = {};
     factions.forEach(function (f) { byId[f.id] = f; });
     return GD.CITY_DEFS.map(function (c) {
-      // 旧 CITY_DEFS[].gold 汇总到所属势力账本
+      // 旧 CITY_DEFS[].gold 汇总到所属势力账本（中立城无主，不计入任何账本）
       if (byId[c.owner]) byId[c.owner].gold += c.gold;
-      return {
-        id: c.id,
-        owner: c.owner,                       // 迁移自 CITY_DEFS[].owner
-        population: 0,                        // 后续系统填充
-        commerce: 0,
-        agriculture: 0,
-        morale: CFG.STARTING.morale,
-        troops: c.troops,
-        food: c.food,
-        defense: (c.buildings || []).indexOf('城墙') >= 0 ? 1 : 0,
-        buildings: migrateBuildings(c.buildings),
-        governorId: null,
-        // Wave 3 人才三职：太守 governorId 沿用（魅力→征兵、政治→产出），军师/指挥为新增两职（未任命即 null，数值与 Wave 2 基线一致）
-        advisorId: null, commanderId: null,
-        // Wave 5 防守指令：until=姿态到期游戏日（0=未设防）、bonus=守军战力加成、sentries=已投入布防兵力
-        defend: { until: 0, bonus: 0, sentries: 0 },
-        // Wave 5 旬事件效果：产出系数临时修正 [{ kind, factor, until, label }]，随每日结算过期清理
-        mods: [],
-        // Wave 5.2 围城相持：null = 未被围；被围时 { since: 起始游戏日, wallLeft: 城墙加成剩余比 }
-        // （攻方兵力与归属一律从 state.armies 里 phase='siege' 的部队派生，不在此冗余记录）
-        siege: null
-      };
+      return cityFromDef(c);
     });
   }
 
@@ -3319,10 +3343,22 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     state.factions.forEach(function (f) {
       if (!f.relations) f.relations = {};
       if (!f.truces) f.truces = {};
+      if (f.eliminatedDay === undefined) f.eliminatedDay = null;   // 灭国清算（Wave 4 遗留）：旧档补「存续」
+      if (f.aiIntent === undefined) f.aiIntent = null;             // #57 意图广播：旧档补「无定计」
       state.factions.forEach(function (o) {
         if (o.id !== f.id && f.relations[o.id] === undefined) f.relations[o.id] = initRelation(f.id, o.id);
       });
     });
+
+    // v1.31 中立襄平入图（19 城）：旧档（18 城）缺城按 CITY_DEFS 初始态补建，
+    // 保证路网完整与「一统 = 占全图城」判定不被旧档卡死（缺城补中立初始态，不入任何势力账本）
+    (function backfillCities() {
+      var have = {};
+      state.cities.forEach(function (c) { have[c.id] = 1; });
+      CFG.CITY_DEFS.forEach(function (def) {
+        if (!have[def.id]) state.cities.push(cityFromDef(def));
+      });
+    })();
 
     if (typeof state.clock.accumulator !== 'number') state.clock.accumulator = 0;
     return state;
@@ -3737,6 +3773,51 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     return (rate / CFG.STARTING.taxBaseRate) * (prod.taxFactorMoraleFloor + morale / 100 * prod.taxFactorMoraleWeight);
   }
 
+  /**
+   * 每日经济结算（Clock 第 2 步，Wave 6 §3.20 从 main.js 抽出单点）：
+   * 持续产出 = 每城按建筑给所属势力（粮入城、金入势力库），叠加
+   * 税额系数 + 开发度 + 旬事件系数 + 太守政治 + 内政系科技倍率。
+   * main.js 与模拟脚本（tools/sim-balance.js）共用本实现，不各写一份。
+   */
+  function settleEconomy(state) {
+    var s = state || GS.getState();
+    var day = s.clock.day;
+    var prod = CFG.PRODUCTION;
+    var GD = global.GameData;
+    GD.CITY_DEFS.forEach(function (def) {
+      var city = GS.cityById(def.id);
+      var g = prod.baseGold, f = prod.baseFood;    // 基础产出（来自配置）
+      city.buildings.forEach(function (b) {
+        var t = b.type || b;                      // 兼容旧字符串/新 {type,level}
+        if (prod.buildingGold[t]) g += prod.buildingGold[t];
+        if (prod.buildingFood[t]) f += prod.buildingFood[t];
+      });
+      if (def.big) { g = Math.round(g * prod.bigCityMult); f = Math.round(f * prod.bigCityMult); }
+      // Wave 1：税额系数 + 开发度加成（未设置则保持 1.0 基线，兼容 Wave 0 数值）
+      g = Math.round(g * taxFactor(city));
+      g = Math.round(g * (1 + (city.commerce || 0) / prod.commerceDivisor));
+      f = Math.round(f * (1 + (city.agriculture || 0) / prod.agricultureDivisor));
+      // Wave 5 旬事件：只按 city.mods 调产出系数（带到期日），不改粮/金/兵底数
+      if (global.Events) {
+        g = Math.round(g * global.Events.factor(city, 'gold', day));
+        f = Math.round(f * global.Events.factor(city, 'food', day));
+      }
+      // Wave 3 子批②：太守政治加成（未任命太守 → 倍率 1，产出保持 Wave 0~5 基线）
+      g = Math.round(g * politicsMult(city, 'gold'));
+      f = Math.round(f * politicsMult(city, 'food'));
+      // Wave 6 步骤③：内政系科技产出倍率（tech.js 缺席 → 恒 1，产出退回基线）
+      if (global.Tech) {
+        var tm = global.Tech.govMult(s, city.owner);
+        g = Math.round(g * tm);
+        f = Math.round(f * tm);
+      }
+      city.food += f;
+      var fac = GS.factionById(city.owner);
+      if (fac) fac.gold += g;
+    });
+    GS.emit('faction:changed', null);
+  }
+
   // ---------- 注册到 Command 统一入口 ----------
   CMD.register('tax', tax);
   CMD.register('develop', develop);
@@ -3746,6 +3827,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   global.Economy = {
     PARAMS: PARAMS,
     tax: tax, develop: develop, build: build, recruit: recruit,
+    settleEconomy: settleEconomy,    // Clock 第 2 步每日结算（main 与模拟脚本同源）
     taxFactor: taxFactor,
     politicsMult: politicsMult,      // 太守政治 → 金/粮产出倍率（面板与 settleEconomy 同一式）
     developMult: developMult,        // 太守政治 → 开发增益倍率
@@ -4154,8 +4236,16 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (TL && TL.releaseCity) TL.releaseCity(tgt, GS.getState());
     // §3.7 归属分层第二刀：城破即让据该城的诸侯降附夺方（与登用是两条入口，故不经 Command）
     var joined = TL && TL.surrenderNobles ? TL.surrenderNobles(tgt, GS.getState()) : [];
-    var DP = global.Diplomacy;                           // Wave 3 子批③：夺他邦之城即邦交恶化，夺盟邦之城即背盟
-    if (DP && DP.onCapture) DP.onCapture(GS.getState(), u.owner, defOwner);
+    var DP = global.Diplomacy;                           // Wave 3 子批③：夺他邦之城即邦交恶化，夺盟邦之城即背盟（中立城无邦交，不触发）
+    if (defOwner && DP && DP.onCapture) DP.onCapture(GS.getState(), u.owner, defOwner);
+    // 灭国清算（Wave 4 遗留 · 2026-12-31）：末城易主即对该势力一次性清算（残部溃散/全员在野/亡国之君可登用）
+    var TLZ = global.Talent;
+    if (defOwner && TLZ && TLZ.onFactionFall) {
+      var stNow = GS.getState();
+      var leftCities = 0;
+      stNow.cities.forEach(function (c) { if (c.owner === defOwner) leftCities++; });
+      if (!leftCities) TLZ.onFactionFall(stNow, defOwner);
+    }
     src.troops += Math.round(u.troops * PARAMS.winSurvivorPct);
     GS.emit('city:changed', { id: tgt.id, from: oldF, to: u.owner });
     emitBattle({ nodeId: tgt.id, nodeKind: 'city', atk: u.owner, def: defOwner, kind: 'capture',
@@ -4497,11 +4587,12 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
    * 双方将领加成一并走同一条链路（攻方 = 出发城指挥，守方 = 目标城指挥），所以面板上看到的
    * 战力比与抵达当日结算、与 AI 驰援预判完全一致；mult 回传给面板标注「指挥战力 +x%」。
    * 目标城已在围时（同势力）再派兵只会合围，标记 merged=true，面板据此说明「与城下军合围」。
+   * intelTgt 可选：AI 公平化时传入 Scout.intelOf 派生的只读目标视图，公式与面板完全一致而不读真实敌城。
    */
-  function assaultOutlook(state, fromId, toId, troops, factionId) {
+  function assaultOutlook(state, fromId, toId, troops, factionId, intelTgt) {
     var st = state || GS.getState();
     var isPass = !!GD.passById(toId);
-    var tgt = isPass ? GS.passById(toId) : GS.cityById(toId);
+    var tgt = intelTgt || (isPass ? GS.passById(toId) : GS.cityById(toId));
     if (!tgt) return null;
     var src = GS.cityById(fromId) || GS.passById(fromId);
     var mult = atkMultOf(src && src.commanderId, st);
@@ -4677,7 +4768,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
  *   1) 玩家占据全部城池 → victory（一统）
  *   2) 玩家领地尽失     → defeat（覆灭）
  *   3) 到 VICTORY.dayLimit 日仍未分 → 按城池数定胜，最多者若为玩家则 victory，否则 defeat
- *      （并列时判 defeat，留待后续波次引入更细的次级指标）
+ *      并列居首时依次比 VICTORY.tiebreak 次级指标（默认 兵力→金→粮），仍全并列判玩家落败（Wave 4 遗留③，2026-12-31）
  */
 (function (global) {
   'use strict';
@@ -4693,6 +4784,43 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     var counts = {};
     s.cities.forEach(function (c) { counts[c.owner] = (counts[c.owner] || 0) + 1; });
     return counts;
+  }
+
+  /** 次级指标取值（CFG.VICTORY.tiebreak 的键）：兵力=据城驻军+布防+在途军团，gold/food 直读势力账面 */
+  function metricOf(s, f, key) {
+    if (key === 'troops') {
+      var t = 0;
+      s.cities.forEach(function (c) {
+        if (c.owner === f.id) t += (c.troops || 0) + (c.sentries || 0);
+      });
+      (s.armies || []).forEach(function (a) {
+        if (a.owner === f.id) t += a.troops || 0;
+      });
+      return t;
+    }
+    return f[key] || 0;
+  }
+
+  /**
+   * 并列居首者的次级指标裁决（纯函数，Wave 4 遗留③）：
+   * 依 PARAMS.tiebreak 顺序收窄并列集，全并列返回 { winner: null }。
+   * 返回 { winner: faction|null, level: '兵力'|null }，level 为定胜负的指标中文名。
+   */
+  function judgeTiebreak(s, tied) {
+    var chain = PARAMS.tiebreak || ['troops', 'gold', 'food'];
+    var names = PARAMS.tiebreakNames || {};
+    var pool = tied.slice();
+    for (var i = 0; i < chain.length; i++) {
+      var key = chain[i];
+      var best = -1;
+      pool.forEach(function (f) {
+        var v = metricOf(s, f, key);
+        if (v > best) best = v;
+      });
+      pool = pool.filter(function (f) { return metricOf(s, f, key) === best; });
+      if (pool.length === 1) return { winner: pool[0], level: names[key] || key };
+    }
+    return { winner: null, level: null };
   }
 
   /**
@@ -4724,16 +4852,29 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       return verdict('defeat', 'eliminated', '第 ' + day + ' 日 · ' + pname + ' 领地尽失，玩家势力覆灭');
     }
     if (PARAMS.dayLimit && day >= PARAMS.dayLimit) {
-      var best = null, bestN = -1;
+      var topN = -1;
       s.factions.forEach(function (f) {
         var n = counts[f.id] || 0;
-        if (n > bestN) { bestN = n; best = f; }
+        if (n > topN) topN = n;
       });
-      var lead = best ? best.name : '—';
-      if (best && best.id === player.id) {
-        return verdict('victory', 'daylimit', '第 ' + day + ' 日 · 期限已至，' + lead + ' 以 ' + bestN + ' 城居首');
+      var tied = s.factions.filter(function (f) { return (counts[f.id] || 0) === topN; });
+      var judge = judgeTiebreak(s, tied);
+      if (tied.length === 1) {
+        var lead = tied[0].name;
+        if (tied[0].id === player.id) {
+          return verdict('victory', 'daylimit', '第 ' + day + ' 日 · 期限已至，' + lead + ' 以 ' + topN + ' 城居首');
+        }
+        return verdict('defeat', 'daylimit', '第 ' + day + ' 日 · 期限已至，' + lead + ' 以 ' + topN + ' 城居首');
       }
-      return verdict('defeat', 'daylimit', '第 ' + day + ' 日 · 期限已至，' + lead + ' 以 ' + bestN + ' 城居首');
+      var names = tied.map(function (f) { return f.name; }).join('、');
+      if (!judge.winner) {   // 次级指标仍全并列：判玩家落败（保守口径，见帮助层）
+        return verdict('defeat', 'daylimit', '第 ' + day + ' 日 · 期限已至，' + names + ' 以 ' + topN + ' 城并列且各项不分，判 ' + pname + ' 落败');
+      }
+      var via = '按' + judge.level + '分胜负';
+      if (judge.winner.id === player.id) {
+        return verdict('victory', 'daylimit', '第 ' + day + ' 日 · 期限已至，' + names + ' 以 ' + topN + ' 城并列，' + via + '，' + judge.winner.name + ' 胜出');
+      }
+      return verdict('defeat', 'daylimit', '第 ' + day + ' 日 · 期限已至，' + names + ' 以 ' + topN + ' 城并列，' + via + '，' + judge.winner.name + ' 胜出');
     }
     return { status: 'playing', reason: '', text: '', counts: counts };
   }
@@ -4747,6 +4888,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     PARAMS: PARAMS,
     evaluate: evaluate,
     cityCounts: cityCounts,
+    judgeTiebreak: judgeTiebreak,
+    metricOf: metricOf,
     isEliminated: isEliminated
   };
 })(typeof window !== 'undefined' ? window : global);
@@ -5589,6 +5732,46 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   CMD.register('talent', recruit);
   CMD.register('appoint', appoint);
 
+  // ---------- 势力灭国清算（Wave 4 遗留 · 君主被俘/灭国的势力后果，2026-12-31）----------
+  /**
+   * 末城易主时对该势力的一次性清算（由 military.captureCity 在城池归零时调用，幂等）：
+   *   1) 存续判定：faction.eliminatedDay 记入覆灭日（旧档由 restoreState 补 null），此后 AI/外交不再视其为对手；
+   *   2) 任命链：麾下全员（含主公）unpost 摘除在任并转在野——主公 factionId 置空后自动失去
+   *      「邦主」身份（isLord 按 lords[factionId] 派生），亡国之君由此可被普通登用，拦截自动解除；
+   *   3) 残部：在途军团全数溃散，杜绝「无国之师」破城复活已灭势力的歧义。
+   * 返回流落武将名单（供战报文案）；重复调用直接返回 []。
+   */
+  function onFactionFall(state, factionId) {
+    if (!state || !factionId) return [];
+    var f = null;
+    state.factions.forEach(function (x) { if (x.id === factionId) f = x; });
+    if (!f || f.eliminatedDay) return [];                      // 幂等：已清算过不再重复
+    var day = state.clock.day;
+    f.eliminatedDay = day;
+    var fallen = [], lordName = null;
+    var lordId = PARAMS.lords[factionId] || null;
+    state.generals.forEach(function (g) {
+      if (g.factionId !== factionId) return;
+      unpost(g, state);
+      g.factionId = null;
+      if (g.id === lordId) lordName = g.name;
+      fallen.push(g.name);
+    });
+    var lost = 0;
+    for (var i = state.armies.length - 1; i >= 0; i--) {
+      if (state.armies[i].owner === factionId) {
+        lost += state.armies[i].troops || 0;
+        state.armies.splice(i, 1);
+      }
+    }
+    GS.emit('faction:fell', { factionId: factionId, day: day, generals: fallen.length, troops: lost });
+    pushLog('第 ' + day + ' 日 · ' + factionName(factionId) + ' 末城易主，势力覆灭：在途残部' +
+      (lost ? ' ' + fmt(lost) + ' 人溃散' : '并无') +
+      '，麾下 ' + fallen.length + ' 人流落在野' +
+      (lordName ? '（含亡国之君 ' + lordName + '）' : '') + '。');
+    return fallen;
+  }
+
   global.Talent = {
     PARAMS: PARAMS,
     COSTS: { talent: CMD.costOf('talent'), appoint: CMD.costOf('appoint') },
@@ -5600,6 +5783,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     developMult: developMult, adviceChance: adviceChance,
     recruitCharm: recruitCharm, advisorOf: advisorOf, recruitChance: recruitChance, canRecruit: canRecruit,
     recruit: recruit, appoint: appoint, releaseCity: releaseCity, surrenderNobles: surrenderNobles, unpost: unpost,
+    onFactionFall: onFactionFall,
     setRng: function (fn) { rng = typeof fn === 'function' ? fn : Math.random; }
   };
 })(typeof window !== 'undefined' ? window : global);
@@ -6164,6 +6348,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
  *   - 一切改状态动作走 Command.issue 与玩家同一校验（政令点/金粮/兵力下限），指令失败静默放弃本轮进冷却；
  *   - 日志写 state.log（scout 同法，上限 12 条），不碰 DOM；
  *   - 难度档（Wave 6 步骤②）：CFG.AI.levels[state.difficulty] 给冷却与激进度系数，缺省 normal 全 1 保基线；
+ *   - 侦察公平化（§3.16 遗留收口）：AI 决策评分前一律经 Scout.intelOf 取快照（己方城实时、敌城按情报时效），
+ *     复用精确/粗略/陈旧三档精度与同一条 Command.issue('scout') 刷新情报，不新增状态；
+ *   - 意图广播（#57 两拍决策）：出兵冷却到期前 CFG.AI.intentLeadDays 日先定计（planAttack 同一套评分）
+ *     写 self.aiIntent 入档，供预警层提前挂「图谋」角标；到期日重新评估执行，防守/发展/无目标等
+ *     非出兵分支一律先清意图，出兵即撤广播；
  *   - 本文件无 DOM 依赖，可在 Node 中 require 做逻辑校验。
  */
 (function (global) {
@@ -6174,8 +6363,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   var GS = global.GameState;
   var CMD = global.Command;
   var MIL = global.Military;
-  if (!CFG || !GD || !GS || !CMD || !MIL) {
-    throw new Error('game-config.js / game-data.js / game-state.js / command.js / systems/military.js must load first');
+  var SC = global.Scout;
+  if (!CFG || !GD || !GS || !CMD || !MIL || !SC) {
+    throw new Error('game-config.js / game-data.js / game-state.js / command.js / systems/military.js / systems/scout.js must load first');
   }
 
   // ---------- 评分权重（Wave 6 调参面：改这里，不进配置中心） ----------
@@ -6209,6 +6399,54 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     return meta ? meta.name : (id || '未知');
   }
   function nodeDyn(state, id) { return findIn(state.cities, id) || findIn(state.passes, id); }
+
+  // ---------- 侦察公平化（§3.16）：AI 只读情报快照，不读真实敌城 ----------
+  /** AI 情报唯一读口：己方节点实时精确、非己方按新鲜度落精确/粗略/陈旧三档 */
+  function intelOf(state, self, id) { return SC.intelOf(state, self.id, id); }
+
+  /** 把 intelOf 快照折成军事层 defenseOf 可用的只读目标视图（绝不引用实时敌方对象） */
+  function intelTarget(state, toId, it) {
+    var def = GD.cityById(toId);
+    var isPass = !!GD.passById(toId);
+    var pIdx = (CFG.TALENT.posts || []).indexOf('commander');
+    var cname = pIdx >= 0 && it.posts ? it.posts[pIdx] : null;
+    var commanderId = null;
+    if (cname) {
+      for (var i = 0; i < (state.generals || []).length; i++) {
+        if (state.generals[i].name === cname) { commanderId = state.generals[i].id; break; }
+      }
+    }
+    return {
+      id: toId, owner: it.owner, troops: it.troops,
+      // 己方城实时建筑；敌城只取静态初始建筑，不读实时营建状态
+      buildings: it.live ? ((GS.cityById(toId) || {}).buildings || []) : ((def && def.buildings) || []),
+      commanderId: commanderId,
+      defend: it.defend || null,
+      siege: it.siege || null
+    };
+  }
+
+  /** 与出兵面板同公式的战力预判，但目标取 intelOf 快照（三档精度同源，不另算一套） */
+  function outlookOfIntel(state, self, o, troops) {
+    var it = intelOf(state, self, o.toId);
+    if (!it) return null;
+    return {
+      intel: it,
+      out: MIL.assaultOutlook(state, o.fromId, o.toId, troops, self.id, intelTarget(state, o.toId, it))
+    };
+  }
+
+  /** AI 模拟侦察：与玩家同走 Command.issue('scout')，同扣政令点/金、同军师智力精度 */
+  function aiScout(state, self) {
+    var best = null, bestScore = -1;
+    MIL.attackOptions(state, self.id).forEach(function (o) {
+      var it = intelOf(state, self, o.toId);
+      if (!it || it.live || it.quality === 'exact') return;
+      var val = gainOf(state, o.toId) + (it.quality === 'stale' ? 20 : 0) - o.days;
+      if (val > bestScore) { bestScore = val; best = o; }
+    });
+    return best ? CMD.issue('scout', { targetId: best.toId }, self.id) : null;
+  }
 
   /** 邦交权重（diplomacy 缺省按中立 1 处理）：盟友 0、停战打折、交兵加权 */
   function dipW(state, self, ownerId) {
@@ -6297,8 +6535,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       // 出兵量 = 出发节点兵力与随行指挥带兵上限取小：超过上限的指令会被 march 直接拒绝，白耗一次决策
       var troops = Math.min(srcNode.troops, MIL.marchCapOf(state, o.fromId));
       if (troops < CFG.MILITARY.minTroops) return;
-      var out = MIL.assaultOutlook(state, o.fromId, toId, troops, self.id);
-      var s = scoreOption(state, self, o, troops, out);
+      var out = outlookOfIntel(state, self, o, troops);   // 决策评分只吃情报快照
+      var s = scoreOption(state, self, o, troops, out ? out.out : null);
       if (phase === '决战' && (GD.cityById(toId) || {}).big) s += W.gainBig;   // 决战偏好大城
       scored.push({ o: o, troops: troops, score: s });
     });
@@ -6326,10 +6564,12 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         var n = nodeDyn(state, nid);
         if (!n || n.owner === self.id) return;
         if (dipW(state, self, n.owner) <= 0) return;                // 盟友城不算威胁
-        threat += n.troops || 0;
+        var nit = intelOf(state, self, nid);                        // 邻境敌军按情报时效，不读真实兵力
+        threat += (nit ? nit.troops : 0) || 0;
       });
-      (state.armies || []).forEach(function (u) {
-        if (u.to === def.id && u.owner !== self.id && u.phase === 'march') threat += u.troops || 0;
+      var own = intelOf(state, self, def.id);                       // 己方城实时含在途来攻
+      ((own && own.incoming) || []).forEach(function (u) {
+        if (u.owner !== self.id) threat += u.troops || 0;
       });
       if (threat < W.defendThreat) return;
       def._threat = threat;                                         // 档位选择用（静态定义上的临时挂载）
@@ -6404,6 +6644,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
         var rr = CMD.issue('attack', { cityId: relief.donorId, toId: relief.def.id, troops: relief.send }, self.id);
         if (rr.ok) pushLog(state, '第 ' + day + ' 日 · ' + fn + '·' + MIL.nodeName(relief.donorId) + ' 出兵 ' +
           fmt(relief.send) + ' 驰援被围的 ' + relief.def.name + '（' + relief.arrive + ' 日可至，预计压退围军）');
+        // #56 兵源补偿：防守态此前零征兵，被围守军逐日折损只能干耗（模拟实测长期防守的魏 30 日掉 25%+）；
+        // 解围出手的同时就地补员，围城之外的驻军厚城优先。
+        aiRecruitCities(state, self, mine, 1, day, fn, true);
         self.aiCooldown = day + cd(state, ai.reliefCooldown);   // 解围调援比常规出兵更急，冷却更短
         return;
       }
@@ -6430,6 +6673,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       }
       pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 无力压退 ' + hold.name + ' 城下之围，' +
         (heldTier ? '就地' + heldTier + '设防拖住相持' : '兵金两缺，闭城自守'));
+      // #56 兵源补偿：相持期守军逐日折损，就地补员拖消耗战（同样避围城征兵）
+      aiRecruitCities(state, self, mine, 1, day, fn, true);
       self.aiCooldown = day + cd(state, ai.reliefCooldown);
       return;
     }
@@ -6451,7 +6696,47 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     if (!acted) {
       pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 边境吃紧，然兵金两缺，暂取守势');
     }
+    // #56 兵源补偿：压境设防期同样补员（防守态不再是纯耗兵）
+    aiRecruitCities(state, self, mine, 1, day, fn, true);
     self.aiCooldown = day + cd(state, ai.reliefCooldown);
+  }
+
+  /**
+   * 征兵一步（#56 兵源补偿，发展期与扩张/决战期共用）：
+   * 配置量起征；金粮撑不起整单时自动降到可负担额（AI 不像玩家会自己调小数目，
+   * 不降档就整单被拒、白耗一轮冷却）；单次上限仍由 Economy.recruit 校验兜底。
+   * 返回 Command 结果（征不起成建制队伍返回 null，不占出手名额）。
+   */
+  function aiRecruit(state, self, city, day, fn) {
+    var ai = CFG.AI, REC = CFG.ECONOMY.recruit;
+    var want = ai.recruitMin + Math.floor(Math.random() * ai.recruitSpan);
+    // 金粮可负担额打 8 折留余量（别把势力金库/城仓征到见底，留出后续出兵粮耗）
+    var afford = Math.floor(Math.min(self.gold / REC.goldPerTroop, city.food / REC.foodPerTroop) * 0.8);
+    var cap = REC.baseMax + (global.Economy ? Economy.buildingLevel(city, '兵舍') : 0) * REC.barracksBonus;
+    var amount = Math.min(want, afford, cap);
+    if (amount < CFG.MILITARY.minTroops) return null;
+    var r = CMD.issue('recruit', { cityId: city.id, amount: amount }, self.id);
+    if (r.ok) pushLog(state, '第 ' + day + ' 日 · ' + fn + '·' + GD.cityById(city.id).name + ' ' + r.msg);
+    return r;
+  }
+
+  /**
+   * 一次行动补员 n 城（#56 兵源补偿）：驻军最厚的 n 座各征一次，发展/扩张/防守三态共用。
+   * excludeBesieged 时跳过被围城（围城之下守军逐日折损，征进去也白耗，且道义上征不进去）。
+   */
+  function aiRecruitCities(state, self, mine, n, day, fn, excludeBesieged) {
+    var used = {};
+    for (var i = 0; i < n; i++) {
+      var target = null;
+      for (var j = 0; j < mine.length; j++) {
+        var c = GS.cityById(mine[j].id);
+        if (used[c.id] || (excludeBesieged && c.siege)) continue;
+        if (!target || c.troops > target.troops) target = c;
+      }
+      if (!target) break;
+      used[target.id] = true;
+      aiRecruit(state, self, target, day, fn);
+    }
   }
 
   /**
@@ -6459,54 +6744,93 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
    * 到期的势力各做一次决策（防守/发展/扩张/决战）。
    * 遍历全部非玩家势力（按 isPlayer 跳过玩家）——不能按固定名单，否则选蜀时魏不在名单里就彻底不动。
    */
+  /**
+   * #57 意图广播（两拍决策·第一拍）：出兵冷却到期前 CFG.AI.intentLeadDays 日先「定计」——
+   * 用与真出兵同一条 planAttack 评分选最可能目标，写入 self.aiIntent 供预警层提前挂「图谋」角标，
+   * 并记一条战报；不派兵、不改冷却。语义是「预测」：到期日 actOnCooldown 会用当日情报重新评估，
+   * 局势生变改打别处或不出手，角标随之消失。
+   */
+  function prePlanIntent(state, self, day) {
+    var ai = CFG.AI;
+    var mine = GD.CITY_DEFS.filter(function (def) {
+      var c = GS.cityById(def.id);
+      return c && c.owner === self.id;
+    });
+    if (!mine.length) return;
+    if (mine.some(function (def) { return !!GS.cityById(def.id).siege; })) return;   // 被围走解围链，不生攻意
+    var phase = mine.length <= ai.phaseDecisiveMax ? '决战' : (mine.length <= ai.phaseExpandMax ? '扩张' : '发展');
+    if (phase === '发展') return;                                                    // 发展期不出兵，无意图可广播
+    var pick = planAttack(state, self, phase);
+    if (!pick) return;
+    self.aiIntent = { toId: pick.o.toId, fromId: pick.o.fromId, day: day };
+    pushLog(state, '第 ' + day + ' 日 · ' + factionName(self.id) + ' 虎视 ' + pick.o.toName + '，其志不小');
+  }
+
   function tick(state) {
     var ai = CFG.AI;
     state.factions.forEach(function (self) {
       if (self.isPlayer) return;
       var day = state.clock.day;
-      if (day < (self.aiCooldown || 0)) return;
-      var fn = factionName(self.id);
-      var mine = GD.CITY_DEFS.filter(function (def) {
-        var c = GS.cityById(def.id);
-        return c && c.owner === self.id;
-      });
-      if (!mine.length) { self.aiCooldown = day + cd(state, ai.noCityCooldown); return; }
-      // Wave 5.2 围城相持：自家城池被围 → 解围优先于一切常规决策；压不退先试围魏救赵，再就地死守。
-      var underSiege = mine.filter(function (def) { return !!GS.cityById(def.id).siege; })
-        .sort(function (a, b) { return GS.cityById(a.id).troops - GS.cityById(b.id).troops; });  // 最危急的先救
-      var threatened = underSiege.length ? [] : threatsOf(state, self, mine);
-      if (underSiege.length || threatened.length) {
-        self.aiPhase = '防守';
-        actDefend(state, self, mine, underSiege, threatened);
+      var cdUntil = self.aiCooldown || 0;
+      if (day >= cdUntil) { actOnCooldown(state, self, day); return; }
+      // #57 两拍决策·第一拍：冷却临近到期且尚未定计 → 广播意图（每轮只定一次，到期日执行时清）
+      if (self.aiIntent) return;
+      if (cdUntil - day > ai.intentLeadDays) return;
+      prePlanIntent(state, self, day);
+    });
+  }
+
+  /** 两拍决策·第二拍：冷却到期日的完整决策（原 tick 主体原样迁入，所有分支先清意图再落冷却） */
+  function actOnCooldown(state, self, day) {
+    var ai = CFG.AI;
+    var fn = factionName(self.id);
+    var mine = GD.CITY_DEFS.filter(function (def) {
+      var c = GS.cityById(def.id);
+      return c && c.owner === self.id;
+    });
+    if (!mine.length) { self.aiIntent = null; self.aiCooldown = day + cd(state, ai.noCityCooldown); return; }
+    // Wave 5.2 围城相持：自家城池被围 → 解围优先于一切常规决策；压不退先试围魏救赵，再就地死守。
+    var underSiege = mine.filter(function (def) { return !!GS.cityById(def.id).siege; })
+      .sort(function (a, b) { return GS.cityById(a.id).troops - GS.cityById(b.id).troops; });  // 最危急的先救
+    var threatened = underSiege.length ? [] : threatsOf(state, self, mine);
+    if (underSiege.length || threatened.length) {
+      self.aiPhase = '防守';
+      self.aiIntent = null;                                   // 防守接管本轮决策，此前的攻意作废
+      actDefend(state, self, mine, underSiege, threatened);
+      return;
+    }
+    aiScout(state, self);                         // 决策前按玩家同口径派遣探马刷新陈旧情报
+    var phase = mine.length <= ai.phaseDecisiveMax ? '决战' : (mine.length <= ai.phaseExpandMax ? '扩张' : '发展');
+    self.aiPhase = phase;
+    if (phase === '发展') {
+      // 发展期：征兵 + 寻访在野将（滞留地在自家者优先），全部走 Command.issue 与玩家同校验。
+      // #56 兵源补偿：单城单次上限有限（baseMax 12000），大势力（魏 9 城）一轮只征一城补不上
+      // 互攻战损（模拟实测 30 日 ×0.70），改为驻军最厚的两城各征一次，城数不足两城时退化为单城。
+      var TL = global.Talent;
+      aiRecruitCities(state, self, mine, 2, day, fn, false);
+      aiUseTalent(state, self, mine, day, fn, TL);
+      self.aiIntent = null;
+      self.aiCooldown = day + cd(state, ai.recruitCooldownMin + Math.floor(Math.random() * ai.recruitCooldownSpan));
+    } else {
+      // 扩张/决战：加权评分选目标（收益 − 风险，邦交打折）；无目标或全不过线进冷却，绝不硬打盟约
+      var pick = planAttack(state, self, phase);
+      // #56 兵源补偿：扩张/决战期同样要补员——此前只有发展期征兵，蜀吴开局 ≤7 城永远扩张，
+      // 30 日零征兵、兵力只出不入，模拟对照实测三家兵力 30 日掉 24%~33%。选驻军最厚的城补员。
+      aiRecruitCities(state, self, mine, 1, day, fn, false);
+      if (!pick) {
+        if (phase === '决战') pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 集中兵力，伺机决战（' + mine.length + ' 城）');
+        self.aiIntent = null;
+        self.aiCooldown = day + cd(state, ai.noTargetCooldown);
         return;
       }
-      var phase = mine.length <= ai.phaseDecisiveMax ? '决战' : (mine.length <= ai.phaseExpandMax ? '扩张' : '发展');
-      self.aiPhase = phase;
-      if (phase === '发展') {
-        // 发展期：征兵 + 寻访在野将（滞留地在自家者优先），全部走 Command.issue 与玩家同校验
-        var TL = global.Talent;
-        var def = mine[Math.floor(Math.random() * mine.length)];
-        var amount = ai.recruitMin + Math.floor(Math.random() * ai.recruitSpan);
-        var r = CMD.issue('recruit', { cityId: def.id, amount: amount }, self.id);
-        if (r.ok) pushLog(state, '第 ' + day + ' 日 · ' + fn + '·' + def.name + ' ' + r.msg);
-        aiUseTalent(state, self, mine, day, fn, TL);
-        self.aiCooldown = day + cd(state, ai.recruitCooldownMin + Math.floor(Math.random() * ai.recruitCooldownSpan));
-      } else {
-        // 扩张/决战：加权评分选目标（收益 − 风险，邦交打折）；无目标或全不过线进冷却，绝不硬打盟约
-        var pick = planAttack(state, self, phase);
-        if (!pick) {
-          if (phase === '决战') pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 集中兵力，伺机决战（' + mine.length + ' 城）');
-          self.aiCooldown = day + cd(state, ai.noTargetCooldown);
-          return;
-        }
-        var rr = CMD.issue('attack', { cityId: pick.o.fromId, toId: pick.o.toId, troops: pick.troops }, self.id);
-        if (rr.ok && phase === '决战') {
-          pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 倾力一击：自 ' + MIL.nodeName(pick.o.fromId) +
-            ' 出兵 ' + fmt(pick.troops) + ' 直取 ' + pick.o.toName);
-        }
-        self.aiCooldown = day + cd(state, ai.attackCooldownMin + Math.floor(Math.random() * ai.attackCooldownSpan));
+      var rr = CMD.issue('attack', { cityId: pick.o.fromId, toId: pick.o.toId, troops: pick.troops }, self.id);
+      self.aiIntent = null;                                   // #57 出兵即意图兑现，广播撤下
+      if (rr.ok && phase === '决战') {
+        pushLog(state, '第 ' + day + ' 日 · ' + fn + ' 倾力一击：自 ' + MIL.nodeName(pick.o.fromId) +
+          ' 出兵 ' + fmt(pick.troops) + ' 直取 ' + pick.o.toName);
       }
-    });
+      self.aiCooldown = day + cd(state, ai.attackCooldownMin + Math.floor(Math.random() * ai.attackCooldownSpan));
+    }
   }
 
   /** AI 用人（Wave 3 子批③口径原样迁入）：发展期寻访在野将，登用后补一个空缺职位 */
@@ -6543,6 +6867,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     W: W,                        // 评分权重（测试/调参读口，改值请改顶部常量）
     tick: tick,
     resetTimers: resetTimers,
+    intelOf: intelOf,            // 情报视角唯一读口（§3.16 公平化）
+    intelTarget: intelTarget,    // intelOf 快照 → 军事层只读目标视图
+    outlookOfIntel: outlookOfIntel, // 情报版战力预判（与出兵面板同公式）
+    aiScout: aiScout,            // 模拟侦察（同一条 Command.issue）
     scoreOption: scoreOption,    // 单项评分（verify-wave6 断言用）
     planAttack: planAttack,      // 加权选目标（断言：盟友出局、风险惩罚、决战放宽）
     threatsOf: threatsOf,        // 主动设防候选（断言：邻接敌军超线才触发）
@@ -6800,7 +7128,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     ctx.imageSmoothingEnabled = false;
     backdrop = makeBackdrop();
     riverPhase = new AN.Animator('river');
-    GD.CITY_DEFS.forEach(function (c) { flagAnims[c.id] = new AN.Animator('flag', c.owner); });
+    GD.CITY_DEFS.forEach(function (c) { flagAnims[c.id] = new AN.Animator('flag', c.owner || 'other'); });
   }
 
   function updateAnim(dt) {
@@ -6816,9 +7144,30 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     }
   }
 
-  /** 队列条目寿命：被击退的一路要看完整段回撤，其余按激战时长 */
+  /** 队列条目寿命：被击退的一路要看完整段回撤（#58 恒速时长，入队时已算好），其余按激战时长 */
   function fxLife(f) {
-    return (f.kind === 'repel' && f.fromId) ? FXC.retreatMs : FXC.siegeMs;
+    return (f.kind === 'repel' && f.fromId) ? (f.retLife || FXC.retreatMs) : FXC.siegeMs;
+  }
+
+  /**
+   * 回撤时长（#58 恒速·单点）：原路折线去重后的格数 × retreatCellMs，夹在 retreatMinMs~retreatMs 之间。
+   * 修复 Wave 5.1 遗留③：时长此前恒为 retreatMs——相邻一格的短撤只有约 48px 却同样爬 2.6s（观感弱），
+   * 多段长路反被压缩成残影；恒速后短撤保底可见、长路按同一速度走完不糊屏。
+   * 折线口径与 drawRetreat 完全同源（roadPath 方向不对称，倒序现算会走岔路）。
+   */
+  function retreatLife(path) {
+    var ids = (path && path.length > 1) ? path : null;
+    if (!ids) return FXC.retreatMs;
+    var n = 0, last = null;
+    for (var s = 0; s < ids.length - 1; s++) {
+      var pts = GD.roadPath(ids[s], ids[s + 1]);
+      for (var i = 0; i < pts.length; i++) {
+        var q = pts[i][0] + ',' + pts[i][1];
+        if (q === last) continue;
+        n++; last = q;
+      }
+    }
+    return Math.max(FXC.retreatMinMs, Math.min(FXC.retreatMs, n * FXC.retreatCellMs));
   }
 
   /** 战况入队：military.js 抵达结算广播 'battle' 时由装配层调用 */
@@ -6833,7 +7182,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       atk: info.atk, def: info.def || null, atkTroops: info.atkTroops || 0,
       defTroops: info.defTroops || 0, born: fxMs, anim: new AN.Animator('impact'),
       fromId: info.fromId || null, survivors: info.survivors || 0,
-      path: (info.path && info.path.length > 1) ? info.path.slice() : null
+      path: (info.path && info.path.length > 1) ? info.path.slice() : null,
+      retLife: (info.kind === 'repel' && info.fromId) ? retreatLife(info.path) : null   // #58 恒速时长入队即定
     };
     if (at >= 0) fxList[at] = fx; else fxList.push(fx);
     if (fxList.length > FXC.maxConcurrent) {
@@ -7105,10 +7455,10 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
           if (d < bestD) { bestD = d; best = c; }
         });
         if (best && bestD <= radius) {
-          var owner = GS_API.cityById(best.id).owner;   // 动态归属（抽离核心）
+          var owner = GS_API.cityById(best.id).owner;   // 动态归属（抽离核心；中立城回退群雄沙色，与关隘同口径）
           var a = 0.13 + (radius - bestD) * 0.09;
           var ox = gx * TILE, oy = gy * TILE;
-          ctx.fillStyle = PA.PALETTE[PA.FACTIONS[owner].main];
+          ctx.fillStyle = PA.PALETTE[(PA.FACTIONS[owner] || PA.FACTIONS.other).main];
           ctx.globalAlpha = a * 0.55;
           ctx.fillRect(ox, oy, TILE, TILE);
           ctx.globalAlpha = a;
@@ -7137,20 +7487,22 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   }
 
   function drawCityNode(c, GS) {
-    var owner = GS_API.cityById(c.id).owner;      // 动态归属（抽离核心）
+    var owner = GS_API.cityById(c.id).owner;      // 动态归属（抽离核心；中立城回退群雄沙色）
     var px = c.gx * TILE, py = c.gy * TILE;
     // 投影用硬边像素块，不用半透明模糊
     ctx.fillStyle = PA.PALETTE['0'];
     ctx.fillRect(px + 5, py + 40, TILE - 10, 3);
-    PA.draw(ctx, c.big ? 'city_large' : 'city_small', px, py, 3, owner);
+    PA.draw(ctx, c.big ? 'city_large' : 'city_small', px, py, 3, owner || 'other');
     flagAnims[c.id].draw(ctx, px + 30, py - 2, 1);
-    // 名牌：墨底 + 顶部金线 + 势力色条
+    // 名牌：墨底 + 顶部金线 + 势力色条（中立不画色条，与关隘同口径）
     ctx.fillStyle = PA.PALETTE['0'];
     ctx.fillRect(px + 6, py + 36, TILE - 12, 15);
     ctx.fillStyle = PA.PALETTE['d'];
     ctx.fillRect(px + 6, py + 36, TILE - 12, 2);
-    ctx.fillStyle = PA.PALETTE[PA.FACTIONS[owner].main];
-    ctx.fillRect(px + 8, py + 49, TILE - 16, 2);
+    if (owner && PA.FACTIONS[owner]) {
+      ctx.fillStyle = PA.PALETTE[PA.FACTIONS[owner].main];
+      ctx.fillRect(px + 8, py + 49, TILE - 16, 2);
+    }
     ctx.font = 'bold 11px "Courier New", monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 3; ctx.strokeStyle = PA.PALETTE['0'];
@@ -7305,6 +7657,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
    * 看上去像凭空蒸发。这里改用 battle 事件带的 fromId/path/survivors 在视图层补一段可见过程——
    * 残部沿**原行军路线正序折线**倒着退回出发节点，身后留一条渐隐尾迹，头部一枚势力旗 + 残兵数。
    * 折线口径与 drawMarchRoutes 完全同源（roadPath 方向不对称，倒序现算会走岔路）。
+   * #58 观感增强：时长改恒速（入队时按路程经 retreatLife 算好，条目自带 retLife），途经中间节点亮过境脉冲。
    */
   function drawRetreat(f, age) {
     var P = PA.PALETTE;
@@ -7320,8 +7673,30 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     }
     if (cells.length < 2) return;
     var endI = cells.length - 1;                        // 行军终点＝被击退处
-    var pos = endI * (1 - Math.min(1, age / FXC.retreatMs));
+    var life = f.retLife || FXC.retreatMs;              // #58 恒速时长（入队时按路程算好）
+    var pos = endI * (1 - Math.min(1, age / life));
     var atkMain = (PA.FACTIONS[f.atk] || {}).main || 'd';
+    // 多段行军重放（#58 遗留③后半）：残部倒退途经原行军路线上的每个中间节点（城/关）时，
+    // 该节点位亮一枚攻方主色的扩散框脉冲——无状态按头部位置渐明渐暗，路过即峰，多段撤军一眼读出「沿原路各站退回」
+    for (var m = 1; m < ids.length - 1; m++) {
+      var t = nodeTile(ids[m]);
+      if (!t) continue;
+      var wx = t.x + TILE / 2, wy = t.y + TILE / 2;
+      var bi = -1, bd = 1e9;
+      for (var ci = 0; ci < cells.length; ci++) {
+        var ddx = cells[ci][0] * TILE + TILE / 2 - wx, ddy = cells[ci][1] * TILE + TILE / 2 - wy;
+        var dist2 = ddx * ddx + ddy * ddy;
+        if (dist2 < bd) { bd = dist2; bi = ci; }
+      }
+      if (bi < 0) continue;
+      var glow = Math.max(0, 1 - Math.abs(pos - bi) / 1.4);   // 头部行至该节点 ±1.4 格内渐明渐暗
+      if (glow <= 0) continue;
+      var r = 5 + glow * 9;
+      ctx.globalAlpha = glow * 0.85;
+      ctx.strokeStyle = P[atkMain];
+      ctx.strokeRect(wx - r / 2, wy - r / 2, r, r);
+      ctx.globalAlpha = 1;
+    }
     // 尾迹：残部位置 → 战场，越靠近战场越淡（那段路已经被放弃）
     var span = Math.max(1, cells.length - 1 - pos);
     for (var j = Math.floor(pos) + 1; j < cells.length; j++) {
@@ -7340,7 +7715,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     var gx = cells[i0][0] + (cells[i1][0] - cells[i0][0]) * fr;
     var gy = cells[i0][1] + (cells[i1][1] - cells[i0][1]) * fr;
     var bx = Math.sign(cells[i1][0] - cells[i0][0]), by = Math.sign(cells[i1][1] - cells[i0][1]);
-    ctx.globalAlpha = age > FXC.retreatMs * 0.86 ? 0.5 : 1;   // 到点前收一下，不硬切
+    ctx.globalAlpha = age > life * 0.86 ? 0.5 : 1;   // 到点前收一下，不硬切
     drawArmyMarker(Math.round(gx * TILE + TILE / 2), Math.round(gy * TILE + TILE / 2),
       atkMain, abbrev(f.survivors), bx, by);
     ctx.globalAlpha = 1;
@@ -7350,6 +7725,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
    * 来攻预警：ETA 落在 FX.warnLeadDays 之内的敌军，在目标节点右上角挂一枚攻方主色的「来攻」角标。
    * 完全从 GS.armies 的 eta/accumulator 派生（与行军插值同源），不新增任何状态字段；
    * 同目标多路并成一条并标倍数，免得三城围攻时角标糊成一团。
+   * #57 意图广播：AI 出兵冷却到期前 intentLeadDays 日先「定计」（ai.js prePlanIntent 写 factions[].aiIntent），
+   * 同点位提前挂灰绿「图谋」角标（不闪烁，与橙色闪烁的「来攻」区分）；同一目标已挂「来攻」则不再重复；
+   * 攻方已灭国或目标已入其手则意图作废不画。
    */
   function drawApproachWarn(GS) {
     var P = PA.PALETTE;
@@ -7363,13 +7741,21 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       var s = seen[u.to];
       if (s) s.n++; else seen[u.to] = { n: 1, atk: u.owner };
     });
+    (GS.factions || []).forEach(function (f) {
+      if (f.isPlayer || f.eliminatedDay != null) return;
+      var it = f.aiIntent;
+      if (!it || !it.toId || seen[it.toId]) return;
+      var dyn = GS_API.cityById(it.toId) || (GS_API.passById ? GS_API.passById(it.toId) : null);
+      if (!dyn || dyn.owner === f.id) return;         // 目标已入己手 → 定计作废
+      seen[it.toId] = { n: 1, atk: f.id, intent: true };
+    });
     Object.keys(seen).forEach(function (id) {
       var t = nodeTile(id);
       if (!t) return;
       var s = seen[id];
       var main = (PA.FACTIONS[s.atk] || {}).main || 'd';
       var bx = t.x + TILE - 30, by = t.y - 10;
-      var blink = Math.floor(fxMs / 420) % 2;          // 硬边闪烁（换色不用 alpha），保持像素风
+      var blink = s.intent ? 0 : Math.floor(fxMs / 420) % 2;   // 意图角标稳定不闪，与来攻的硬边闪烁区分
       ctx.fillStyle = P['0'];
       ctx.fillRect(bx - 1, by - 1, 32 + 1, 15);
       ctx.fillStyle = P[main];
@@ -7378,8 +7764,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
       ctx.fillRect(bx, by + 2, 30, 11);
       ctx.font = 'bold 9px "Courier New", monospace';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = P['8'];                          // 橙 = 敌情
-      var txt = s.n > 1 ? '来攻×' + s.n : '来攻';
+      ctx.fillStyle = s.intent ? P['3'] : P['8'];      // 橙 = 敌情（来攻）；灰绿 = 传闻（图谋）
+      var txt = s.intent ? '图谋' : (s.n > 1 ? '来攻×' + s.n : '来攻');
       ctx.fillText(txt, bx + 15, by + 8);
     });
   }
@@ -7592,11 +7978,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
 })(typeof window !== 'undefined' ? window : global);
 
 /**
- * 三国策略游戏 · 大地图控制器（Wave 0 兼容层）
+ * 三分天下 · 独立装配入口（Wave 6 收敛：由 prototype.js 迁入）
  * 依赖：pixel-art.js / pixel-anim.js / game-data.js / game-state.js / clock.js / view-map.js
- * 职责：只保留交互（拖动/缩放/点选）、DOM（HUD/卡片/日志/toast）、以及把系统挂载到 Clock。
- * 动态状态一律经 GameState；时钟经 Clock；绘制经 ViewMap。对外 state 兼容导出，避免破坏装配脚本。
- * 明确不做：武将/外交/科技（属后续 Wave）。内政操作（Wave 1）在 view-ui.js；行军结算（Wave 2）迁 systems/military.js，AI 出兵/征兵走 Command.issue；
+ * 职责：Clock 钩子注入、DOM 交互（拖动/缩放/点选）、HUD/信息卡/日志/toast、settleEconomy 与 renderCard、存档与胜负播报。
+ * 动态状态一律经 GameState；时钟经 Clock；绘制经 ViewMap。对外 Main.state 供 prototype.js 兼容门面代理。
+ * 明确不做：武将/外交/科技（属 systems/*）。内政操作（Wave 1）在 view-ui.js；行军结算（Wave 2）迁 systems/military.js，AI 出兵/征兵走 Command.issue；
  * Wave 4 起主菜单/结算界面在 view-ui.js，本层提供 boot 与 applyLoadedState 两个装配入口、胜负钩子与自动存档；
  * Wave 5.1 起本层还订阅 'battle'，把战况转成地图特效入队、旗帜换色与播报队列（时长与上限一律取 CFG.FX）。
  * Wave 6 起 AI 决策整体迁入 systems/ai.js（加权状态机：发展/扩张/决战/防守），本层只留 aiTick 钩子转发。
@@ -7780,46 +8166,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   }
 
   // ---------- 日结算系统（挂到 Clock.settleDay，纯逻辑 + 事件） ----------
-  // 持续产出：每城按建筑给所属势力（演示用固定系数），从 GS 取动态归属/建筑
+  // 持续产出：实现抽至 systems/economy.js（§3.20 单点，main 与模拟脚本 tools/sim-balance.js 同源），本层只刷 DOM
   function settleEconomy() {
-    var day = GS_STATE.clock.day;
-    var prod = CFG.PRODUCTION;
-    GD.CITY_DEFS.forEach(function (def) {
-      var city = GS.cityById(def.id);
-      var g = prod.baseGold, f = prod.baseFood;    // 基础产出（来自配置）
-      city.buildings.forEach(function (b) {
-        var t = b.type || b;                      // 兼容旧字符串/新 {type,level}
-        if (prod.buildingGold[t]) g += prod.buildingGold[t];
-        if (prod.buildingFood[t]) f += prod.buildingFood[t];
-      });
-      if (def.big) { g = Math.round(g * prod.bigCityMult); f = Math.round(f * prod.bigCityMult); }
-      // Wave 1：税额系数 + 开发度加成（未设置则保持 1.0 基线，兼容 Wave 0 数值）
-      if (window.Economy) {
-        g = Math.round(g * window.Economy.taxFactor(city));
-        g = Math.round(g * (1 + (city.commerce || 0) / prod.commerceDivisor));
-        f = Math.round(f * (1 + (city.agriculture || 0) / prod.agricultureDivisor));
-      }
-      // Wave 5 旬事件：只按 city.mods 调产出系数（带到期日），不改粮/金/兵底数
-      if (global.Events) {
-        g = Math.round(g * global.Events.factor(city, 'gold', day));
-        f = Math.round(f * global.Events.factor(city, 'food', day));
-      }
-      // Wave 3 子批②：太守政治加成（未任命太守 → 倍率 1，产出保持 Wave 0~5 基线）
-      if (window.Economy && window.Economy.politicsMult) {
-        g = Math.round(g * window.Economy.politicsMult(city, 'gold'));
-        f = Math.round(f * window.Economy.politicsMult(city, 'food'));
-      }
-      // Wave 6 步骤③：内政系科技产出倍率（tech.js 缺席 → 恒 1，产出退回基线）
-      if (global.Tech) {
-        var tm = global.Tech.govMult(GS_STATE, city.owner);
-        g = Math.round(g * tm);
-        f = Math.round(f * tm);
-      }
-      city.food += f;
-      var fac = GS.factionById(city.owner);
-      if (fac) fac.gold += g;
-    });
-    GS.emit('faction:changed', null);
+    Economy.settleEconomy(GS_STATE);
     renderTopbar();                              // 资源显示每日刷新（内政/AI 易主另有事件订阅即时刷新）
     renderClock();
   }
@@ -8453,9 +8802,8 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     setTimeout(drainToast, TOAST_HOLD_MS);
   }
 
-  global.Prototype = {
-    init: boot, boot: boot, applyLoadedState: applyLoadedState,
-    ensureWired: wire,
+  global.Main = {
+    boot: boot, applyLoadedState: applyLoadedState, ensureWired: wire,
     state: state, fitView: fitView, zoomBy: zoomBy, renderTopbar: renderTopbar,
     // 舞台旋转/翻转/视口收放后重算画布尺寸（resize 内部决定是否回到全图）
     relayout: function () { resize(); },
@@ -8467,6 +8815,41 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     // 只读快照：播报队列长度与被折叠条数（验证脚本据此断言防刷屏策略，不暴露写入口）
     toastStat: function () { return { queued: toastQueue.length, folded: toastFold, playing: toastPlaying }; },
     setSelectHook: function (fn) { selectHooks.push(fn); }
+  };
+})(typeof window !== 'undefined' ? window : global);
+
+/**
+ * 三国策略游戏 · Wave 0 兼容门面（装配已收敛至 main.js）
+ * 依赖：main.js（独立装配入口）
+ * 职责：仅保留 window.Prototype 历史门面与 state 兼容对象，全部转调 Main；
+ *       不再持有 Clock 钩子、DOM 装配、settleEconomy、renderCard 或播报队列。
+ * 动态状态一律经 GameState；时钟经 Clock；绘制经 ViewMap。
+ */
+(function (global) {
+  'use strict';
+
+  var Main = global.Main;
+  if (!Main) throw new Error('main.js must load first');
+
+  global.Prototype = {
+    init: Main.boot,
+    boot: Main.boot,
+    applyLoadedState: Main.applyLoadedState,
+    ensureWired: Main.ensureWired,
+    state: Main.state,
+    fitView: Main.fitView,
+    zoomBy: Main.zoomBy,
+    renderTopbar: Main.renderTopbar,
+    // 舞台旋转/翻转/视口收放后重算画布尺寸
+    relayout: Main.relayout,
+    placeCard: Main.placeCard,
+    // 供 UI 层在离开对局（返回主菜单）时按同一口径落盘
+    saveNow: Main.saveNow,
+    getGS: Main.getGS,
+    isOver: Main.isOver,
+    // 只读快照：播报队列长度与被折叠条数
+    toastStat: Main.toastStat,
+    setSelectHook: Main.setSelectHook
   };
 })(typeof window !== 'undefined' ? window : global);
 
@@ -8875,7 +9258,14 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
     var html = '', listed = 0;
     CFG.TALENT.tiers.forEach(function (tier) {
       var list = pool.filter(function (g) { return T.tierOf(g) === tier; });
-      list.sort(function (a, b) { return rank(a) - rank(b) || statSum(b) - statSum(a) || (a.id < b.id ? -1 : 1); });
+      // 各层排序主键读配置（#60 再平衡）：serving 按忠诚升序列易挖者，其余按五维总和降序列强者
+      var key = CFG.TALENT.tierSortBy[tier] || 'statSum';
+      list.sort(function (a, b) {
+        var d = rank(a) - rank(b);
+        if (d) return d;
+        d = key === 'loyalty' ? (a.loyalty || 0) - (b.loyalty || 0) : statSum(b) - statSum(a);
+        return d || (a.id < b.id ? -1 : 1);
+      });
       var shown = list.slice(0, Q[tier]);
       if (!shown.length) return;
       listed += shown.length;
@@ -9875,7 +10265,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   // ---------- 分区元数据（中文标题 / 印章字 / 一句话说明） ----------
   var SEC_META = {
     WORLD:      { icon: '图', title: '地图尺寸', sub: '网格规格', desc: '天下地图的列数、行数与单格渲染大小。' },
-    CITY_DEFS:  { icon: '城', title: '城池', sub: '18 城初始设定', desc: '每座城的名字、位置、归属、开局钱粮兵与道路相邻关系。点开一座城即可逐项修改。' },
+    CITY_DEFS:  { icon: '城', title: '城池', sub: '19 城初始设定（含中立襄平）', desc: '每座城的名字、位置、归属、开局钱粮兵与道路相邻关系。点开一座城即可逐项修改。' },
     PASS_DEFS:  { icon: '关', title: '关隘', sub: '咽喉要道', desc: '关隘位置与连接的两端城池。关隘未占领时，两端道路不通。' },
     TERRAIN:    { icon: '山', title: '地形', sub: '山河林泽', desc: '黄河、长江、山脉与森林的格子分布；哈希盐用于固定地形变体。' },
     FACTIONS:   { icon: '旗', title: '势力', sub: '魏蜀吴', desc: '势力国号、旗色与默认玩家。' },
@@ -10089,6 +10479,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   D('TALENT.recruitGroups.noble', '诸侯名额', '诸侯组最多列出几人。', { unit: '人' });
   D('TALENT.recruitGroups.serving', '别部名额', '别部在任组最多列出几人。', { unit: '人' });
   G('TALENT.recruitGroups', '分组名额', '分成四组而非共用一个总名额，避免在野将占满挖角入口。');
+  D('TALENT.tierSortBy', '分组排序', '登用页各分组按什么排序列人。');
+  D('TALENT.tierSortBy.sage', '贤才排序', 'statSum=五维总和降序（强者在先）。');
+  D('TALENT.tierSortBy.warlord', '群雄排序', 'statSum=五维总和降序（强者在先）。');
+  D('TALENT.tierSortBy.noble', '诸侯排序', 'statSum=五维总和降序（强者在先）。');
+  D('TALENT.tierSortBy.serving', '别部排序', 'loyalty=忠诚升序（易挖者在先，挖走即补位）。');
   D('TALENT.recruit.base', '基础成功率', '无任何加成时的登用基准（0.35 = 35%）。', { ratio: true });
   D('TALENT.recruit.charmDiff', '魅力差系数', '登用方与目标的魅力差每 1 点带来的成功率修正（0.01 即 1%）。');
   D('TALENT.recruit.compat', '相性加成', '与目标相性契合时额外增加的成功率（0.15 = 15%）。', { ratio: true });
@@ -10311,6 +10706,7 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   D('AI.noTargetCooldown', '无目标冷却', '找不到出兵目标后等待的天数。', { unit: '日' });
   D('AI.attackCooldownMin', '出兵冷却基数', '两次出兵之间的冷却基数。', { unit: '日' });
   D('AI.attackCooldownSpan', '出兵冷却随机', '在基数上额外随机的天数。', { unit: '日' });
+  D('AI.intentLeadDays', '图谋预警提前', 'AI 出兵冷却到期前 N 日先「定计」广播意图，地图提前挂灰绿「图谋」角标；到期兑现转「来攻」，生变撤下。', { unit: '日' });
   D('AI.decisiveCooldown', '决战冷却', '决战期的出兵冷却天数。', { unit: '日' });
     D('AI.reliefCooldown', '解围冷却', '己城被围时派援解围的冷却天数。', { unit: '日' });
     D('AI.talentStatMin', '任命主维门槛', '发展期登用在野将后，主维至少达到此值才占用三职之一。');
@@ -10349,7 +10745,9 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   D('FX.siegeMs', '激战场时长', '地图上单处交战特效持续多久。', { unit: '毫秒' });
   D('FX.flashMs', '易主脉冲时长', '城池或关隘易主时的势力色闪烁时长。', { unit: '毫秒' });
   D('FX.floatMs', '战损飘字时长', '战损数字上浮的时长。', { unit: '毫秒' });
-  D('FX.retreatMs', '撤退回程时长', '败军沿原路撤回的动画时长，须长于激战场时长。', { unit: '毫秒' });
+  D('FX.retreatMs', '撤退回程时长上限', '败军沿原路撤回的动画时长上限（多段长路按恒速夹到此值内），须长于激战场时长。', { unit: '毫秒' });
+  D('FX.retreatCellMs', '撤退恒速逐格', '回撤每走一路网格耗多少毫秒，时长 = 格数 × 此值再夹下限与上限（#58）。', { unit: '毫秒' });
+  D('FX.retreatMinMs', '撤退最短时长', '相邻一格的短撤也至少走这么久，且不早于激战场收尾（#58）。', { unit: '毫秒' });
   D('FX.warnLeadDays', '来攻预警提前', '敌军预计 N 个游戏日内到达时提前预警。', { unit: '日' });
   D('FX.maxConcurrent', '同屏激战上限', '同屏最多同时渲染几处激战场。', { unit: '处' });
   D('FX.toastQueueCap', '战报排队上限', '同一天的战报提示最多排队几条，超出折叠为「另有 N 处」。');
@@ -10362,6 +10760,11 @@ body #flea-comments-fab,body #flea-share-fab,body .flea-comments-fab,body .flea-
   // --- VICTORY ---
   D('VICTORY.dayLimit', '期限判定日', '到第 N 日仍未分胜负时按城池数判定，填 0 为关闭。', { unit: '日' });
   D('VICTORY.totalCities', '全图城池数', '占领全部城池即一统天下，通常等于城池数量。', { unit: '城' });
+  D('VICTORY.tiebreak', '次级指标链', '期限并列居首时依次比较的指标顺序，全并列判玩家落败。');
+  D('VICTORY.tiebreak.$', '次级指标', '其中一个指标键（troops=兵力 / gold=金 / food=粮）。');
+  D('VICTORY.tiebreakNames.troops', '兵力显示名', 'troops 指标在判定文案与帮助层中的显示名。');
+  D('VICTORY.tiebreakNames.gold', '金显示名', 'gold 指标在判定文案与帮助层中的显示名。');
+  D('VICTORY.tiebreakNames.food', '粮显示名', 'food 指标在判定文案与帮助层中的显示名。');
 
   // --- OPS ---
   D('OPS.$.type', '指令编号', '操作栏指令的内部类型，请谨慎修改。', { sel: 'opsType' });

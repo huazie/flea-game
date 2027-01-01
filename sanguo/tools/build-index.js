@@ -1,5 +1,5 @@
 /**
- * 构建单文件自包含原型：把主题变量 + 两个 CSS + 17 个 JS 内联进 index.html。
+ * 构建单文件自包含原型：把主题变量 + 两个 CSS + 24 个 JS 内联进 index.html。
  * 目的：任何预览/双击都能运行，不依赖跨目录相对路径（解决"交互不行"的加载问题）。
  * 模块内联顺序（依赖优先，见 DEVELOPMENT-PLAN.md §1.2）：
  *   game-config（基础数据配置中心，须最先）→ config-overlay（本地覆盖层合并）
@@ -7,7 +7,7 @@
  *   → systems/economy → systems/military → systems/victory → systems/events
  *   → systems/milestones → systems/talent → systems/diplomacy → systems/scout
  *   → systems/ai（Wave 6 AI 加权状态机）→ clock
- *   → view-map → prototype → view-ui → config-editor（在线编辑界面）
+ *   → view-map → main（独立装配入口）→ prototype（Wave 0 兼容门面）→ view-ui → config-editor（在线编辑界面）
  * 用法：node tools/build-index.js  （在 sanguo/ 目录下执行）
  */
 'use strict';
@@ -36,6 +36,9 @@ var SCOUT_FRESH = SCOUT.freshDays;
 var SCOUT_ROUGH = Math.round(SCOUT.roughPct * 100);
 var SCOUT_STALE = Math.round(SCOUT.stalePct * 100);
 var SCOUT_EXACT_INT = SCOUT.exactInt;
+// Wave 4 遗留③ 限期次级指标帮助文案派生自配置（并列居首时依次比的指标链）
+var VICTORY = global.GameConfig.VICTORY;
+var VICT_TIEBREAK = VICTORY.tiebreak.map(function (k) { return VICTORY.tiebreakNames[k] || k; }).join('→');
 // Wave 6 步骤③ 科技帮助文案同样派生自配置（两系步进 / 基准天数 / 智力加速，帮助层不写死数值）
 var TH = global.GameConfig.TECH;
 var TECH_GOVPCT = Math.round(TH.govStep * 100);
@@ -102,7 +105,9 @@ var DIP_INIT = Object.keys(DIP.init).map(function (k) {
 var FX = global.GameConfig.FX;
 var FX_SIEGE_SEC = (FX.siegeMs / 1000).toFixed(1);
 var FX_WARN_DAYS = FX.warnLeadDays;
+var AI_INTENT_DAYS = global.GameConfig.AI.intentLeadDays;   // #57 意图广播提前量（与 ai.js 同源）
 var FX_RETREAT_SEC = (FX.retreatMs / 1000).toFixed(1);
+var FX_RETREAT_MIN_SEC = (FX.retreatMinMs / 1000).toFixed(1);   // #58 恒速回撤下限
 // Wave 5.2 围城相持：判定阈值与每日损耗同样派生自配置，调参后说明不漂移
 var SP = global.GameConfig.SIEGE;
 var SIEGE_MIN = (SP.maxDays * global.GameConfig.CLOCK.dayMs / 60000).toFixed(1);   // 1× 下围满的分钟数
@@ -128,6 +133,7 @@ var jsAI        = read('js/systems/ai.js');
 var jsTech      = read('js/systems/tech.js');
 var jsClock     = read('js/clock.js');
 var jsViewMap   = read('js/view-map.js');
+var jsMain      = read('js/main.js');
 var jsPrototype = read('js/prototype.js');
 var jsViewUI    = read('js/view-ui.js');
 var cssPixel    = read('css/pixel.css');
@@ -274,9 +280,10 @@ var body = [
   '          <div class="help-line"><b>久围民疲</b> — 民心降到 ' + SP.riotMorale + ' 以下，围城之下即生民变（守军逃散 ' + Math.round(SP.riotGuardLossPct * 100) + '%、城墙再损 ' + Math.round(SP.riotWallLossPct * 100) + '%，每轮围城只生一次）；继续降到 ' + SP.surrenderMorale + ' 以下且围军仍压得住，城内应开降、不战而得。所以重税或疫病之后被围，城会塌得更快。城下若同时有异势力围军（多家争同一城），彼此不容、每日额外互耗 ' + Math.round(SP.rivalLossPct * 100) + '%/家</div>',
   '          <div class="help-line"><b>围城表现</b> — 被围城池在地图上挂攻方主色的合围环与城侧营寨，右侧进度牌写「围 n/' + SP.maxDays + '」+ 围军合计 + 守军剩余条；信息卡同步「被围 第 n/N 日 · 攻方兵力」与民心标签（将生变 / 将开降），出兵面板按你填的兵数即时预判「可速克 / 围城相持 / 难以得手」。己方城被围时 AI 按同一套公式估援：算得出能压退才派够用的兵，压不退就就地设防拖住相持</div>',
   '          <div class="help-line"><b>围城变数</b> — 相持并非只有磨兵一条线：被围城的邻境（城与关）尽失即<b>粮道断绝</b>，守军日损 +' + Math.round(SP.supply.defDailyLossAdd * 100) + '、民心日降 +' + SP.supply.moraleDailyAdd + '；相持满 ' + SP.plague.fromDay + ' 日起每日掷<b>疫病</b>（' + Math.round(SP.plague.chance * 100) + '%，每轮最多一次），爆发双方各折 ' + Math.round(SP.plague.lossPct * 100) + '%、守方民心再降 ' + SP.plague.moraleDrop + '；满 ' + SP.night.fromDay + ' 日起守军尚有余力（≥ ' + SP.night.minGuard + ' 兵）可能<b>夜袭劫营</b>（' + Math.round(SP.night.chance * 100) + '%），攻方额外折 ' + Math.round(SP.night.atkLossPct * 100) + '%。统将特技同样入局：守将<b>' + SP.commander.defSkill + '</b>减免守军日损 ' + Math.round(SP.commander.defLossRelief * 100) + '% 与墙磨 ' + Math.round(SP.commander.wallWearRelief * 100) + '%，攻方领将<b>' + SP.commander.atkSkill + '</b>减免攻损 ' + Math.round(SP.commander.atkLossRelief * 100) + '%、<b>' + SP.commander.foresightSkill + '</b>压低疫病与夜袭概率 ' + Math.round(SP.commander.eventChanceRelief * 100) + '%</div>',
-  '          <div class="help-line"><b>激战表现</b> — 抵达开打当场在目标节点铺约 ' + FX_SIEGE_SEC + ' 秒激战场：城头冲击帧、左右攻守对峙牌、上浮战果条（易主 / 夺关 / 开降 / 击退 / 民变 / 夜袭 / 进驻 + 双方兵力），占领瞬间再叠一圈新主色的易主脉冲并即时改旗色；打不下来时残部沿原路退回出发节点（约 ' + FX_RETREAT_SEC + ' 秒的撤回虚线与残兵牌），玩家与 AI 的仗都同一套表现</div>',
-  '          <div class="help-line"><b>来攻预警</b> — 敌军将在 ' + FX_WARN_DAYS + ' 日内抵达且目标不是你的地盘时，该城/关右上角挂一枚攻方主色的「来攻」角标，同目标多路合并计数；同屏最多 ' + FX.maxConcurrent + ' 处激战场，战报队列 ' + FX.toastQueueCap + ' 条，超出折叠成「另有 N 处」</div>',
+  '          <div class="help-line"><b>激战表现</b> — 抵达开打当场在目标节点铺约 ' + FX_SIEGE_SEC + ' 秒激战场：城头冲击帧、左右攻守对峙牌、上浮战果条（易主 / 夺关 / 开降 / 击退 / 民变 / 夜袭 / 进驻 + 双方兵力），占领瞬间再叠一圈新主色的易主脉冲并即时改旗色；打不下来时残部沿原路退回出发节点（按路程恒速 ' + FX_RETREAT_MIN_SEC + '~' + FX_RETREAT_SEC + ' 秒的撤回虚线与残兵牌，多段行军途经各中间节点亮过境脉冲），玩家与 AI 的仗都同一套表现</div>',
+  '          <div class="help-line"><b>来攻预警</b> — 敌军将在 ' + FX_WARN_DAYS + ' 日内抵达且目标不是你的地盘时，该城/关右上角挂一枚攻方主色的「来攻」角标，同目标多路合并计数；另有<b>图谋预警</b>：诸侯出兵冷却到期前 ' + AI_INTENT_DAYS + ' 日先露「图谋」（灰绿角标，不闪烁），到期兑现即转「来攻」、局势生变则自行撤下；同屏最多 ' + FX.maxConcurrent + ' 处激战场，战报队列 ' + FX.toastQueueCap + ' 条，超出折叠成「另有 N 处」</div>',
   '          <div class="help-line"><b>侦察</b> — 点敌城/关时目标列表只列该城并默认选中，点己方城则列出全部非己方城池与关隘供挑选；花 ' + SCOUT.goldCost + ' 金 + 1 政令探一座；新鲜 ' + SCOUT_FRESH + ' 日内得精确或 ±' + SCOUT_ROUGH + '% 约略回报，超时转 ±' + SCOUT_STALE + '% 陈旧并隐藏设防与民心；军师智力 ≥ ' + SCOUT_EXACT_INT + ' 必精确，精确回报另揭示在途来攻</div>',
+  '          <div class="help-line"><b>AI 情报公平</b> — AI 攻城评分与设防威胁同样经 Scout.intelOf 取情报快照：己方节点实时，敌城按精确 / 约略 / 陈旧三档，不窥真实兵力；军情陈旧时亦按同一条侦察指令遣探马刷新（同耗 ' + SCOUT.goldCost + ' 金 + 1 政令、同军师精度）</div>',
   '          <div class="help-line"><b>科技</b> — 内政系每级金粮产出 +' + TECH_GOVPCT + '%、军事系每级攻守战力 +' + TECH_WARPCT + '%（' + TECH_STEPS + '）；研发自动推进，本级约 ' + TECH_DAYS + ' 日，麾下最高智力每 100 点再快 ' + TECH_SPEED + '%，研成即入日志；三家各自研发，灭国即冻结，旧档从读档日起零级起步</div>',
   '        </div>',
   '      </div>',
@@ -334,7 +341,7 @@ var body = [
   '          <div class="help-line"><b>自动存档</b> — 每 ' + SAVE_EVERY_DAYS + ' 游戏日、城池/关隘易主、势力覆灭/终局、返回主菜单与离开页面（刷新/关标签）时自动写入浏览器本地；写不进去会当场告诉你，不会假称已保存</div>',
   '          <div class="help-line"><b>返回主菜单</b> — 对局中点右上「←」回到标题画面：时间暂停并即时存档，之后可「继续作战」接回，或换势力重开；要回站点游戏中心，在标题画面点「游戏中心」</div>',
   '          <div class="help-line"><b>继续 / 删除</b> — 标题画面「继续作战」读取存档（读档后默认暂停），可随时删除存档</div>',
-  '          <div class="help-line"><b>胜负判定</b> — 占满 18 城即胜；领地尽失判负；第 365 日仍未分胜负按城池数定胜</div>',
+  '          <div class="help-line"><b>胜负判定</b> — 占满 ' + VICTORY.totalCities + ' 城即胜；领地尽失判负；第 ' + VICTORY.dayLimit + ' 日仍未分胜负按城池数定胜，并列居首依次比' + VICT_TIEBREAK + '，仍全并列判玩家落败；势力覆灭后残部溃散、麾下武将流落在野（亡国之君亦可登用）</div>',
   '          <div class="help-line"><b>版本校验</b> — 存档版本与当前不一致会拒绝读取并提示，不会污染本局</div>',
   '          <div class="help-line"><b>结算界面</b> — 终局弹出三家版图统计，可「再来一局」或回标题画面换势力</div>',
   '        </div>',
@@ -395,7 +402,7 @@ var body = [
   '          <span class="help-swatch"><i class="help-sprite" data-sprite="bridge_wood"></i>桥（河上渡口，路从桥面过）</span>',
   '        </div>',
   '      </div>',
-  '      <p class="help-note">18×12 瓦片大陆 · 18 城 + 4 关隘 · 魏据北方中原、蜀守益州、吴有荆扬江东；每城 3 格辖区以连片色块呈现（透明度表示距城远近）。<br>',
+  '      <p class="help-note">18×12 瓦片大陆 · ' + global.GameConfig.CITY_DEFS.length + ' 城（含中立襄平） + ' + global.GameConfig.PASS_DEFS.length + ' 关隘 · 魏据北方中原、蜀守益州、吴有荆扬江东；每城 3 格辖区以连片色块呈现（透明度表示距城远近）。<br>',
   '        本作演示<b>实时自由发展</b>：时间流动、资源增长、AI 自主扩张与城池易主；<b>主菜单选势力与难度档开局、内政（税收/开发/建造/征兵）、出兵（调兵/攻城/占关）、防守设防、每 ' + XUN_DAYS + ' 日一旬的旬事件、霸业里程碑、武将登用与任命、外交邦交、侦察军情、内政系与军事系科技、自动存档与胜负判定已开放</b>。单文件自包含，无外部依赖。</p>',
   '    </div>',
   '  </div>',
@@ -544,7 +551,7 @@ var html = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">
   '<title>三分天下 · 像素三国策略</title>\n' +
   '<style>\n' + themeCSS + '\nbody{margin:0;background:var(--background-color);color:var(--text-color)}\n' +
   cssPixel + '\n' + cssProto + '\n' + siteCSS + '\n</style>\n</head>\n<body>\n' + body + '\n' +
-  '<script>\n' + jsGameConfig + '\n' + jsConfigOverlay + '\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsStorage + '\n' + jsCommand + '\n' + jsEconomy + '\n' + jsMilitary + '\n' + jsVictory + '\n' + jsEvents + '\n' + jsMilestones + '\n' + jsTalent + '\n' + jsDiplomacy + '\n' + jsScout + '\n' + jsAI + '\n' + jsTech + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsPrototype + '\n' + jsViewUI + '\n' + jsConfigEditor + '\n' +
+  '<script>\n' + jsGameConfig + '\n' + jsConfigOverlay + '\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsStorage + '\n' + jsCommand + '\n' + jsEconomy + '\n' + jsMilitary + '\n' + jsVictory + '\n' + jsEvents + '\n' + jsMilestones + '\n' + jsTalent + '\n' + jsDiplomacy + '\n' + jsScout + '\n' + jsAI + '\n' + jsTech + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsMain + '\n' + jsPrototype + '\n' + jsViewUI + '\n' + jsConfigEditor + '\n' +
   // Wave 4：装配（地图/时钟/操作面板）改由主菜单开局触发，页面加载只铺菜单
   'window.addEventListener("DOMContentLoaded",function(){initHud();initHelp();initSwatches();window.ViewUI.init();window.ViewUI.renderMenu();initFloat();initOrientation();window.ConfigEditor.init();});\n' +
   initHud + '\n' + initHelp + '\n' + initSwatches + '\n' + initFloat + '\n' + initOrientation + '\n</script>\n' +

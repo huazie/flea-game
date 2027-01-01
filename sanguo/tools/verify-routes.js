@@ -205,12 +205,13 @@ ok('国境门户只经关隘（长安↔汉中、下邳↔建业、永安↔江�
   !logicEdges[['xiapi', 'jianye'].sort().join('|')] &&
   !logicEdges[['yongan', 'jiangling'].sort().join('|')]);
 ok('洛阳↔陈留 走虎牢关，无绕开关隘的直连边', !logicEdges[['luoyang', 'chenliu'].sort().join('|')]);
-ok('三方陆上直接接壤只有荆州战线 襄阳↔江陵', (function () {
+ok('三方陆上直接接壤只有荆州战线 襄阳↔江陵（中立襄平不入接壤口径）', (function () {
   var contacts = [];
   CFG.CITY_DEFS.forEach(function (c) {
+    if (!c.owner) return;                                 // 中立城不算三方接壤的一极
     c.neighbors.forEach(function (id) {
       var n = GD.cityById(id);
-      if (!n || n.owner <= c.owner) return;
+      if (!n || !n.owner || n.owner <= c.owner) return;
       contacts.push(c.name + '↔' + n.name);
     });
   });
@@ -218,10 +219,13 @@ ok('三方陆上直接接壤只有荆州战线 襄阳↔江陵', (function () {
 })(), '实际接壤：' + CFG.CITY_DEFS.reduce(function (acc, c) {
   c.neighbors.forEach(function (id) {
     var n = GD.cityById(id);
-    if (n && n.owner !== c.owner) acc.push(c.name + '↔' + n.name);
+    if (n && n.owner && c.owner && n.owner !== c.owner) acc.push(c.name + '↔' + n.name);
   });
   return acc;
 }, []).filter(function (v, i, arr) { return arr.indexOf(v) === i; }).join(' '));
+ok('中立襄平只接济南（不构成三方接触面，归属易主后才进入邦交/走廊口径）',
+  GD.cityById('liaodong').neighbors.join(',') === 'jinan' &&
+  GD.cityById('jinan').neighbors.filter(function (id) { return GD.cityById(id) && GD.cityById(id).owner === null; }).length === 1);
 
 // 咽喉成立判定：
 //  · 边关（阳平关·濡须口·西陵）= 国境咽喉，不占关时绕行需显著更远（≥ +8 日）或直接不通；
@@ -279,14 +283,14 @@ CORRIDOR.forEach(function (c) {
 
 // ---------------------------------------------------------------- 断言
 section('断言 · 决策层与界面层复用同一路网');
-var protoSrc = fs.readFileSync(path.join(__dirname, '..', 'js/prototype.js'), 'utf8');
+var mainSrc = fs.readFileSync(path.join(__dirname, '..', 'js/main.js'), 'utf8');
 var aiSrc = fs.readFileSync(path.join(__dirname, '..', 'js/systems/ai.js'), 'utf8');
 var uiSrc = fs.readFileSync(path.join(__dirname, '..', 'js/view-ui.js'), 'utf8');
 ok('AI 扩张目标取自军事层可达集 attackOptions（Wave 6 起断言指向 systems/ai.js）',
   /MIL\.attackOptions\(state, self\.id\)/.test(aiSrc));
 ok('AI 扩张不再按城池一跳 neighbors 取目标（夺关后打不到关后城的根因）',
-  aiSrc.indexOf('srcDef.neighbors') < 0 && protoSrc.indexOf('srcDef.neighbors') < 0,
-  (aiSrc.indexOf('srcDef.neighbors') >= 0 || protoSrc.indexOf('srcDef.neighbors') >= 0) ? '仍在用' : '已移除');
+  aiSrc.indexOf('srcDef.neighbors') < 0 && mainSrc.indexOf('srcDef.neighbors') < 0,
+  (aiSrc.indexOf('srcDef.neighbors') >= 0 || mainSrc.indexOf('srcDef.neighbors') >= 0) ? '仍在用' : '已移除');
 ok('AI 驰援出发节点走军事层 sourcesTo（不再只扫邻城）',
   /MIL\.sourcesTo\(state, def\.id, self\.id\)/.test(aiSrc));
 ok('出兵面板的反向出发节点复用军事层 sourcesTo（不另建遍历）',

@@ -24,7 +24,7 @@
   // ---------- 分区元数据（中文标题 / 印章字 / 一句话说明） ----------
   var SEC_META = {
     WORLD:      { icon: '图', title: '地图尺寸', sub: '网格规格', desc: '天下地图的列数、行数与单格渲染大小。' },
-    CITY_DEFS:  { icon: '城', title: '城池', sub: '18 城初始设定', desc: '每座城的名字、位置、归属、开局钱粮兵与道路相邻关系。点开一座城即可逐项修改。' },
+    CITY_DEFS:  { icon: '城', title: '城池', sub: '19 城初始设定（含中立襄平）', desc: '每座城的名字、位置、归属、开局钱粮兵与道路相邻关系。点开一座城即可逐项修改。' },
     PASS_DEFS:  { icon: '关', title: '关隘', sub: '咽喉要道', desc: '关隘位置与连接的两端城池。关隘未占领时，两端道路不通。' },
     TERRAIN:    { icon: '山', title: '地形', sub: '山河林泽', desc: '黄河、长江、山脉与森林的格子分布；哈希盐用于固定地形变体。' },
     FACTIONS:   { icon: '旗', title: '势力', sub: '魏蜀吴', desc: '势力国号、旗色与默认玩家。' },
@@ -238,6 +238,11 @@
   D('TALENT.recruitGroups.noble', '诸侯名额', '诸侯组最多列出几人。', { unit: '人' });
   D('TALENT.recruitGroups.serving', '别部名额', '别部在任组最多列出几人。', { unit: '人' });
   G('TALENT.recruitGroups', '分组名额', '分成四组而非共用一个总名额，避免在野将占满挖角入口。');
+  D('TALENT.tierSortBy', '分组排序', '登用页各分组按什么排序列人。');
+  D('TALENT.tierSortBy.sage', '贤才排序', 'statSum=五维总和降序（强者在先）。');
+  D('TALENT.tierSortBy.warlord', '群雄排序', 'statSum=五维总和降序（强者在先）。');
+  D('TALENT.tierSortBy.noble', '诸侯排序', 'statSum=五维总和降序（强者在先）。');
+  D('TALENT.tierSortBy.serving', '别部排序', 'loyalty=忠诚升序（易挖者在先，挖走即补位）。');
   D('TALENT.recruit.base', '基础成功率', '无任何加成时的登用基准（0.35 = 35%）。', { ratio: true });
   D('TALENT.recruit.charmDiff', '魅力差系数', '登用方与目标的魅力差每 1 点带来的成功率修正（0.01 即 1%）。');
   D('TALENT.recruit.compat', '相性加成', '与目标相性契合时额外增加的成功率（0.15 = 15%）。', { ratio: true });
@@ -460,6 +465,7 @@
   D('AI.noTargetCooldown', '无目标冷却', '找不到出兵目标后等待的天数。', { unit: '日' });
   D('AI.attackCooldownMin', '出兵冷却基数', '两次出兵之间的冷却基数。', { unit: '日' });
   D('AI.attackCooldownSpan', '出兵冷却随机', '在基数上额外随机的天数。', { unit: '日' });
+  D('AI.intentLeadDays', '图谋预警提前', 'AI 出兵冷却到期前 N 日先「定计」广播意图，地图提前挂灰绿「图谋」角标；到期兑现转「来攻」，生变撤下。', { unit: '日' });
   D('AI.decisiveCooldown', '决战冷却', '决战期的出兵冷却天数。', { unit: '日' });
     D('AI.reliefCooldown', '解围冷却', '己城被围时派援解围的冷却天数。', { unit: '日' });
     D('AI.talentStatMin', '任命主维门槛', '发展期登用在野将后，主维至少达到此值才占用三职之一。');
@@ -498,7 +504,9 @@
   D('FX.siegeMs', '激战场时长', '地图上单处交战特效持续多久。', { unit: '毫秒' });
   D('FX.flashMs', '易主脉冲时长', '城池或关隘易主时的势力色闪烁时长。', { unit: '毫秒' });
   D('FX.floatMs', '战损飘字时长', '战损数字上浮的时长。', { unit: '毫秒' });
-  D('FX.retreatMs', '撤退回程时长', '败军沿原路撤回的动画时长，须长于激战场时长。', { unit: '毫秒' });
+  D('FX.retreatMs', '撤退回程时长上限', '败军沿原路撤回的动画时长上限（多段长路按恒速夹到此值内），须长于激战场时长。', { unit: '毫秒' });
+  D('FX.retreatCellMs', '撤退恒速逐格', '回撤每走一路网格耗多少毫秒，时长 = 格数 × 此值再夹下限与上限（#58）。', { unit: '毫秒' });
+  D('FX.retreatMinMs', '撤退最短时长', '相邻一格的短撤也至少走这么久，且不早于激战场收尾（#58）。', { unit: '毫秒' });
   D('FX.warnLeadDays', '来攻预警提前', '敌军预计 N 个游戏日内到达时提前预警。', { unit: '日' });
   D('FX.maxConcurrent', '同屏激战上限', '同屏最多同时渲染几处激战场。', { unit: '处' });
   D('FX.toastQueueCap', '战报排队上限', '同一天的战报提示最多排队几条，超出折叠为「另有 N 处」。');
@@ -511,6 +519,11 @@
   // --- VICTORY ---
   D('VICTORY.dayLimit', '期限判定日', '到第 N 日仍未分胜负时按城池数判定，填 0 为关闭。', { unit: '日' });
   D('VICTORY.totalCities', '全图城池数', '占领全部城池即一统天下，通常等于城池数量。', { unit: '城' });
+  D('VICTORY.tiebreak', '次级指标链', '期限并列居首时依次比较的指标顺序，全并列判玩家落败。');
+  D('VICTORY.tiebreak.$', '次级指标', '其中一个指标键（troops=兵力 / gold=金 / food=粮）。');
+  D('VICTORY.tiebreakNames.troops', '兵力显示名', 'troops 指标在判定文案与帮助层中的显示名。');
+  D('VICTORY.tiebreakNames.gold', '金显示名', 'gold 指标在判定文案与帮助层中的显示名。');
+  D('VICTORY.tiebreakNames.food', '粮显示名', 'food 指标在判定文案与帮助层中的显示名。');
 
   // --- OPS ---
   D('OPS.$.type', '指令编号', '操作栏指令的内部类型，请谨慎修改。', { sel: 'opsType' });
