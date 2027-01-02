@@ -379,6 +379,10 @@
 
   // ---------- 缩放/拖动/点选（视图交互，逻辑不变） ----------
   function resize() {
+    if (!wrapEl) return;                       // #67：wire() 前的 relayout（手机竖屏首个 sync()）此时
+                                               // wrapEl 尚未赋值，直接读 clientWidth 会抛 TypeError
+                                               // 炸断 DOMContentLoaded 串行链，ConfigEditor.init 从此
+                                               // 永不执行→⚙ 永不绑定；开局 wire() 内的首次 resize 照常
     // 用 clientWidth/clientHeight：它们不受 transform 影响，始终返回舞台的
     // 逻辑布局尺寸；getBoundingClientRect 在旋转 90° 后宽高会对调，不能用于此处。
     viewW = Math.max(320, Math.floor(wrapEl.clientWidth));

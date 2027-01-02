@@ -150,6 +150,13 @@ console.log('\n[8] 构建产物与装配');
 var html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 ok(html.indexOf('id="configBtn"') >= 0, 'index.html 含配置入口按钮');
 ok(html.indexOf('window.ConfigEditor.init()') >= 0, 'DOMContentLoaded 调用 ConfigEditor.init');
+// #67 手机端修复：配置绑定须先于 initOrientation（首个 relayout 可能抛错，串行链不能连累配置入口），
+// 且 resize() 对 wire() 前的 relayout 有空值守卫（wrapEl 未赋值时直接返回）
+ok(html.indexOf('window.ConfigEditor.init();initOrientation()') >= 0,
+  '初始化顺序：ConfigEditor.init 先于 initOrientation（#67）');
+var mainSrc67 = fs.readFileSync(path.join(root, 'js/main.js'), 'utf8');
+ok(/function resize\(\) \{\s*\n\s*if \(!wrapEl\) return;/.test(mainSrc67),
+  'resize() 对 wire() 前的 relayout 有 wrapEl 空值守卫（#67）');
 ok(html.indexOf('global.ConfigOverlay =') >= 0, 'index.html 内联 ConfigOverlay');
 ok(html.indexOf('global.ConfigEditor =') >= 0, 'index.html 内联 ConfigEditor');
 var iCfg = html.indexOf('global.GameConfig =');

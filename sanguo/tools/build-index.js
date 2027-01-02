@@ -552,8 +552,11 @@ var html = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">
   '<style>\n' + themeCSS + '\nbody{margin:0;background:var(--background-color);color:var(--text-color)}\n' +
   cssPixel + '\n' + cssProto + '\n' + siteCSS + '\n</style>\n</head>\n<body>\n' + body + '\n' +
   '<script>\n' + jsGameConfig + '\n' + jsConfigOverlay + '\n' + jsPixelArt + '\n' + jsPixelAnim + '\n' + jsGameData + '\n' + jsGameState + '\n' + jsStorage + '\n' + jsCommand + '\n' + jsEconomy + '\n' + jsMilitary + '\n' + jsVictory + '\n' + jsEvents + '\n' + jsMilestones + '\n' + jsTalent + '\n' + jsDiplomacy + '\n' + jsScout + '\n' + jsAI + '\n' + jsTech + '\n' + jsClock + '\n' + jsViewMap + '\n' + jsMain + '\n' + jsPrototype + '\n' + jsViewUI + '\n' + jsConfigEditor + '\n' +
-  // Wave 4：装配（地图/时钟/操作面板）改由主菜单开局触发，页面加载只铺菜单
-  'window.addEventListener("DOMContentLoaded",function(){initHud();initHelp();initSwatches();window.ViewUI.init();window.ViewUI.renderMenu();initFloat();initOrientation();window.ConfigEditor.init();});\n' +
+  // Wave 4：装配（地图/时钟/操作面板）改由主菜单开局触发，页面加载只铺菜单。
+  // #67：ConfigEditor.init 必须在 initOrientation 之前——手机竖屏首个 sync() 会
+  // 触发 relayout，若其抛错（历史：resize 读未赋值的 wrapEl）不能再连累配置绑定；
+  // 配置入口是最末端功能，放前面把串行脆弱性摘掉。
+  'window.addEventListener("DOMContentLoaded",function(){initHud();initHelp();initSwatches();window.ViewUI.init();window.ViewUI.renderMenu();initFloat();window.ConfigEditor.init();initOrientation();});\n' +
   initHud + '\n' + initHelp + '\n' + initSwatches + '\n' + initFloat + '\n' + initOrientation + '\n</script>\n' +
   // ===== 站点公共能力（返回由 common.js 接管，主题仅应用已保存值、无切换入口；评论/分享增强，均不阻塞游戏首屏） =====
   '<script src="../assets/js/common.js"></script>\n' +
